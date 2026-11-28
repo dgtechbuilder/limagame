@@ -6,7 +6,7 @@ import { careDoneToday, careDue, careOpen, countOf, lifeOf } from '../livestock/
 import { POWER_STEPS } from '../power/config';
 import { measureOf } from '../security/config';
 import { SHOP_TABS } from '../data';
-import { COOP, COW_MILK, COW_TROUGH, DELIVERY, FENCE_SPOTS, GREENHOUSE_SPOTS, HEN_FEED, KENNEL, LAMP_SPOTS, PEN, POWER_SPOTS, STORE, TANK_SITE, TRACTOR_SPOTS, type Spot } from './spots';
+import { COOP, COW_MILK, COW_TROUGH, COW_WATER, DELIVERY, FENCE_SPOTS, GREENHOUSE_SPOTS, HEN_FEED, KENNEL, LAMP_SPOTS, PEN, POWER_SPOTS, STORE, TANK_SITE, TRACTOR_SPOTS, type Spot } from './spots';
 
 /* Jobs done on the farm (the walk and the work by hand). A button on a page (buy the inverter, feed the cows, repair
    the tractor) no longer changes the farm by itself in the 3D farm: the page closes, the farmer walks to the spot (or
@@ -86,7 +86,7 @@ const CARE_JOBS: Record<CareId, (s: GameState) => Omit<JobSpec, 'key' | 'title' 
       stop(PEN.trough, 'Fill the feeder', 'Napier, hay and dairy meal in', 'hay', 'bucket', 2.5, { gather: { group: 'cows', ...COW_TROUGH } }),
     ],
   }),
-  cowWater: () => ({ where: 'the cow pen', icon: '💧', stops: [stop(PEN.trough, 'Fill the trough', 'Filling the trough from the tank', 'water', 'bucket', 2.5, { gather: { group: 'cows', ...COW_TROUGH } })] }),
+  cowWater: () => ({ where: 'the cow pen', icon: '💧', stops: [stop(PEN.water, 'Fill the trough', 'Filling the trough from the tank', 'water', 'bucket', 2.5, { gather: { group: 'cows', ...COW_WATER } })] }),
   milk: () => ({
     where: 'the cow pen',
     icon: '🥛',
@@ -319,7 +319,7 @@ export function treatJob(issue: (typeof ISSUES)[number]['id'], fix: string): Job
     title: leak ? 'Fix the trough’s valve' : `Treat the ${def.group}`,
     where: cows ? 'the cow pen' : 'the chicken coop',
     icon: leak ? '🔧' : '💊',
-    stops: [stop(leak ? PEN.trough : cows ? PEN.milk : COOP.feed, leak ? 'Fix the valve' : 'Give the treatment', f?.label ?? 'Treating', leak ? 'water' : 'milk', leak ? 'wrench' : null, 2.5, leak ? {} : { gather: cows ? { group: 'cows', ...COW_MILK } : { group: 'hens', ...HEN_FEED } })],
+    stops: [stop(leak ? PEN.water : cows ? PEN.milk : COOP.feed, leak ? 'Fix the valve' : 'Give the treatment', f?.label ?? 'Treating', leak ? 'water' : 'milk', leak ? 'wrench' : null, 2.5, leak ? {} : { gather: cows ? { group: 'cows', ...COW_MILK } : { group: 'hens', ...HEN_FEED } })],
     points: JOB_POINTS,
   };
 }

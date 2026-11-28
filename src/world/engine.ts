@@ -8,7 +8,7 @@ import { padStick } from '../input/gamepad';
 import { RIDE_SPEED, TRACTOR_EDGE, type ImplId } from '../tractor/data';
 import { slotBrand, type SlotId } from '../partners/data';
 import { TIDY, type TidyItem } from '../tidy/model';
-import { FEEDER } from '../onsite/spots';
+import { COW_SHED, FEEDER, WATER_TROUGH } from '../onsite/spots';
 import { JOB_INFO, ROUTINE, TRACTOR_PLOT, toolJobs, toolName, type PlotJob, type TractorId } from '../plots/data';
 import { CHECK_DAYS, CROP_WORDS, checkKey, cropOf, farmName, harvestFarm, hazardFor, isResting, plotGrowth, restOf, type Trial, type TrialHazard } from '../trials/model';
 import { REST } from '../soil/model';
@@ -118,6 +118,10 @@ import {
   roofedShed,
   zeroGrazing,
   shedRoof,
+  smallShed,
+  waterTrough,
+  cobbles,
+  manurePile,
   wallRects,
   houseShell,
   houseInside,
@@ -820,6 +824,18 @@ export class FarmWorld {
     smooth.push(...fence(-12.0, -11.6, -12.0, -20.4));
     smooth.push(...fence(-12.0, -20.4, -21.4, -20.4));
     smooth.push(...fence(-21.4, -20.4, -21.4, -11.6));
+    // inside the pen: grey cobblestones, piles of manure, and the cows' water trough along the east fence
+    smooth.push(...cobbles(-21.3, -20.3, -12.1, -11.7));
+    for (const [x, z, s, ry] of [
+      [-20.2, -12.7, 1.4, 0.3],
+      [-17.0, -16.2, 1.7, 1.2],
+      [-13.5, -19.3, 1.5, 2.1],
+      [-16.0, -13.3, 1.1, 0.8],
+      [-20.4, -16.1, 1.2, 2.6],
+      [-14.6, -17.4, 0.9, 1.7],
+    ] as const)
+      smooth.push(...place(manurePile(s), at(x, 0.02, z, { ry })));
+    smooth.push(...place(waterTrough(), at(WATER_TROUGH.x, 0, WATER_TROUGH.z, { ry: Math.PI / 2 })));
     // trees, bushes, grass, rocks, flowers on the grass around
     const trees: [number, number, number][] = [
       [-21.4, 9.8, 0.8],
@@ -1698,20 +1714,22 @@ export class FarmWorld {
       this.scene.add(g);
     }
     // the cow shed, upgraded by the player from day 3 (src/livestock)
-    for (const [id, parts] of [['roofed', roofedShed()], ['zero', zeroGrazing()]] as const) {
-      const m = new THREE.Mesh(merge(place(parts, at(-17.4, 0, -18.4))), vcMaterial(true));
+    // all three stand small in the pen's top-left corner: the plain shelter until the player builds one of the others
+    const where = (big: boolean) => at(COW_SHED.x, 0, COW_SHED.z, big ? { sx: 0.68, sz: 0.68 } : {});
+    for (const [id, parts] of [['basic', smallShed()], ['roofed', roofedShed()], ['zero', zeroGrazing()]] as const) {
+      const m = new THREE.Mesh(merge(place(parts, where(id !== 'basic'))), vcMaterial(true));
       m.castShadow = true;
       m.receiveShadow = true;
       m.visible = false;
       // its roof is see-through, as the farm's buildings' are: the cows under it stay in sight
-      const roof = new THREE.Mesh(merge(place(shedRoof(id), at(-17.4, 0, -18.4))), glassMaterial(0.45));
+      const roof = new THREE.Mesh(merge(place(shedRoof(id), where(id !== 'basic'))), glassMaterial(0.45));
       roof.renderOrder = 3;
       m.add(roof);
       this.sheds[id] = m;
       this.scene.add(m);
     }
   }
-  private sheds: Record<'roofed' | 'zero', THREE.Mesh> = {} as never;
+  private sheds: Record<'basic' | 'roofed' | 'zero', THREE.Mesh> = {} as never;
 
   /** The herd and the coop as the farm has them now: stolen or dead animals are gone, a built coop stands. */
   private lifeHad: FarmLife | null = null;
@@ -1733,6 +1751,7 @@ export class FarmWorld {
     this.coops.secure.visible = l.coop === 'secure';
     this.sheds.roofed.visible = l.shed === 'roofed';
     this.sheds.zero.visible = l.shed === 'zero';
+    this.sheds.basic.visible = l.shed !== 'roofed' && l.shed !== 'zero';
     this.dirty = true;
   }
 
@@ -2306,9 +2325,9 @@ export class FarmWorld {
     const dx = f.x - this.pos.x;
     const dz = f.z - this.pos.y;
     if (Math.hypot(dx, dz) > 0.05) this.heading = Math.atan2(dx, dz);
-    if (Math.hypot(f.x - FEEDER.x, f.z - FEEDER.z) < 0.8 && (fx === 'hay' || fx === 'water')) {
-      // at the feeder: a stream from the bucket into the box, and (feeding) the heap rises
-      this.pour(fx, 4);
+    if (this.pourInto(f, fx)) {
+      // at the feeder or the water trough: a stream from the bucket into it, and (feeding) the heap rises
+      this.pour(fx, 4, f);
       if (fx === 'hay') this.pouring = 0.45;
       return;
     }
@@ -2317,8 +2336,16 @@ export class FarmWorld {
     this.burst(fx, bx + (Math.random() - 0.5) * 0.4, bz + (Math.random() - 0.5) * 0.4, 2);
   }
 
-  /** Feed or water poured from the bucket in the farmer's hand: an arc that lands in the feeder. */
-  private pour(fx: Fx, n: number) {
+  /** What a job facing `f` pours into: the feeder (feed, or water as before the trough), or the water trough. */
+  private pourInto(f: { x: number; z: number }, fx: Fx): { x: number; z: number; along: 'x' | 'z' } | null {
+    if (fx === 'water' && Math.hypot(f.x - WATER_TROUGH.x, f.z - WATER_TROUGH.z) < 0.8) return { ...WATER_TROUGH, along: 'z' };
+    if ((fx === 'hay' || fx === 'water') && Math.hypot(f.x - FEEDER.x, f.z - FEEDER.z) < 0.8) return { ...FEEDER, along: 'x' };
+    return null;
+  }
+
+  /** Feed or water poured from the bucket in the farmer's hand: an arc that lands in the feeder or the trough. */
+  private pour(fx: Fx, n: number, face?: { x: number; z: number }) {
+    const into = (face && this.pourInto(face, fx)) || { ...FEEDER, along: 'x' as const };
     const col = fx === 'water' ? ['#56b9f0', '#a8defa'] : ['#e8c867', '#b8d46a', '#d4a94a', '#8fbf3a'];
     const c = new THREE.Color();
     const fwd = new THREE.Vector2(Math.sin(this.heading), Math.cos(this.heading));
@@ -2327,8 +2354,10 @@ export class FarmWorld {
       const i = this.pNext++ % this.pData.length;
       const d = this.pData[i];
       d.p.set(this.pos.x + fwd.x * 0.45, 1.1, this.pos.y + fwd.y * 0.45);
-      const tx = FEEDER.x + (Math.random() - 0.5) * 1.1;
-      const tz = FEEDER.z + (Math.random() - 0.5) * 0.4;
+      const long = (Math.random() - 0.5) * 1.1;
+      const short = (Math.random() - 0.5) * 0.4;
+      const tx = into.x + (into.along === 'x' ? long : short);
+      const tz = into.z + (into.along === 'x' ? short : long);
       // up a little, then down into the box (gravity 7, see animateParticles)
       d.v.set((tx - d.p.x) / fly, 0.4, (tz - d.p.z) / fly);
       d.life = fly + 0.05;
@@ -2341,8 +2370,8 @@ export class FarmWorld {
 
   /** A job's spot is done: a little burst of what was worked. */
   jobFinished(at: { x: number; z: number }, fx: Fx) {
-    if (Math.hypot(at.x - FEEDER.x, at.z - FEEDER.z) < 0.8 && (fx === 'hay' || fx === 'water')) {
-      this.pour(fx, 12);
+    if (this.pourInto(at, fx)) {
+      this.pour(fx, 12, at);
       workDone(fx);
       if (fx === 'hay') this.feedLevel = 1;
       this.dirty = true;
@@ -2370,14 +2399,18 @@ export class FarmWorld {
     const herd = group === 'cows' ? this.cows : this.hens;
     const shown = herd.filter(a => a.m.root.visible);
     const atFeeder = group === 'cows' && Math.abs(x - FEEDER.x) < 0.5 && Math.abs(z - FEEDER.z) < 1.5;
-    const n = group === 'cows' ? 1 + (atFeeder ? 1 : 0) : shown.length;
+    const atWater = group === 'cows' && Math.abs(x - WATER_TROUGH.x) < 1.5 && Math.abs(z - WATER_TROUGH.z) < 0.5;
+    const n = group === 'cows' ? 1 + (atFeeder || atWater ? 1 : 0) : shown.length;
     shown.slice(0, n).forEach((a, i) => {
       const spread = group === 'cows' ? 0.9 : 0.55;
-      a.to.set(x + (i - (n - 1) / 2) * spread + (group === 'hens' ? (Math.random() - 0.5) * 0.6 : 0), z + (group === 'hens' ? (Math.random() - 0.5) * 0.6 : 0));
+      const side = (i - (n - 1) / 2) * spread;
+      // at the water trough the cows line up along it (it runs north-south)
+      if (atWater) a.to.set(x, z + side);
+      else a.to.set(x + side + (group === 'hens' ? (Math.random() - 0.5) * 0.6 : 0), z + (group === 'hens' ? (Math.random() - 0.5) * 0.6 : 0));
       a.wait = 0;
       a.hold = secs;
       // at the feeder a cow turns to the fence and puts her head over the box
-      (a as { look?: number }).look = atFeeder ? Math.atan2(FEEDER.x - a.to.x, FEEDER.z - a.to.y) : undefined;
+      (a as { look?: number }).look = atFeeder ? Math.atan2(FEEDER.x - a.to.x, FEEDER.z - a.to.y) : atWater ? Math.PI / 2 : undefined;
     });
   }
 
