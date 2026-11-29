@@ -337,12 +337,12 @@ function SoundTab({ s, set }: Props & { set: (p: Partial<Settings>) => void }) {
       <Row title="Overall volume" body={v.master === 0 ? 'Every sound is off.' : `Every sound in the game. It starts at ${DEFAULT_VOLUME.master}%, so the game is only lightly heard; turn the phone up or this up for more.`}>
         <Level label="Overall volume" value={v.master} onChange={master => change({ master })} />
       </Row>
-      <Row title="Music" body="The calm background score: a soft pad, a round bass and a kalimba.">
+      <Row title="Music" body="The calm background score: a soft pad, a round bass and a kalimba, with light Amapiano keys and Afrobeat drums now and then.">
         <Level label="Music" value={v.music} onChange={music => change({ music })} />
       </Row>
-      <Row title="Footsteps" body="The farmer’s steps on the farm: a soft swish on grass, a drier crunch on soil.">
+      <Row title="Footsteps" body={v.steps ? 'The farmer’s steps on the farm: a soft swish on grass, a drier crunch on soil.' : 'Off to start. Turn them up to hear the farmer’s steps: a soft swish on grass, a drier crunch on soil.'}>
         <div className="vol-ctl">
-          <Level label="Footsteps" value={v.steps} onChange={steps => change({ steps })} />
+          <Level label="Footsteps" value={v.steps} onChange={steps => change({ steps, stepsSet: true })} />
           <button type="button" className="set-link" disabled={!on || !v.steps} onClick={() => preview('grass')}>
             Grass
           </button>
@@ -395,7 +395,7 @@ function SoundTab({ s, set }: Props & { set: (p: Partial<Settings>) => void }) {
           </button>
         </div>
       </Row>
-      <Row title="Start again" body={`Back to ${DEFAULT_VOLUME.master}% overall, every sound at its full share, not muted.`}>
+      <Row title="Start again" body={`Back to ${DEFAULT_VOLUME.master}% overall, every sound at its full share (the footsteps off), not muted.`}>
         <button type="button" className="set-link" onClick={() => change(DEFAULT_VOLUME)}>
           Reset volume
         </button>

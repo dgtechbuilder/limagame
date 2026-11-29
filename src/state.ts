@@ -1,7 +1,7 @@
 import { DEFAULT_PAD, type PadSettings } from './input/pad';
 import { DEFAULT_TRACTOR, type TractorSettings } from './business/tune';
 import type { HudKey } from './hud/prefs';
-import { DEFAULT_VOLUME, type VolumeSettings } from './audio/volume';
+import { DEFAULT_VOLUME, volumeSettings, type VolumeSettings } from './audio/volume';
 import { farmSignal } from './business/signal';
 import { idBlock, lockBlock } from './unlock/model';
 import { evidenceReduce, trackEvidence, type EvidenceAction, type EvidenceState } from './evidence/model';
@@ -2361,7 +2361,7 @@ function loadSaved(): GameState {
     // Saves from before the maize prices were real (a bag at KSh 240) take the new ones, unless the player typed their own.
     const p = saved.prices;
     if (p && p.farmgate === 12 && p.market === 24 && p.transport === 24 && p.storage === 24) saved.prices = DEFAULT_PRICES;
-    return { ...initialState, ...saved, fromMenu: false, navSeq: 0, rideReq: 0, modal: null, plotSelected: false, toast: null, success: null, sfx: null, award: null, ach: achOfSave(saved.ach), roundsOpen: false, roundsView: null, roundsDemo: null, worldDemo: null, trialsOpen: false, bizOpen: false, roundsTrial: false, rounds: { ...initialState.rounds, ...(saved.rounds ?? {}) }, settings: { ...DEFAULT_SETTINGS, ...(saved.settings ?? {}) }, climate: { ...initialClimate, ...(saved.climate ?? {}) } };
+    return { ...initialState, ...saved, fromMenu: false, navSeq: 0, rideReq: 0, modal: null, plotSelected: false, toast: null, success: null, sfx: null, award: null, ach: achOfSave(saved.ach), roundsOpen: false, roundsView: null, roundsDemo: null, worldDemo: null, trialsOpen: false, bizOpen: false, roundsTrial: false, rounds: { ...initialState.rounds, ...(saved.rounds ?? {}) }, settings: { ...DEFAULT_SETTINGS, ...(saved.settings ?? {}), volume: volumeSettings(saved.settings?.volume) }, climate: { ...initialClimate, ...(saved.climate ?? {}) } };
   } catch {
     return initialState;
   }

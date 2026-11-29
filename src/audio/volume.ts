@@ -2,6 +2,7 @@
    share of it for each kind of sound. Every sound in the game reads its level here: the music, the footsteps, the
    farm animals, the farm work, the ambience and the fridge and freezer hums (src/audio/ambience.ts, src/audio/work.ts),
    the reward cues (src/sfx.ts) and the tractor's drive (business/driveAudio.ts).
+   The footsteps start off for every player, old saves included, until the player turns them up in Settings → Sound.
    Levels are whole percentages; a sound plays at overall × its own share. Mute silences all of it at once and keeps
    every level as it was, so unmuting brings the same mix back. */
 
@@ -12,8 +13,10 @@ export interface VolumeSettings {
   master: number;
   /** the background score */
   music: number;
-  /** the farmer's footsteps on grass and on soil */
+  /** the farmer's footsteps on grass and on soil: off (0) until the player turns them up themselves */
   steps: number;
+  /** the player has set the footsteps level themselves (saves without it get the footsteps off, whatever they held) */
+  stepsSet?: boolean;
   /** the cows mooing and the hens clucking */
   animals: number;
   /** the farm work: digging, sowing, watering, cutting grass and weeds, building and setting up power */
@@ -26,7 +29,7 @@ export interface VolumeSettings {
   muted: boolean;
 }
 
-export const DEFAULT_VOLUME: VolumeSettings = { master: 2, music: 100, steps: 100, animals: 100, work: 100, ambience: 100, effects: 100, muted: false };
+export const DEFAULT_VOLUME: VolumeSettings = { master: 2, music: 100, steps: 0, stepsSet: false, animals: 100, work: 100, ambience: 100, effects: 100, muted: false };
 
 const clampPct = (n: unknown, fallback: number) => (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : fallback);
 
@@ -34,7 +37,9 @@ const clampPct = (n: unknown, fallback: number) => (typeof n === 'number' && Num
 export const volumeSettings = (v?: Partial<VolumeSettings>): VolumeSettings => ({
   master: clampPct(v?.master, DEFAULT_VOLUME.master),
   music: clampPct(v?.music, DEFAULT_VOLUME.music),
-  steps: clampPct(v?.steps, DEFAULT_VOLUME.steps),
+  // the footsteps are off for everyone until the player sets them: older saves held 100 by default, not by choice
+  steps: v?.stepsSet === true ? clampPct(v.steps, DEFAULT_VOLUME.steps) : DEFAULT_VOLUME.steps,
+  stepsSet: v?.stepsSet === true,
   animals: clampPct(v?.animals, DEFAULT_VOLUME.animals),
   work: clampPct(v?.work, DEFAULT_VOLUME.work),
   ambience: clampPct(v?.ambience, DEFAULT_VOLUME.ambience),
@@ -42,7 +47,7 @@ export const volumeSettings = (v?: Partial<VolumeSettings>): VolumeSettings => (
   muted: v?.muted === true,
 });
 
-const KEYS = ['master', 'music', 'steps', 'animals', 'work', 'ambience', 'effects', 'muted'] as const;
+const KEYS = ['master', 'music', 'steps', 'stepsSet', 'animals', 'work', 'ambience', 'effects', 'muted'] as const;
 
 let now: VolumeSettings = DEFAULT_VOLUME;
 const subs = new Set<() => void>();
