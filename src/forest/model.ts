@@ -46,6 +46,11 @@ export const SOURCES = {
     url: 'https://ajol.info/index.php/ijest/article/view/241652',
     figure: 'A grown baobab holds 2.8 to 3.5 t of carbon above the ground (about 10 to 13 t of CO₂)',
   },
+  treeDb: {
+    name: 'World Agroforestry (ICRAF), Agroforestree Database: how each tree is raised, planted and used',
+    url: 'https://apps.worldagroforestry.org/treedb/',
+    figure: 'Species sheets for over 600 farm trees: seed treatment, nursery, planting, uses and where each grows',
+  },
   croton: {
     name: 'World Agroforestry (ICRAF), Agroforestree Database: Croton megalocarpus',
     url: 'https://apps.worldagroforestry.org/treedb2/AFTPDFS/Croton_megalocarpus.PDF',
@@ -240,6 +245,8 @@ export const PLANTS: Plant[] = [
 ];
 
 export const plantOf = (id: PlantId) => PLANTS.find(p => p.id === id)!;
+/** The mini forest page's tabs: the grown stands by kind, and the planting ground. */
+export type ForestTab = PlantKind | 'plant';
 export const KINDS: { id: PlantKind; label: string; icon: string }[] = [
   { id: 'tree', label: 'Trees', icon: '🌳' },
   { id: 'bush', label: 'Bushes', icon: '🌿' },
@@ -294,15 +301,22 @@ export interface ForestState {
   stands: Record<PlantId, Stand>;
   /** newest first */
   log: ForestLog[];
+  /** the planting ground's holes, top half of the forest: the tree planted in each (null: still an empty hole) */
+  holes: (Planting | null)[];
 }
 
 const grownStand = (id: PlantId): Stand => ({ id, planted: null, cropAt: 0, credited: 0, earned: 0, felled: 0 });
-export const newForest = (): ForestState => ({ stands: Object.fromEntries(PLANTS.map(p => [p.id, grownStand(p.id)])) as Record<PlantId, Stand>, log: [] });
+const emptyHoles = () => Array.from({ length: PLANTING.holes }, () => null);
+export const newForest = (): ForestState => ({ stands: Object.fromEntries(PLANTS.map(p => [p.id, grownStand(p.id)])) as Record<PlantId, Stand>, log: [], holes: emptyHoles() });
+/** A saved forest made whole. Saves from before the planting ground keep their grown stands (the lower half) and get
+    the top half as empty holes, ready for the first tree. */
 export function forestOf(f: Partial<ForestState> | undefined): ForestState {
   const base = newForest();
   const stands = { ...base.stands };
   for (const p of PLANTS) stands[p.id] = { ...base.stands[p.id], ...(f?.stands?.[p.id] ?? {}) };
-  return { stands, log: f?.log ?? [] };
+  const holes: (Planting | null)[] = emptyHoles();
+  (f?.holes ?? []).slice(0, PLANTING.holes).forEach((h, i) => (holes[i] = h && SAPLINGS.some(t => t.id === h.id) ? h : null));
+  return { stands, log: f?.log ?? [], holes };
 }
 
 /** How grown a stand is, 0 to 1: a felled stand starts at the seedling share and is grown after its growing days. */
@@ -322,10 +336,10 @@ export function standRate(st: Stand, day: number): number {
   return p.kgDay * p.acres * grownOf(st, day) * cut;
 }
 
-/** kg CO₂ the mini forest stores a day now. */
+/** kg CO₂ the mini forest stores a day now: its grown stands, and the trees planted in the top half as they grow. */
 export const forestRate = (f0: Partial<ForestState> | undefined, day: number) => {
   const f = forestOf(f0);
-  return PLANTS.reduce((n, p) => n + standRate(f.stands[p.id], day), 0);
+  return PLANTS.reduce((n, p) => n + standRate(f.stands[p.id], day), 0) + plantedRate(f, day);
 };
 
 export type StandStatus = 'ready' | 'growing' | 'regrowing';
@@ -417,7 +431,7 @@ export function sell(f0: Partial<ForestState> | undefined, q: SaleQuote, day: nu
       ? { ...st, cropAt: day + p.crop.every, earned: st.earned + q.coins }
       : { ...st, planted: day, cropAt: day + p.grow, credited: 0, earned: st.earned + q.coins, felled: st.felled + 1 };
   const log: ForestLog = { day, id: q.id, kind: q.kind, coins: q.coins, co2: q.co2, credits: q.credits };
-  return { stands: { ...f.stands, [q.id]: next }, log: [log, ...f.log].slice(0, FOREST.keep) };
+  return { ...f, stands: { ...f.stands, [q.id]: next }, log: [log, ...f.log].slice(0, FOREST.keep) };
 }
 
 /** The player looked at what felling would do and kept the stand standing. */
@@ -428,3 +442,209 @@ export const keepStanding = (f0: Partial<ForestState> | undefined, id: PlantId, 
 
 /** Kept standing today already (points once a day a stand). */
 export const keptToday = (f0: Partial<ForestState> | undefined, id: PlantId, day: number) => forestOf(f0).log.some(l => l.kind === 'keep' && l.id === id && l.day === day);
+
+/* ---------------- the planting ground: one tree a day in the top half ---------------- */
+
+/* The forest is cut in half. The lower half is the grown forest above (its stands of trees, bushes and grasses). The
+   top half is a planting ground of empty holes: the player plants one young tree a day, a different native species in
+   each hole, and learns how that tree is raised and planted. Every tree planted:
+   - stores carbon from the day it goes in, more as it grows: the daily climate payment counts it (more CO₂ credits);
+   - pays water credits at once: its roots and the mulch round it help the rain soak in instead of running off;
+   - earns points.
+   Planted trees are for conservation: they are never felled. Old saves keep their grown stands and get the empty
+   holes. The carbon rates are the same published figures as the stands (SOURCES); the water credits are estimates. */
+
+export type SaplingId = 'faidherbia' | 'prunus' | 'moringa' | 'melia' | 'cordia' | 'tamarind' | 'marula' | 'shea' | 'yellowwood' | 'meruoak' | 'mahogany' | 'waterberry';
+
+export interface Sapling {
+  id: SaplingId;
+  name: string;
+  latin: string;
+  local: string;
+  /** what it is, where it grows, why farmers plant it */
+  what: string;
+  /** how to raise and plant it, step by step: seed, nursery, planting, care */
+  grow: string[];
+  /** the one thing to remember about it */
+  tip: string;
+  /** why it needs planting: its conservation status, when it has one */
+  conserve?: string;
+  /** what it gives the farm */
+  gives: string[];
+  /** kg CO₂ an acre a day once grown (as the stands: the published figure), and how it was worked out */
+  kgDay: number;
+  source: keyof typeof SOURCES;
+  how: string;
+  /** water credits paid when it is planted (100 L each): the rain its roots and mulch help soak in this season (estimate) */
+  water: number;
+  /** farm days from planting to grown */
+  days: number;
+  /** its drawing (art.tsx) and its colour */
+  look: 'round' | 'flat' | 'tall' | 'conifer' | 'broad';
+  color: string;
+  fruit?: string;
+}
+
+const FARM_TREE = { kgDay: fromCarbon(3.1), source: 'agroforestry' as const, how: '3.1 t carbon a hectare a year, the most common figure for trees on African farms' };
+const FAST_TREE = { kgDay: fromBiomass(7.6), source: 'youngForest' as const, how: '7.6 t biomass a hectare a year: a fast tree grows like young African forest' };
+const SLOW_TREE = { kgDay: fromCarbon(1.2), source: 'agroforestry' as const, how: '1.2 t carbon a hectare a year, the low end for farm trees: it grows slowly on dry land' };
+
+export const SAPLINGS: Sapling[] = [
+  {
+    id: 'faidherbia', name: 'Apple-ring acacia', latin: 'Faidherbia albida', local: 'Msangu, winter thorn', look: 'flat', color: '#7aa85a',
+    what: 'A thorn tree of Africa’s river valleys and farmland, from the Sahel to Zambia. It drops its leaves when the rains come and grows them in the dry season, so crops under it get the sun and then its fallen leaves as fertilizer.',
+    grow: ['Pour hot water over the seeds and soak them overnight, so the hard coat lets water in', 'Sow in deep sleeves: the taproot grows fast and long before the shoot', 'Plant at the start of the rains, with the soil ball whole: never break the taproot', 'Keep goats off with a thorn fence for the first two years'],
+    tip: 'Maize and millet grow better under it than in the open: it fixes nitrogen and feeds the soil with its leaves.',
+    gives: ['Fixes nitrogen for the crops under it', 'Pods are dry-season fodder', 'Shade for animals in the dry season'],
+    ...FARM_TREE, water: 3, days: 14,
+  },
+  {
+    id: 'prunus', name: 'African cherry', latin: 'Prunus africana', local: 'Mueri, mwiritsa, red stinkwood', look: 'round', color: '#3f7f47', fruit: '#7a2a3a',
+    what: 'A tall tree of Africa’s highland forests, from Cameroon to Kenya and Madagascar. Its bark makes a medicine for men’s prostate, and so much was stripped from wild trees that it is now protected.',
+    grow: ['Sow fresh seed straight from the ripe red fruit: it does not keep', 'Raise it in a shaded nursery and keep the pots damp', 'Plant out at about 30 cm tall in cool, wet highland soil', 'Harvest bark only from grown trees, from two opposite quarters of the trunk, so the tree lives'],
+    tip: 'Planting it on farms takes the pressure off the last wild trees, and its bark can be sold.',
+    conserve: 'Listed by CITES since 1995 because of bark stripping; Vulnerable on the IUCN Red List',
+    gives: ['Medicinal bark to sell, from grown trees', 'Timber', 'Cool shade and a windbreak in the highlands'],
+    ...FARM_TREE, water: 4, days: 16,
+  },
+  {
+    id: 'moringa', name: 'African moringa', latin: 'Moringa stenopetala', local: 'Haleko, cabbage tree', look: 'broad', color: '#7cbf5a',
+    what: 'A fast tree of the dry lands of southern Ethiopia and northern Kenya, where families cook its big leaves like cabbage. Its leaves are rich in protein, calcium and vitamins.',
+    grow: ['Sow the seeds straight into the ground or a pot, 2 cm deep: they sprout in about a week', 'Or plant a cut branch as thick as an arm: it roots by itself', 'Plant in full sun in well-drained soil: it rots in wet ground', 'Pinch the tip when it is a metre tall, so it grows bushy and easy to pick'],
+    tip: 'Leaves can be picked within a year, and its crushed seeds make muddy water clear.',
+    gives: ['Leaves to eat and sell all year', 'Seeds that clean drinking water', 'Grows through drought'],
+    ...FAST_TREE, water: 2, days: 8,
+  },
+  {
+    id: 'melia', name: 'Mukau', latin: 'Melia volkensii', local: 'Mukau, mukaukau', look: 'round', color: '#5c9a43',
+    what: 'A dryland timber tree of eastern Kenya, Somalia and Ethiopia. It gives termite-proof timber in 8 to 12 years on land too dry for most trees, so farmers there call it their dryland mahogany.',
+    grow: ['Crack the hard nut carefully with a knife and take out the seeds: whole nuts hardly sprout', 'Raise them in the nursery for 3 months', 'Plant in a small basin (a zai pit) that catches the runoff from the rain', 'Prune the side branches so it grows one straight trunk'],
+    tip: 'On dry land, dig the hole wide and catch rain in a basin round the tree: water is what it waits for.',
+    gives: ['Timber termites leave alone', 'Leaves and fruit for goats', 'Its leaves drop early: crops beside it get the rain'],
+    ...FAST_TREE, water: 3, days: 10,
+  },
+  {
+    id: 'cordia', name: 'Large-leaved cordia', latin: 'Cordia africana', local: 'Muringa, mukumari, wanza', look: 'broad', color: '#4f9450', fruit: '#f0efe0',
+    what: 'A fast, broad tree of East Africa’s farmland, covered in white flowers. Farmers keep it among coffee and bananas for shade, and its light wood makes doors, beehives and drums.',
+    grow: ['Sow the seeds fresh, or dig up the young seedlings that come up under a grown tree', 'Plant it where it has room: its crown spreads wide', 'Mulch round it and water it through its first dry season', 'Cut off low branches as it grows, for a clean trunk'],
+    tip: 'Its white flowers feed bees for weeks: hang a hive near it for honey.',
+    gives: ['Flowers for bees', 'Shade for coffee and bananas', 'Light timber for furniture and hives'],
+    ...FAST_TREE, water: 3, days: 10,
+  },
+  {
+    id: 'tamarind', name: 'Tamarind', latin: 'Tamarindus indica', local: 'Mkwaju, dabino', look: 'round', color: '#3f7f47', fruit: '#8b5a2b',
+    what: 'A tough, long-lived tree native to Africa’s dry savannas. Its brown pods hold a sour pulp for juice, sauces and sweets, sold in every market from Dakar to Mombasa.',
+    grow: ['Soak the seeds in warm water for a day before sowing', 'Raise it in the nursery for 3 to 4 months', 'Plant in full sun: it takes heat, wind and poor soil', 'Water it in its first dry season, then leave it: it lives for over 100 years'],
+    tip: 'It is slow: plant it for your children. A grown tree gives pods every year for generations.',
+    gives: ['Pods to sell for juice and cooking', 'Dense shade', 'Hard wood for tools'],
+    ...SLOW_TREE, water: 2, days: 18,
+  },
+  {
+    id: 'marula', name: 'Marula', latin: 'Sclerocarya birrea', local: 'Mng’ongo, mgongo', look: 'round', color: '#5c9a43', fruit: '#e6c34a',
+    what: 'A savanna tree from Ethiopia to South Africa with yellow plum-like fruit, rich in vitamin C. The fruit makes juice and jam, and the nuts inside give a prized oil.',
+    grow: ['Soak the stones in water for two days, then sow them in the nursery', 'Or plant a thick cut branch at the start of the rains', 'Plant both male and female trees: only females fruit', 'Protect it from goats and fire while it is young'],
+    tip: 'Women across southern Africa earn from its nut oil: one tree can give hundreds of kilos of fruit a year.',
+    gives: ['Fruit for juice and jam', 'Nut oil for cooking and skin care', 'Bees and birds love it'],
+    ...SLOW_TREE, water: 2, days: 16,
+  },
+  {
+    id: 'shea', name: 'Shea tree', latin: 'Vitellaria paradoxa', local: 'Karité, kade', look: 'round', color: '#3f7f47', fruit: '#9ab84a',
+    what: 'The tree of West Africa’s savanna belt, from Senegal to Uganda, whose nuts make shea butter. Women collect and press the nuts, and for millions of families it is the main cash income.',
+    grow: ['Sow the nut fresh: it loses its life within weeks', 'Raise it in a deep pot for its long taproot', 'Plant it among crops and leave it: farmers keep shea trees when they clear a field', 'Keep fire away: young trees are easily burnt'],
+    tip: 'It takes 15 to 20 years to fruit, so the trees standing today are a farm’s savings: never cut them.',
+    conserve: 'Vulnerable on the IUCN Red List: old trees are cut for charcoal faster than new ones grow',
+    gives: ['Nuts for shea butter', 'Sweet fruit pulp to eat', 'Income for women'],
+    ...SLOW_TREE, water: 2, days: 18,
+  },
+  {
+    id: 'yellowwood', name: 'East African yellowwood', latin: 'Afrocarpus falcatus (Podocarpus)', local: 'Musengera, zigba', look: 'conifer', color: '#3f6f47',
+    what: 'A tall, native conifer of the highland forests from Ethiopia to South Africa, with fine yellow timber. Most of the big trees were logged long ago.',
+    grow: ['Sow the fresh seed in shade: it sprouts slowly, in 1 to 3 months', 'Keep it in the nursery under shade for a year', 'Plant it in cool, deep highland soil, with other trees round it', 'Weed round it: it grows slowly at first'],
+    tip: 'A native choice in place of cypress and pine: birds and insects of the highland forest live in it.',
+    conserve: 'Logged out of many forests: planting it brings the highland forest back',
+    gives: ['Fine timber, in time', 'Home for forest birds', 'Holds steep highland soil'],
+    ...FARM_TREE, water: 4, days: 18,
+  },
+  {
+    id: 'meruoak', name: 'Meru oak', latin: 'Vitex keniensis', local: 'Muuru', look: 'round', color: '#4f9450',
+    what: 'A timber tree found only in Kenya, round Mount Kenya and the Nyambene hills. Its wood was so wanted for furniture that few big trees are left in the wild.',
+    grow: ['Remove the fruit flesh and sow the stones in the nursery', 'Shade the seedlings for their first months', 'Plant it in deep, rich soil on the farm’s boundary', 'Prune it for a straight trunk: it is planted for timber'],
+    tip: 'A tree found in one place only needs farmers: every one planted keeps the species alive.',
+    conserve: 'Vulnerable on the IUCN Red List, and found nowhere else in the world',
+    gives: ['Fine furniture timber', 'Fruit for birds', 'A boundary tree with little shade on crops'],
+    ...FARM_TREE, water: 3, days: 16,
+  },
+  {
+    id: 'mahogany', name: 'African mahogany', latin: 'Khaya senegalensis', local: 'Dry-zone mahogany, mbaya', look: 'broad', color: '#3f7f47',
+    what: 'A big shade and timber tree of the savannas from Senegal to Uganda. Its red-brown wood is among Africa’s most valuable, and wild trees have been cut far faster than they regrow.',
+    grow: ['Sow the winged seeds fresh, flat in the soil, in the nursery', 'Plant out at the start of the rains', 'Mix it with other trees: alone in rows, the shoot borer moth attacks it', 'Water it in its first two dry seasons'],
+    tip: 'Mixed planting keeps pests down: a tree among other kinds is harder for its pests to find.',
+    conserve: 'Vulnerable on the IUCN Red List from overlogging',
+    gives: ['Valuable timber, in time', 'Wide shade', 'A bark used as medicine'],
+    ...FARM_TREE, water: 4, days: 18,
+  },
+  {
+    id: 'waterberry', name: 'Waterberry', latin: 'Syzygium guineense', local: 'Mukoe, mzambarau mwitu', look: 'round', color: '#3f7f47', fruit: '#4a2a5a',
+    what: 'A tree of riverbanks and wet valleys across tropical Africa, with sweet purple berries. Its roots hold stream banks together and keep the water clean.',
+    grow: ['Sow the seeds as soon as the berries are ripe: they dry out and die', 'Plant along a stream, a spring or the pond, where the soil stays damp', 'Plant a row of them along the bank, 3 to 4 m apart', 'Keep cattle from trampling the bank round them'],
+    tip: 'Trees along water stop the banks washing away and keep the water clear for people and animals.',
+    gives: ['Sweet berries to eat and sell', 'Holds riverbanks and protects springs', 'Bee forage'],
+    ...FARM_TREE, water: 5, days: 14,
+  },
+];
+
+export const saplingOf = (id: SaplingId) => SAPLINGS.find(t => t.id === id)!;
+
+export const PLANTING = {
+  /** holes in the top half of the forest (three rows of four on the farm) */
+  holes: 12,
+  /** acres each planted tree and the ground round it stands on */
+  acres: 0.25,
+  /** points for each tree planted */
+  points: 25,
+  /** a new tree starts at this share of its grown rate */
+  seedling: 0.15,
+};
+
+export interface Planting {
+  id: SaplingId;
+  /** the farm day it was planted */
+  day: number;
+}
+
+/** How grown a planted tree is, 0.15 to 1. */
+export function plantingGrown(pl: Planting, day: number) {
+  const t = saplingOf(pl.id);
+  return Math.min(1, PLANTING.seedling + ((1 - PLANTING.seedling) * Math.max(0, day - pl.day)) / t.days);
+}
+/** kg CO₂ a planted tree stores a day now. */
+export const plantingRate = (pl: Planting, day: number) => saplingOf(pl.id).kgDay * PLANTING.acres * plantingGrown(pl, day);
+/** kg CO₂ the planted trees store a day now. */
+export const plantedRate = (f: ForestState, day: number) => f.holes.reduce((n, h) => n + (h ? plantingRate(h, day) : 0), 0);
+/** kg CO₂ a tree will store a day once grown. */
+export const grownRate = (id: SaplingId) => saplingOf(id).kgDay * PLANTING.acres;
+
+export const plantedCount = (f0: Partial<ForestState> | undefined) => forestOf(f0).holes.filter(Boolean).length;
+/** The farm day a tree was last planted, or null. */
+export const lastPlanted = (f0: Partial<ForestState> | undefined) => forestOf(f0).holes.reduce<number | null>((n, h) => (h && (n === null || h.day > n) ? h.day : n), null);
+
+/** Can this tree be planted today: a hole free, none planted yet today, and a species not planted yet. */
+export function canPlant(f0: Partial<ForestState> | undefined, id: SaplingId, day: number): { ok: true; hole: number } | { ok: false; why: string } {
+  const f = forestOf(f0);
+  if (f.holes.some(h => h?.id === id)) return { ok: false, why: `Already planted: each hole gets a different tree` };
+  const hole = f.holes.findIndex(h => !h);
+  if (hole < 0) return { ok: false, why: 'Every hole is planted: the forest is whole' };
+  const last = lastPlanted(f);
+  if (last !== null && last >= day) return { ok: false, why: `One tree a day: plant the next one on day ${last + 1}` };
+  return { ok: true, hole };
+}
+
+/** A tree planted in the next free hole. */
+export function plantTree(f0: Partial<ForestState> | undefined, id: SaplingId, day: number): ForestState {
+  const f = forestOf(f0);
+  const r = canPlant(f, id, day);
+  if (!r.ok) return f;
+  const holes = f.holes.slice();
+  holes[r.hole] = { id, day };
+  return { ...f, holes };
+}

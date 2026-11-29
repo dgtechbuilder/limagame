@@ -433,7 +433,7 @@ export default function App() {
         )}
         {m?.kind === 'forest' && (
           <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening the mini forest…" />}>
-            <ForestPage s={s} dispatch={dispatch} tab={m.tab ?? 'tree'} plant={m.plant} />
+            <ForestPage s={s} dispatch={dispatch} tab={m.tab ?? 'tree'} plant={m.plant} tree={m.tree} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'storehouse' && (

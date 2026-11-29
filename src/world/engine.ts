@@ -68,6 +68,7 @@ import {
   board,
   bush,
   forest,
+  forestHoles,
   forestSignTexture,
   fence,
   flowers,
@@ -854,6 +855,8 @@ export class FarmWorld {
     smooth.push(...fo.floor);
     flat.push(...fo.parts);
     for (const t of fo.trunks) this.obstacles.push(t);
+    this.forestSpots = fo.holes;
+    this.setForest([]);
     {
       const post = new THREE.Mesh(G.cyl6, new THREE.MeshLambertMaterial({ color: '#8b5a2b' }));
       post.scale.set(0.14, 1.3, 0.14);
@@ -1503,6 +1506,41 @@ export class FarmWorld {
       this.scene.add(m);
       this.bedMeshes[i] = m;
     });
+    this.dirty = true;
+  }
+
+  /** The mini forest's top half: where its planting holes are, what grows in each, and a badge over the next hole
+      while a tree can be planted today (src/forest). */
+  private forestSpots: { x: number; z: number }[] = [];
+  private forestMesh: THREE.Mesh | null = null;
+  private forestKey = '';
+  private forestBadge: THREE.Sprite | null = null;
+  /** `grown`: each hole's tree, 0..1 grown, or below 0 for an empty hole; `next`: the hole to plant today, if any. */
+  setForest(grown: number[], next: number | null = null) {
+    const key = grown.map(g => (g < 0 ? -1 : Math.round(g * 10))).join(',');
+    if (key !== this.forestKey) {
+      this.forestKey = key;
+      if (this.forestMesh) {
+        this.scene.remove(this.forestMesh);
+        this.forestMesh.geometry.dispose();
+      }
+      const m = new THREE.Mesh(merge(forestHoles(this.forestSpots, this.forestSpots.map((_, i) => (grown[i] === undefined ? -1 : Math.round(grown[i] * 10) / 10)))), vcMaterial(true));
+      m.castShadow = true;
+      m.receiveShadow = true;
+      this.scene.add(m);
+      this.forestMesh = m;
+    }
+    if (!this.forestBadge && this.badgeTex.treat) {
+      this.forestBadge = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, map: this.badgeTex.treat }));
+      this.forestBadge.scale.set(0.7, 0.7, 1);
+      this.forestBadge.renderOrder = 5;
+      this.scene.add(this.forestBadge);
+    }
+    const at = next === null ? null : this.forestSpots[next];
+    if (this.forestBadge) {
+      this.forestBadge.visible = !!at;
+      if (at) this.forestBadge.position.set(at.x, 1.4, at.z);
+    }
     this.dirty = true;
   }
 

@@ -4944,6 +4944,17 @@ button.pp-card:active { transform: scale(0.98); }
 .fo-source { margin: 0 0 4px; font-size: 7.5px; line-height: 1.4; color: var(--ink-3); }
 .fo-source a { color: var(--ink-2); }
 .fo-btn { height: 30px; padding: 0 12px; font-size: 8.5px; white-space: nowrap; }
+.fo-holes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; }
+.fo-hole { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; border-radius: 10px; background: var(--tile); border: 1.5px dashed var(--brown-20); color: var(--ink); min-width: 0; text-align: center; }
+.fo-hole.is-planted { border-style: solid; border-color: var(--stat-edge); background: var(--stat); cursor: pointer; }
+.fo-hole .fo-art { width: 100%; max-width: 64px; height: auto; border-radius: 6px; }
+.fo-hole b { font-size: 7.5px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.fo-hole small { font-size: 7px; color: var(--ink-3); }
+.fo-hole.is-planted small { color: var(--good); font-weight: 700; }
+.fo-rare { padding: 1px 6px; border-radius: 100px; background: #fde9dc; color: var(--bad); font-weight: 700; }
+.fo-steps { margin: 0 0 6px; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; font-size: 8.5px; line-height: 1.4; color: var(--ink); }
+.fo-tip { margin: 0 0 6px; padding: 6px 9px; border-radius: 10px; background: var(--stat); box-shadow: inset 0 0 0 1.5px var(--stat-edge); font-size: 8.5px; line-height: 1.4; color: var(--ink); }
+.fo-tip.is-rare { background: #fde9dc; box-shadow: inset 0 0 0 1.5px #e59a6f; }
 .fo-ask { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(60, 35, 20, 0.35); }
 .fo-ask-card { width: 560px; max-height: 310px; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--frame-thin), var(--sheet-shadow); }
 .fo-weigh { display: grid; grid-template-columns: 170px 1fr; gap: 8px; }

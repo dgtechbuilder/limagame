@@ -18,7 +18,7 @@ import { remindListeners, type RemindEvent } from '../produce/remind';
 import { produceOf } from '../produce/model';
 import { STORAGE } from '../produce/quality';
 import { countPage, mpIdentify, mpOn, mpPeopleSet, mpRegister, mpTrack } from './mixpanel';
-import { forestOf, plantOf } from '../forest/model';
+import { forestOf, plantOf, plantedCount, saplingOf } from '../forest/model';
 import { pathOf } from '../route';
 import { browserOf, deepLinked, deviceOf, hashedId, keep, kept, landingOf, locale, randomId, referrerOf, secsSince, today, utmOf } from './context';
 
@@ -67,6 +67,8 @@ function learnPage(s: GameState): string | null {
   if (m?.kind === 'climate' && m.tab === 'csa' && m.practice) return `csa/${m.practice}`;
   // a mini forest plant's card: what it is and what it does for the climate (src/forest)
   if (m?.kind === 'forest' && m.plant) return `forest/${m.plant}`;
+  // a tree to plant in the forest's top half: how to grow it (src/forest)
+  if (m?.kind === 'forest' && m.tree) return `forest/plant/${m.tree}`;
   return null;
 }
 
@@ -390,6 +392,9 @@ export function useAnalytics(s: GameState, dispatch: Dispatch<Action>): Dispatch
       }
     for (const a of did('forestKeep'))
       if (st.forest !== p.forest) mpTrack('forest_sale_decision', { session_id: session.id, decision: 'kept_standing', plant: a.id, plant_kind: plantOf(a.id).kind, country: countryCode(st) });
+    // the mini forest's top half: a native tree planted (one a day)
+    for (const a of did('forestPlant'))
+      if (st.forest !== p.forest) mpTrack('forest_tree_planted', { session_id: session.id, tree: a.id, trees_planted: plantedCount(st.forest), water_credits: saplingOf(a.id).water, country: countryCode(st) });
     for (const a of did('tractorDone')) {
       activity(st, 'tractor_job_completed', a.score, { stars: a.stars });
       win(p, st, 'tractor_job');

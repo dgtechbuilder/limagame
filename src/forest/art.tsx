@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { Bush, Meadow, SB, Scribble, Tuft } from '../art/storybook';
-import type { PlantId } from './model';
+import { saplingOf, type PlantId, type SaplingId } from './model';
 
 /* The mini forest's plants, drawn in the storybook look (src/art/storybook.tsx): flat painted shapes in the SB
    palette, lighter and darker tones of one colour for shading, pale scribbles on the crowns, no outlines. Each plant
@@ -51,7 +51,7 @@ function Baobab() {
 }
 
 /** A round-crowned tree (croton): a straight trunk and a big round crown in two greens. */
-function RoundTree({ nuts }: { nuts?: boolean }) {
+function RoundTree({ nuts, fruit }: { nuts?: boolean; fruit?: string }) {
   return (
     <g>
       <ellipse cx={60} cy={GROUND + 1} rx={26} ry={4} fill={SB.shadow} />
@@ -63,7 +63,7 @@ function RoundTree({ nuts }: { nuts?: boolean }) {
       <circle cx={44} cy={30} r={7} fill={SB.leafMid} />
       <Scribble x={40} y={22} w={16} />
       <Scribble x={60} y={34} w={12} opacity={0.5} />
-      {nuts && [[50, 40], [68, 42], [76, 30], [62, 30]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={1.8} fill={SB.earthDeep} />)}
+      {(nuts || fruit) && [[50, 40], [68, 42], [76, 30], [62, 30], [40, 34]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={fruit ? 2.2 : 1.8} fill={fruit ?? SB.earthDeep} />)}
     </g>
   );
 }
@@ -167,6 +167,72 @@ export function ForestIcon({ size = 18 }: { size?: number }) {
       <circle cx={12} cy={8} r={5.6} fill={SB.leaf} />
       <circle cx={10.4} cy={6.6} r={2.4} fill={SB.leafMid} />
       <path d="M9 9 c1 -1.4 2 -1.4 2.2 0 c0.3 1 -1.2 1 -0.8 0 c0.8 -1.2 2.3 -1.4 2.6 0" stroke={SB.leafLine} strokeWidth={0.6} fill="none" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** A conifer (the East African yellowwood): a straight trunk and a tall pointed crown in layers. */
+function Conifer() {
+  return (
+    <g>
+      <ellipse cx={60} cy={GROUND + 1} rx={16} ry={3.5} fill={SB.shadow} />
+      <path d="M58.5 72 L59.2 30 L60.8 30 L61.5 72 Z" fill={SB.trunk} />
+      <path d="M60 4 L76 40 L44 40 Z" fill={SB.leaf} />
+      <path d="M60 22 L80 60 L40 60 Z" fill={SB.leaf} />
+      <path d="M60 10 L70 34 L52 34 Z" fill={SB.leafMid} />
+      <path d="M58 30 L68 54 L48 54 Z" fill={SB.leafMid} />
+      <Scribble x={50} y={50} w={10} opacity={0.5} />
+    </g>
+  );
+}
+
+/** A broad tree (moringa, cordia, mahogany): a short trunk and a wide crown of three domes. */
+function BroadTree({ fruit }: { fruit?: string }) {
+  return (
+    <g>
+      <ellipse cx={60} cy={GROUND + 1} rx={32} ry={4} fill={SB.shadow} />
+      <path d="M57 72 L58 44 L50 34 M60 44 L70 34 L62 72" stroke={SB.trunk} strokeWidth={4} strokeLinecap="round" fill="none" />
+      <ellipse cx={42} cy={32} rx={18} ry={11} fill={SB.leaf} />
+      <ellipse cx={78} cy={32} rx={18} ry={11} fill={SB.leaf} />
+      <ellipse cx={60} cy={24} rx={22} ry={13} fill={SB.leaf} />
+      <ellipse cx={54} cy={20} rx={12} ry={6} fill={SB.leafMid} />
+      <ellipse cx={80} cy={28} rx={8} ry={4.5} fill={SB.leafMid} />
+      <Scribble x={36} y={30} w={14} />
+      {fruit && [[44, 38], [60, 32], [76, 38], [68, 24], [50, 28]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={2} fill={fruit} />)}
+    </g>
+  );
+}
+
+/** A young tree planted in the forest's top half, drawn as it will grow; `young` draws it small (just planted). */
+export function SaplingArt({ id, size = 120, young = 1, label }: { id: SaplingId; size?: number; young?: number; label?: string }) {
+  const t = saplingOf(id);
+  const s = 0.3 + 0.7 * Math.max(0, Math.min(1, young));
+  const draw = t.look === 'flat' ? <Acacia /> : t.look === 'tall' ? <Markhamia /> : t.look === 'conifer' ? <Conifer /> : t.look === 'broad' ? <BroadTree fruit={t.fruit} /> : <RoundTree fruit={t.fruit} />;
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width={size} height={(size * H) / W} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} className="fo-art">
+      <rect width={W} height={GROUND} fill={SB.sky} />
+      <rect y={GROUND - 22} width={W} height={22} fill={SB.skyLow} />
+      <path d={`M0 ${GROUND - 6} Q30 ${GROUND - 16} 62 ${GROUND - 8} T${W} ${GROUND - 10} V${GROUND} H0 Z`} fill={SB.hillFar} />
+      <rect y={GROUND} width={W} height={H - GROUND} fill={SB.grass} />
+      <Meadow x={0} y={GROUND + 2} w={W} h={H - GROUND - 4} n={12} seed={id.length * 11} flowers={0.2} />
+      <ellipse cx={60} cy={GROUND + 3} rx={18} ry={4} fill={SB.soil} />
+      <g transform={`translate(60 ${GROUND}) scale(${s}) translate(-60 ${-GROUND})`}>{draw}</g>
+      {young < 0.5 && <path d={`M70 ${GROUND + 2} L70 ${GROUND - 24}`} stroke={SB.trunk} strokeWidth={1.6} strokeLinecap="round" />}
+      <Tuft x={10} y={GROUND + 2} />
+      <Tuft x={110} y={GROUND + 3} s={0.9} />
+    </svg>
+  );
+}
+
+/** An empty planting hole: dug soil round a dark hole, waiting for a tree. */
+export function HoleArt({ size = 60 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 60 40" width={size} height={(size * 40) / 60} aria-hidden="true" className="fo-art">
+      <rect width={60} height={40} fill={SB.grass} />
+      <ellipse cx={30} cy={23} rx={22} ry={10} fill={SB.soil} />
+      <ellipse cx={30} cy={24} rx={12} ry={5.5} fill={SB.soilDark} />
+      <ellipse cx={30} cy={25} rx={8} ry={3.2} fill="#5e3a20" />
+      <path d="M12 18 q4 -3 8 -1 M40 16 q4 -2 8 1" stroke={SB.soilDark} strokeWidth={1.2} fill="none" strokeLinecap="round" />
     </svg>
   );
 }

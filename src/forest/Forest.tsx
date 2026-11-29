@@ -6,16 +6,25 @@ import { lifeOf } from '../livestock/model';
 import { FACTORS } from '../climate/model';
 import { areasOf, payRate } from '../climate/land';
 import type { Action, GameState } from '../state';
-import { PlantArt } from './art';
+import { HoleArt, PlantArt, SaplingArt } from './art';
+import { CREDIT_TYPES } from '../credits/ledger';
 import {
-  FOREST,
   FOREST_FULL,
   KINDS,
+  PLANTING,
   PLANTS,
   REAL_PRICE_USD,
+  SAPLINGS,
   SOURCES,
+  canPlant,
   forestOf,
   forestRate,
+  grownRate,
+  plantedCount,
+  plantedRate,
+  plantingGrown,
+  plantingRate,
+  saplingOf,
   grownOf,
   grownOn,
   plantOf,
@@ -23,10 +32,12 @@ import {
   realTonnes,
   standRate,
   standStatus,
+  type ForestTab,
   type Plant,
   type PlantId,
-  type PlantKind,
   type SaleQuote,
+  type Sapling,
+  type SaplingId,
 } from './model';
 
 /* The mini forest: its native trees, bushes and grasses, a card for each (what it is, what it gives, what it does for
@@ -36,30 +47,40 @@ import {
 
 const kg = (n: number) => `${n >= 100 ? Math.round(n).toLocaleString('en') : Math.round(n * 10) / 10} kg`;
 
-export function ForestPage({ s, dispatch, tab = 'tree', plant }: { s: GameState; dispatch: Dispatch<Action>; tab?: PlantKind; plant?: PlantId }) {
+export function ForestPage({ s, dispatch, tab = 'tree', plant, tree }: { s: GameState; dispatch: Dispatch<Action>; tab?: ForestTab; plant?: PlantId; tree?: SaplingId }) {
   const day = lifeOf(s.life).day;
   const f = forestOf(s.forest);
-  const open = (t: PlantKind, p?: PlantId) => dispatch({ type: 'open', modal: { kind: 'forest', tab: t, plant: p } });
+  const open = (t: ForestTab, p?: PlantId) => dispatch({ type: 'open', modal: { kind: 'forest', tab: t, plant: p } });
   const now = forestRate(f, day);
   const ready = PLANTS.filter(p => p.kind === tab && standStatus(f.stands[p.id], day) === 'ready').length;
+  const canToday = SAPLINGS.some(t => canPlant(f, t.id, day).ok);
   return (
     <Page
       title="Mini forest"
       icon="🌳"
-      tabs={KINDS.map(k => ({ id: k.id, label: k.label, icon: k.icon, badge: PLANTS.filter(p => p.kind === k.id && standStatus(f.stands[p.id], day) === 'ready').length || undefined }))}
+      tabs={[
+        ...KINDS.map(k => ({ id: k.id as ForestTab, label: k.label, icon: k.icon, badge: PLANTS.filter(p => p.kind === k.id && standStatus(f.stands[p.id], day) === 'ready').length || undefined })),
+        { id: 'plant' as ForestTab, label: 'Plant a tree', icon: '🌱', badge: canToday ? 1 : undefined },
+      ]}
       tab={tab}
       onTab={t => open(t)}
       dispatch={dispatch}
       className="fo-page"
       foot={
         <>
-          {FOREST.acres} acres of plants native to Africa
+          Lower half grown · top half: {plantedCount(f)} of {PLANTING.holes} trees planted
           <br />
           Storing {kg(now)} CO₂ a day
         </>
       }
     >
-      {plant && plantOf(plant).kind === tab ? (
+      {tab === 'plant' ? (
+        tree ? (
+          <SaplingCard s={s} dispatch={dispatch} t={saplingOf(tree)} onBack={() => open('plant')} />
+        ) : (
+          <PlantingGround s={s} dispatch={dispatch} />
+        )
+      ) : plant && plantOf(plant).kind === tab ? (
         <PlantCard s={s} dispatch={dispatch} p={plantOf(plant)} onBack={() => open(tab)} />
       ) : (
         <>
@@ -67,7 +88,7 @@ export function ForestPage({ s, dispatch, tab = 'tree', plant }: { s: GameState;
             <Tile label="Stores a day" value={kg(now)} sub={now < FOREST_FULL - 0.05 ? `${kg(FOREST_FULL)} when every stand is grown` : 'every stand fully grown'} tone={now < FOREST_FULL - 0.05 ? undefined : 'good'} />
             <Tile label="Credits a day" value={(now / FACTORS.credit.value).toFixed(1)} sub={`1 credit = ${FACTORS.credit.value} kg CO₂ kept out of the air`} />
             <Tile label="Earned here" value={money(PLANTS.reduce((n, p) => n + f.stands[p.id].earned, 0))} sub="from harvests and sales" />
-            <Tile label="Ready to harvest" value={`${ready}`} sub={`${KINDS.find(k => k.id === tab)!.label.toLowerCase()} on this page`} tone={ready ? 'good' : undefined} />
+            <Tile label="Ready to harvest" value={`${ready}`} sub={`${KINDS.find(k => k.id === tab)?.label.toLowerCase()} on this page`} tone={ready ? 'good' : undefined} />
           </div>
           <p className="pg-lead">
             {tab === 'tree'
@@ -75,7 +96,7 @@ export function ForestPage({ s, dispatch, tab = 'tree', plant }: { s: GameState;
               : tab === 'bush'
                 ? 'Bushes feed the soil, the bees and the animals. Most give berries or leaves again and again.'
                 : 'Grasses keep their carbon in the soil, through their roots. Cut them and they grow back; their roots never leave.'}{' '}
-            Tap a plant to learn what it does for the climate.
+            Tap a plant to learn what it does for the climate. These stand in the grown lower half of the forest; the top half is for planting a new tree every day.
           </p>
           <div className="pg-grid fo-grid">
             {PLANTS.filter(p => p.kind === tab).map(p => {
@@ -263,4 +284,150 @@ function BeforeSale({ s, p, q, onClose, dispatch }: { s: GameState; p: Plant; q:
   );
 }
 
+/* ---------------- the planting ground: one tree a day in the top half ---------------- */
 
+const credits = (kgDay: number) => (kgDay / FACTORS.credit.value).toFixed(2);
+
+/** The top half of the forest: its holes, and the native trees to plant in them. */
+function PlantingGround({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) {
+  const day = lifeOf(s.life).day;
+  const f = forestOf(s.forest);
+  const n = plantedCount(f);
+  const rate = plantedRate(f, day);
+  const water = f.holes.reduce((w, h) => w + (h ? saplingOf(h.id).water : 0), 0);
+  const any = SAPLINGS.find(t => canPlant(f, t.id, day).ok);
+  const why = any ? null : canPlant(f, SAPLINGS.find(t => !f.holes.some(h => h?.id === t.id))?.id ?? SAPLINGS[0].id, day);
+  const look = (id: SaplingId) => dispatch({ type: 'open', modal: { kind: 'forest', tab: 'plant', tree: id } });
+  return (
+    <>
+      <div className="pg-tiles">
+        <Tile label="Trees planted" value={`${n} of ${PLANTING.holes}`} sub={n === PLANTING.holes ? 'every hole planted' : `${PLANTING.holes - n} holes waiting`} tone={n === PLANTING.holes ? 'good' : undefined} />
+        <Tile label="Next tree" value={any ? 'Today' : n === PLANTING.holes ? 'Done' : `Day ${day + 1}`} sub={any ? 'pick one below' : why && !why.ok ? why.why : ''} tone={any ? 'good' : undefined} />
+        <Tile label="Planted trees store" value={`${kg(rate)} a day`} sub={`${credits(rate)} CO₂ credits a day, more as they grow`} tone={rate ? 'good' : undefined} />
+        <Tile label="Water credits" value={`${water}`} sub={`from planting · ${money(water * CREDIT_TYPES.water.rate)} paid`} />
+      </div>
+      <p className="pg-lead">
+        The forest is cut in half: the lower half is grown, and the top half has {PLANTING.holes} holes dug for new trees. Plant one tree a day, a different native tree in each hole. Every tree you plant stores more carbon each day as it grows (more CO₂ credits), pays water credits at once because its roots help the rain soak in, and earns {PLANTING.points} points. Planted trees are for conservation: they are never cut.
+      </p>
+      <p className="pg-h">The planting holes</p>
+      <div className="fo-holes" aria-label="The planting holes">
+        {f.holes.map((h, i) =>
+          h ? (
+            <button key={i} type="button" className="fo-hole is-planted" onClick={() => look(h.id)} aria-label={`Hole ${i + 1}: ${saplingOf(h.id).name}, ${Math.round(plantingGrown(h, day) * 100)}% grown`}>
+              <SaplingArt id={h.id} size={64} young={plantingGrown(h, day)} />
+              <b>{saplingOf(h.id).name}</b>
+              <small>{Math.round(plantingGrown(h, day) * 100)}% grown</small>
+            </button>
+          ) : (
+            <div key={i} className="fo-hole" aria-label={`Hole ${i + 1}: empty`}>
+              <HoleArt size={64} />
+              <b>Hole {i + 1}</b>
+              <small>Empty</small>
+            </div>
+          ),
+        )}
+      </div>
+      <p className="pg-h">Trees to plant</p>
+      <p className="pg-lead">Tap a tree to learn how to grow it, then plant it.</p>
+      <div className="pg-grid fo-grid">
+        {SAPLINGS.map(t => {
+          const at = f.holes.findIndex(h => h?.id === t.id);
+          const h = at >= 0 ? f.holes[at]! : null;
+          const ok = canPlant(f, t.id, day).ok;
+          return (
+            <button key={t.id} type="button" className={`pg-card fo-card${ok ? ' is-due' : ''}`} onClick={() => look(t.id)} aria-label={`${t.name}: ${h ? 'planted' : 'not planted yet'}`}>
+              <SaplingArt id={t.id} size={132} young={h ? plantingGrown(h, day) : 1} />
+              <div className="pg-card-head">
+                <b>{t.name}</b>
+                {t.conserve && <small className="fo-rare">Rare</small>}
+              </div>
+              <p className="fo-latin">{t.latin}</p>
+              <p className="fo-rate">{h ? `Stores ${kg(plantingRate(h, day))} CO₂ a day` : `+${t.water} water credits · ${kg(grownRate(t.id))} CO₂ a day grown`}</p>
+              <p className={`pg-status${ok ? '' : ' is-wait'}`}>{h ? `Planted in hole ${at + 1} on day ${h.day}` : ok ? 'Ready to plant today' : 'Not planted yet'}</p>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+/** A tree to plant: what it is, how to grow it, and what planting it gives. */
+function SaplingCard({ s, dispatch, t, onBack }: { s: GameState; dispatch: Dispatch<Action>; t: Sapling; onBack: () => void }) {
+  const day = lifeOf(s.life).day;
+  const f = forestOf(s.forest);
+  const at = f.holes.findIndex(h => h?.id === t.id);
+  const h = at >= 0 ? f.holes[at]! : null;
+  const r = canPlant(f, t.id, day);
+  const src = SOURCES[t.source];
+  const grown = grownRate(t.id);
+  return (
+    <div className="fo-plant">
+      <div className="fo-plant-top">
+        <SaplingArt id={t.id} size={150} young={h ? plantingGrown(h, day) : 1} label={`${t.name}, drawn`} />
+        <div className="fo-plant-head">
+          <button type="button" className="fo-back" onClick={onBack}>
+            ‹ All trees to plant
+          </button>
+          <h3 className="fo-name">{t.name}</h3>
+          <p className="fo-latin">
+            {t.latin} · {t.local}
+          </p>
+          <p className="pg-lead">{t.what}</p>
+        </div>
+      </div>
+
+      <p className="pg-h">How to grow it</p>
+      <ol className="fo-steps" aria-label={`How to grow ${t.name}`}>
+        {t.grow.map(g => (
+          <li key={g}>{g}</li>
+        ))}
+      </ol>
+      <p className="fo-tip">
+        <b>Remember:</b> {t.tip}
+      </p>
+      {t.conserve && (
+        <p className="fo-tip is-rare">
+          <b>Why it needs planting:</b> {t.conserve}.
+        </p>
+      )}
+      <ul className="fo-good" aria-label={`What ${t.name.toLowerCase()} gives the farm`}>
+        {t.gives.map(g => (
+          <li key={g}>{g}</li>
+        ))}
+      </ul>
+
+      <p className="pg-h">What planting it gives</p>
+      <div className="pg-tiles">
+        <Tile label="Water credits now" value={`+${t.water}`} sub={`${money(t.water * CREDIT_TYPES.water.rate)}: rain its roots help soak in`} tone="good" />
+        <Tile label="CO₂ credits a day" value={h ? credits(plantingRate(h, day)) : `+${credits(grown * PLANTING.seedling)}`} sub={`up to ${credits(grown)} a day grown (${kg(grown)} CO₂)`} tone="good" />
+        <Tile label="Points" value={`+${PLANTING.points}`} sub="for every tree planted" />
+        <Tile label="Grown in" value={`${t.days} days`} sub={h ? `${Math.round(plantingGrown(h, day) * 100)}% grown now` : 'farm days from planting'} />
+      </div>
+      <p className="fo-source">
+        {t.how}, on {PLANTING.acres} acre round each tree. Source:{' '}
+        <a href={src.url} target="_blank" rel="noreferrer">
+          {src.name}
+        </a>
+        . How to grow it:{' '}
+        <a href={SOURCES.treeDb.url} target="_blank" rel="noreferrer">
+          {SOURCES.treeDb.name}
+        </a>
+        . Water credits are an estimate.
+      </p>
+
+      <div className="pg-row">
+        <i aria-hidden="true">🌱</i>
+        <span className="pg-row-text">
+          <b>{h ? `Planted in hole ${at + 1} on day ${h.day}` : r.ok ? `Plant it in hole ${r.hole + 1}` : 'Plant it'}</b>
+          <small>{h ? `It stores ${kg(plantingRate(h, day))} CO₂ a day now, ${kg(grown)} once grown on day ${h.day + t.days}.` : r.ok ? `One tree a day: +${t.water} water credits and +${PLANTING.points} points now, and more CO₂ credits every day as it grows.` : r.why}</small>
+        </span>
+        {!h && (
+          <button type="button" className="gold-btn fo-btn" disabled={!r.ok} onClick={() => dispatch({ type: 'forestPlant', id: t.id })}>
+            Plant {t.name}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
