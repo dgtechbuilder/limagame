@@ -1652,8 +1652,63 @@ export function lampPole(): Part[] {
 /* ---------------- the cow shed (src/livestock) ---------------- */
 
 /** The cow sheds' roofs, drawn on their own and see-through (the farm sees the cows under them). */
-export const shedRoof = (kind: 'roofed' | 'zero'): Part[] =>
-  kind === 'roofed' ? [{ geo: G.box, color: '#9aa3a8', m: at(0, 2.3, 0, { sx: 5.4, sy: 0.12, sz: 3.8, rx: 0.12 }) }] : [{ geo: G.box, color: C.roofDark, m: at(0, 2.9, 0, { sx: 6.0, sy: 0.14, sz: 4.4, rx: 0.12 }) }];
+export const shedRoof = (kind: 'basic' | 'roofed' | 'zero'): Part[] =>
+  kind === 'basic'
+    ? [{ geo: G.box, color: '#c8553d', m: at(0, 2.05, 0, { sx: 4.0, sy: 0.1, sz: 2.9, rx: 0.14 }) }]
+    : kind === 'roofed' ? [{ geo: G.box, color: '#9aa3a8', m: at(0, 2.3, 0, { sx: 5.4, sy: 0.12, sz: 3.8, rx: 0.12 }) }] : [{ geo: G.box, color: C.roofDark, m: at(0, 2.9, 0, { sx: 6.0, sy: 0.14, sz: 4.4, rx: 0.12 }) }];
+
+/* The cow pen's own pieces below use the storybook palette's values (src/art/storybook.tsx SB: wood, stone, water). */
+
+/** The small shelter every pen has (before any upgrade): four posts, a low plank back, straw. Its roof is
+    shedRoof('basic'), see-through. Centred at the origin, about 3.6 × 2.6. */
+export function smallShed(): Part[] {
+  const out: Part[] = [];
+  for (const [x, z] of [[-1.7, -1.15], [1.7, -1.15], [-1.7, 1.15], [1.7, 1.15]]) out.push({ geo: G.cyl6, color: '#82573a', m: at(x, 1.0, z, { sx: 0.16, sy: 2.0, sz: 0.16 }) });
+  out.push({ geo: G.box, color: '#a8744a', m: at(0, 0.45, -1.15, { sx: 3.4, sy: 0.7, sz: 0.08 }) });
+  out.push({ geo: G.box, color: '#c8925f', m: at(0, 0.84, -1.15, { sx: 3.5, sy: 0.06, sz: 0.12 }) });
+  out.push({ geo: G.box, color: C.hay, m: at(0, 0.075, 0, { sx: 3.2, sy: 0.05, sz: 2.1 }) });
+  return out;
+}
+
+/** The cows' drinking trough: a long concrete basin on a low plinth, full of water. Centred at the origin, 1.6 along x. */
+export function waterTrough(): Part[] {
+  const out: Part[] = [{ geo: G.box, color: '#97917f', m: at(0, 0.08, 0, { sx: 1.7, sy: 0.16, sz: 0.7 }) }];
+  out.push({ geo: G.box, color: '#b9b4a4', m: at(0, 0.36, 0.27, { sx: 1.6, sy: 0.4, sz: 0.1 }) });
+  out.push({ geo: G.box, color: '#b9b4a4', m: at(0, 0.36, -0.27, { sx: 1.6, sy: 0.4, sz: 0.1 }) });
+  out.push({ geo: G.box, color: '#b9b4a4', m: at(-0.75, 0.36, 0, { sx: 0.1, sy: 0.4, sz: 0.62 }) });
+  out.push({ geo: G.box, color: '#b9b4a4', m: at(0.75, 0.36, 0, { sx: 0.1, sy: 0.4, sz: 0.62 }) });
+  out.push({ geo: G.box, color: '#6cc7b8', m: at(0, 0.48, 0, { sx: 1.42, sy: 0.04, sz: 0.46 }) });
+  out.push({ geo: G.box, color: '#a6e0d2', m: at(-0.3, 0.505, -0.05, { sx: 0.5, sy: 0.01, sz: 0.12 }) });
+  return out;
+}
+
+/** Grey cobblestones over a rectangle (the cow pen's floor): grey mortar, then rows of rounded stones in shades of
+    grey, every other row shifted half a stone. The same stones every time (no Math.random). */
+export function cobbles(x0: number, z0: number, x1: number, z1: number): Part[] {
+  const greys = ['#c6c7c1', '#b8bab4', '#d2d2cb', '#adb0aa', '#bfc0b8'];
+  const out: Part[] = [{ geo: G.box, color: '#9a9c97', m: at((x0 + x1) / 2, 0.01, (z0 + z1) / 2, { sx: x1 - x0, sy: 0.02, sz: z1 - z0 }) }];
+  const dx = 0.38;
+  const dz = 0.33;
+  let row = 0;
+  for (let z = z0 + dz / 2; z < z1 - 0.1; z += dz, row++) {
+    for (let x = x0 + (row % 2 ? dx : dx / 2); x < x1 - 0.12; x += dx) {
+      const h = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
+      out.push({ geo: G.cyl6, color: greys[Math.floor(h * greys.length)], m: at(x, 0.03, z, { sx: 0.33 + h * 0.04, sy: 0.05, sz: 0.28, ry: h * 1.2 }) });
+    }
+  }
+  return out;
+}
+
+/** A pile of cow manure: a few dark brown lumps heaped up. `s` sizes it. */
+export function manurePile(s = 1): Part[] {
+  const brown = ['#5a3b22', '#6b4729', '#4c311c'];
+  return [
+    { geo: G.sphere, color: brown[0], m: at(0, 0.05 * s, 0, { sx: 0.7 * s, sy: 0.18 * s, sz: 0.55 * s }) },
+    { geo: G.sphere, color: brown[1], m: at(0.12 * s, 0.14 * s, -0.05 * s, { sx: 0.42 * s, sy: 0.2 * s, sz: 0.36 * s }) },
+    { geo: G.sphere, color: brown[2], m: at(-0.16 * s, 0.11 * s, 0.1 * s, { sx: 0.3 * s, sy: 0.14 * s, sz: 0.26 * s }) },
+    { geo: G.sphere, color: brown[1], m: at(0.05 * s, 0.24 * s, 0, { sx: 0.2 * s, sy: 0.12 * s, sz: 0.18 * s }) },
+  ];
+}
 
 /** The roofed shed: timber posts, an iron-sheet roof, a feed trough. Centred at the origin (about 5 × 3.4). */
 export function roofedShed(): Part[] {
