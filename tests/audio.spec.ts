@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { boot, scenario, state } from './helpers';
 
 /* The game's light audio (src/audio): Settings → Sound starts at 2% overall, the farmer's footsteps sound different on
-   grass and on soil, the background score starts with the first tap, and on the farm the hens cluck every 20 seconds
+   grass and on soil (and start off), the background score (with its light African groove) starts with the first tap, and on the farm the hens cluck every 20 seconds
    and a cow moos every minute. */
 
 type W = Window & {
@@ -23,7 +23,7 @@ const dialog = (page: Page) => page.getByRole('dialog', { name: 'Settings' });
 test('Settings → Sound: 2% overall to start, every level saved, and Reset volume brings it back', async ({ page }) => {
   await boot(page);
   await scenario(page, 'tractor');
-  expect((await state(page)).settings.volume).toMatchObject({ master: 2, music: 100, steps: 100, animals: 100, work: 100, ambience: 100, effects: 100, muted: false });
+  expect((await state(page)).settings.volume).toMatchObject({ master: 2, music: 100, steps: 0, animals: 100, work: 100, ambience: 100, effects: 100, muted: false });
 
   await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
   await dialog(page).getByRole('button', { name: 'Sound', exact: true }).click();
@@ -38,6 +38,13 @@ test('Settings → Sound: 2% overall to start, every level saved, and Reset volu
   await expect.poll(async () => (await state(page)).settings.volume).toMatchObject({ master: 35, music: 40 });
   await expect(dialog(page).getByText('35%', { exact: true })).toBeVisible();
 
+  // the footsteps start off: their buttons wait until the player turns them up
+  const steps = dialog(page).getByRole('slider', { name: 'Footsteps' });
+  await expect(steps).toHaveValue('0');
+  await expect(dialog(page).getByRole('button', { name: 'Grass', exact: true })).toBeDisabled();
+  await steps.fill('60');
+  await expect.poll(async () => (await state(page)).settings.volume).toMatchObject({ steps: 60, stepsSet: true });
+
   // the buttons play each sound
   await dialog(page).getByRole('button', { name: 'Grass', exact: true }).click();
   await dialog(page).getByRole('button', { name: 'Soil', exact: true }).click();
@@ -45,14 +52,42 @@ test('Settings → Sound: 2% overall to start, every level saved, and Reset volu
   await dialog(page).getByRole('button', { name: 'Moo', exact: true }).click();
   await expect.poll(() => audio(page)).toEqual(expect.arrayContaining(['step:grass', 'step:soil', 'cluck', 'moo']));
 
-  // kept after a reload
+  // kept after a reload, the footsteps the player turned up too
   await boot(page, false);
-  expect((await state(page)).settings.volume).toMatchObject({ master: 35, music: 40 });
+  expect((await state(page)).settings.volume).toMatchObject({ master: 35, music: 40, steps: 60, stepsSet: true });
   await scenario(page, 'tractor');
   await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
   await dialog(page).getByRole('button', { name: 'Sound', exact: true }).click();
   await dialog(page).getByRole('button', { name: 'Reset volume', exact: true }).click();
-  await expect.poll(async () => (await state(page)).settings.volume).toMatchObject({ master: 2, music: 100 });
+  await expect.poll(async () => (await state(page)).settings.volume).toMatchObject({ master: 2, music: 100, steps: 0 });
+});
+
+test('Footsteps are off in a game saved before they were (it held them at 100), until the player turns them up', async ({ page }) => {
+  await boot(page);
+  await scenario(page, 'tractor');
+  // a save from before: the footsteps at 100 by default, the player's other levels their own (written as the page
+  // opens, before the game reads it, since leaving the page saves the game)
+  await page.addInitScript(() => {
+    const k = 'lima-farming-game:v2';
+    const raw = window.localStorage.getItem(k);
+    if (!raw || window.sessionStorage.getItem('old-save')) return;
+    window.sessionStorage.setItem('old-save', '1');
+    const saved = JSON.parse(raw);
+    saved.settings.volume = { master: 30, music: 80, steps: 100, animals: 100, work: 100, ambience: 100, effects: 100, muted: false };
+    window.localStorage.setItem(k, JSON.stringify(saved));
+  });
+  await boot(page, false);
+  expect((await state(page)).settings.volume).toMatchObject({ master: 30, music: 80, steps: 0, stepsSet: false });
+});
+
+test('The score: the light Amapiano and Afrobeat groove joins the calm piece after four bars', async ({ page }) => {
+  test.setTimeout(60_000);
+  await boot(page);
+  await scenario(page, 'tractor');
+  await page.mouse.click(5, 395);
+  await expect.poll(() => audio(page)).toContain('score');
+  // four bars at 76 BPM is about 12.6 seconds
+  await expect.poll(() => audio(page), { timeout: 25_000, intervals: [1000] }).toContain('score:groove');
 });
 
 test('Footsteps: the farmer walks on grass and on soil, and each sounds as its own', async ({ page }) => {
