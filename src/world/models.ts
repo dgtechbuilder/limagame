@@ -346,11 +346,14 @@ function tallTree(scale = 1): Part[] {
     stand in straight rows with open lanes between them, so the farmer can run through; a few tall, skinny trees rise
     out of the rows. Grass tufts and small bushes grow at the foot of the trees. Placed the same way every time (no
     randomness). Returns the parts and where each trunk stands (the farmer walks round the trunks only). */
-export function forest(x0: number, z0: number, x1: number, z1: number): { parts: Part[]; floor: Part[]; trunks: { x: number; z: number; r: number }[] } {
+export function forest(x0: number, z0: number, x1: number, z1: number): { parts: Part[]; floor: Part[]; trunks: { x: number; z: number; r: number }[]; holes: { x: number; z: number }[] } {
   const floor: Part[] = [
     { geo: roundRect(x0 - 0.4, z0 - 0.4, x1 + 0.4, z1 + 0.4, 1.4), color: '#4c9a3c', m: at(0, 0.006, 0) },
     { geo: roundRect(x0, z0, x1, z1, 1.1), color: '#3d8434', m: at(0, 0.011, 0) },
   ];
+  // the forest is cut in half: the top rows (further from the camera) are the planting ground, holes dug in a
+  // lighter, open floor where the player plants a tree a day (src/forest); the lower rows are the grown forest
+  const holes: { x: number; z: number }[] = [];
   const parts: Part[] = [];
   const trunks: { x: number; z: number; r: number }[] = [];
   const jit = (i: number, k: number) => Math.sin(i * 12.9898 + k * 78.233) * 0.5;
@@ -362,10 +365,17 @@ export function forest(x0: number, z0: number, x1: number, z1: number): { parts:
   const rows = Math.floor((z1 - z0 - 2 * inset) / sz) + 1;
   const ox = (x0 + x1) / 2 - ((cols - 1) * sx) / 2;
   const oz = (z0 + z1) / 2 - ((rows - 1) * sz) / 2;
+  const top = Math.floor(rows / 2);
+  const split = oz + (top - 0.5) * sz;
+  floor.push({ geo: roundRect(x0 + 0.15, z0 + 0.15, x1 - 0.15, split, 0.9), color: '#62a844', m: at(0, 0.016, 0) });
+  // the holes: four across each of the top rows (closer than the grown trees: young trees need less room)
+  const hx = (x1 - x0 - 2 * inset) / 3;
+  for (let r = 0; r < top; r++) for (let c = 0; c < 4; c++) holes.push({ x: x0 + inset + c * hx, z: oz + r * sz });
   let i = 0;
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       i++;
+      if (r < top) continue;
       const tx = ox + c * sx + jit(i, 1) * 0.12;
       const tz = oz + r * sz + jit(i, 2) * 0.12;
       const tall = (r * 3 + c * 5) % 7 === 2;
@@ -392,7 +402,26 @@ export function forest(x0: number, z0: number, x1: number, z1: number): { parts:
       }
     }
   }
-  return { parts, floor, trunks };
+  return { parts, floor, trunks, holes };
+}
+
+/** The planting ground's holes (the forest's top half): a ring of dug soil round each, and in it nothing yet (a dark
+    hole), or a young tree tied to its stake, bigger as it grows (`grown` 0..1; below 0: an empty hole). */
+export function forestHoles(holes: { x: number; z: number }[], grown: number[]): Part[] {
+  const parts: Part[] = [];
+  holes.forEach((h, i) => {
+    const g = grown[i] ?? -1;
+    parts.push({ geo: G.disc, color: C.soilDry, m: at(h.x, 0.022, h.z, { sx: 1.15, sz: 0.95 }) });
+    if (g < 0) {
+      parts.push({ geo: G.disc, color: C.soilWet, m: at(h.x, 0.03, h.z, { sx: 0.6, sz: 0.48 }) });
+      parts.push({ geo: G.dodec, color: C.soilDark, m: at(h.x + 0.5, 0.05, h.z - 0.2, { s: 0.32, sy: 0.14 }) });
+      return;
+    }
+    parts.push({ geo: G.disc, color: C.mulch, m: at(h.x, 0.03, h.z, { sx: 0.75, sz: 0.62 }) });
+    if (g < 0.6) parts.push({ geo: G.cyl6, color: '#c9a36a', m: at(h.x + 0.16, 0.45, h.z, { sx: 0.04, sy: 0.9, sz: 0.04 }) });
+    parts.push(...place(farmTree(0.3 + 0.62 * g, i % 2), at(h.x, 0, h.z, { ry: i * 1.3 })));
+  });
+  return parts;
 }
 
 export function signTexture(n: number) {

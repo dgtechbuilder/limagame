@@ -1,4 +1,5 @@
 import { ForestIcon } from '../forest/art';
+import { SAPLINGS, canPlant, forestOf, plantingGrown } from '../forest/model';
 import { LoadGuard } from '../net/LoadGuard';
 import { Suspense, useEffect, useMemo, useRef, useState, type Dispatch, type PointerEvent as RPointerEvent } from 'react';
 import { KakumaPopup } from '../events/Kakuma';
@@ -566,6 +567,15 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ghKey]);
+  // the mini forest's top half: the trees planted in its holes, and the next hole while a tree can go in today
+  const fo = forestOf(s.forest);
+  const foGrown = fo.holes.map(h => (h ? plantingGrown(h, farmDay) : -1));
+  const foNext = SAPLINGS.some(t => canPlant(fo, t.id, farmDay).ok) ? fo.holes.findIndex(h => !h) : null;
+  const foKey = `${foGrown.map(g => Math.round(g * 10)).join(',')}|${foNext}`;
+  useEffect(() => {
+    eng.current?.setForest(foGrown, foNext);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [foKey]);
   const store = produceOf(s.produce).store;
   const COLORS: Partial<Record<string, string>> = { tomatoes: '#e2382a', capsicum: '#3f9a3a', cucumber: '#2f7a32', strawberries: '#e0364a', chillies: '#d42a1e', sukuma: '#2f7d3a', sauce: '#b8281e', jam: '#c21f45', chillisauce: '#e0581e', pickles: '#8fae3a', flour: '#f3ead2' };
   const shelf = {
@@ -1671,7 +1681,7 @@ function placeButton(p: Place, carry: GameState['field']['carry']): { label: str
     case 'storage':
       return { label: 'Open the storage', sub: 'Freezer cold room', aria: 'Open the storage', emoji: '❄️' };
     case 'forest':
-      return { label: 'Visit the mini forest', sub: 'Native trees, bushes, grass', aria: 'Visit the mini forest', forest: true };
+      return { label: 'Visit the mini forest', sub: 'Grown trees, and a tree to plant each day', aria: 'Visit the mini forest', forest: true };
   }
 }
 

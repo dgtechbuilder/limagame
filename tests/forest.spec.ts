@@ -6,8 +6,8 @@ import { achClock } from '../src/achievements/track';
 import { lifeOf } from '../src/livestock/model';
 import { areasOf } from '../src/climate/land';
 import { FACTORS, payOf } from '../src/climate/model';
-import { ledgerOf } from '../src/credits/ledger';
-import { FOREST, FOREST_FULL, PLANTS, SOURCES, forestOf, forestRate, fromBiomass, fromCarbon, plantOf, quoteSale, standRate } from '../src/forest/model';
+import { CREDIT_TYPES, ledgerOf } from '../src/credits/ledger';
+import { FOREST, FOREST_FULL, PLANTING, PLANTS, SAPLINGS, SOURCES, forestOf, forestRate, fromBiomass, fromCarbon, plantOf, plantedCount, quoteSale, saplingOf, standRate } from '../src/forest/model';
 import { TERMS } from '../src/learn/glossary';
 import { pathOf, routeTo } from '../src/route';
 
@@ -153,4 +153,105 @@ test('on the farm: the forest sign opens the mini forest; before felling, the mo
   expect(s.coins).toBe(before + plantOf('croton').fell!.price);
   expect(s.climate.credits).toBeLessThan(120);
   await expect(fo.getByText(/Growing back from seedlings/)).toBeVisible();
+});
+
+/* ---------------- the planting ground: the forest cut in half, one tree a day in the top half ---------------- */
+
+test('the top half: twelve native trees to plant, each with how to grow it and sourced figures', () => {
+  expect(SAPLINGS).toHaveLength(PLANTING.holes);
+  expect(new Set(SAPLINGS.map(t => t.id)).size).toBe(SAPLINGS.length);
+  for (const t of SAPLINGS) {
+    expect(t.grow.length, t.id).toBeGreaterThanOrEqual(3);
+    expect(t.tip.length, t.id).toBeGreaterThan(20);
+    expect(SOURCES[t.source].url).toMatch(/^https:\/\//);
+    expect(t.kgDay).toBeGreaterThan(0);
+    expect(t.water).toBeGreaterThan(0);
+  }
+  expect(SOURCES.treeDb.url).toMatch(/^https:\/\//);
+  // a new farm: the lower half grown, the top half empty holes
+  expect(forestOf(undefined).holes).toEqual(Array(PLANTING.holes).fill(null));
+});
+
+test('old saves keep their grown stands and get the empty holes', () => {
+  const old = { stands: { croton: { id: 'croton', planted: 3, cropAt: 9, credited: 40, earned: 1800, felled: 1 } }, log: [] } as never;
+  const f = forestOf(old);
+  expect(f.stands.croton).toMatchObject({ planted: 3, felled: 1 });
+  expect(f.holes).toEqual(Array(PLANTING.holes).fill(null));
+  expect(forestRate(old, 3)).toBeCloseTo(forestRate({ stands: (old as { stands: object }).stands } as never, 3), 6);
+});
+
+test('planting a tree: water credits and points at once, more CO₂ every day as it grows, one tree a day', () => {
+  let s = onDay(5, { points: 100 });
+  const coins = s.coins;
+  const t = saplingOf('faidherbia');
+  s = act(s, { type: 'forestPlant', id: 'faidherbia' });
+  const f = forestOf(s.forest);
+  expect(f.holes[0]).toEqual({ id: 'faidherbia', day: 5 });
+  expect(s.points).toBe(100 + PLANTING.points);
+  expect(s.coins).toBe(coins + t.water * CREDIT_TYPES.water.rate);
+  expect(ledgerOf(s.ledger).earned.water).toBe(t.water);
+  expect(ledgerOf(s.ledger).entries[0]).toMatchObject({ type: 'water', label: 'Mini forest: Apple-ring acacia planted' });
+  expect(s.wallet?.entries?.[0]).toMatchObject({ kind: 'water', amount: t.water * CREDIT_TYPES.water.rate });
+  expect(s.toast?.text).toMatch(/Apple-ring acacia planted \(1 of 12\)/);
+  // the forest stores more: a seedling's share now, the full rate once grown
+  expect(forestRate(s.forest, 5)).toBeCloseTo(FOREST_FULL + t.kgDay * PLANTING.acres * PLANTING.seedling, 6);
+  expect(forestRate(s.forest, 5 + t.days)).toBeCloseTo(FOREST_FULL + t.kgDay * PLANTING.acres, 6);
+  expect(areasOf(s).find(a => a.id === 'forest')!.stored).toBeGreaterThan(FOREST_FULL);
+  // one tree a day
+  const again = act(s, { type: 'forestPlant', id: 'moringa' });
+  expect(again.toast?.text).toMatch(/One tree a day: plant the next one on day 6/);
+  expect(forestOf(again.forest).holes[1]).toBeNull();
+  expect(again.points).toBe(s.points);
+  // the next day: the next hole, a different species only
+  s = { ...s, life: { ...lifeOf(s.life), day: 6 } };
+  expect(act(s, { type: 'forestPlant', id: 'faidherbia' }).toast?.text).toMatch(/Already planted/);
+  s = act(s, { type: 'forestPlant', id: 'moringa' });
+  expect(forestOf(s.forest).holes[1]).toEqual({ id: 'moringa', day: 6 });
+  expect(plantedCount(s.forest)).toBe(2);
+});
+
+test('the daily climate payment counts the planted trees: more CO₂ credits', () => {
+  day = '2026-11-15';
+  let s = reducer(onDay(5), { type: 'forestPlant', id: 'melia' });
+  s = reducer(s, { type: 'climateTick' });
+  day = '2026-11-16';
+  s = reducer(s, { type: 'climateTick' });
+  expect(payOf(s.climate).areas?.forest.stored).toBeGreaterThan(FOREST_FULL);
+  day = '2026-11-15';
+});
+
+test('planting addresses', () => {
+  expect(pathOf({ ...initialState, modal: { kind: 'forest', tab: 'plant' } } as GameState)).toBe('/mini-forest/planting');
+  expect(pathOf({ ...initialState, modal: { kind: 'forest', tab: 'plant', tree: 'prunus' } } as GameState)).toBe('/mini-forest/planting/prunus');
+  expect(JSON.stringify(routeTo(game(), '/mini-forest/planting/prunus'))).toContain('prunus');
+  expect(JSON.stringify(routeTo(game(), '/mini-forest/planting/baobab'))).toContain('There is no page at that address');
+});
+
+test('on the farm: plant a tree in the top half of the mini forest after learning how to grow it', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => (window as unknown as Win).__lima.jump({ view: 'world', coins: 20_000, life: { day: 6, date: null, started: 2 } } as never));
+  await page.waitForFunction(() => !!(window as unknown as Win).__limaWorld);
+  const places = await page.evaluate(() => (window as unknown as Win).__lima.places);
+  await page.evaluate(at => (window as unknown as Win).__limaWorld!.spawn(at.x, at.z), places.forest);
+  await expect(page.locator('.hud-place .is-enter')).toContainText('Visit the mini forest', { timeout: 60_000 });
+  await optIn(page);
+  const fo = page.getByRole('dialog', { name: 'Mini forest', exact: true });
+  await expect(fo).toBeVisible();
+  await fo.getByRole('navigation', { name: 'Mini forest sections' }).getByRole('button', { name: /Plant a tree/ }).click();
+  await expect(page).toHaveURL(/#\/mini-forest\/planting$/);
+  await expect(fo.getByLabel('Hole 1: empty')).toBeVisible();
+  await fo.getByRole('button', { name: /^African cherry:/ }).click();
+  await expect(page).toHaveURL(/#\/mini-forest\/planting\/prunus$/);
+  await expect(fo.getByRole('list', { name: 'How to grow African cherry' })).toBeVisible();
+  await expect(fo.getByText(/Why it needs planting/)).toBeVisible();
+  await fo.getByRole('button', { name: 'Plant African cherry' }).click();
+  await expect(fo.getByText(/Planted in hole 1 on day 6/)).toBeVisible();
+  const s = await page.evaluate(() => (window as unknown as Win).__lima.state);
+  expect(s.forest.holes[0]).toEqual({ id: 'prunus', day: 6 });
+  await fo.getByRole('button', { name: '‹ All trees to plant' }).click();
+  await expect(fo.getByRole('button', { name: /^Hole 1: African cherry/ })).toBeVisible();
+  // one a day: the next tree waits for tomorrow
+  await fo.getByRole('button', { name: /^Marula:/ }).click();
+  await expect(fo.getByRole('button', { name: 'Plant Marula' })).toBeDisabled();
+  await expect(fo.getByText(/One tree a day: plant the next one on day 7/)).toBeVisible();
 });

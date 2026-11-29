@@ -34,7 +34,7 @@ import { FARM_ACRES, PLOT_ACRES } from '../farmSize';
 import { fromUsd } from '../money';
 import { FACTORS, LEVELS, type Delta, type Factor, type Source } from './model';
 import { REST } from '../soil/model';
-import { FOREST, FOREST_FULL, forestOf, forestRate, isGrown, PLANTS } from '../forest/model';
+import { FOREST, FOREST_FULL, forestOf, forestRate, isGrown, plantedCount, PLANTS } from '../forest/model';
 import { lifeOf } from '../livestock/model';
 
 const AREA_ACRES_FOREST = FOREST.acres;
@@ -275,12 +275,13 @@ export function areasOf(s: GameState): AreaNow[] {
   const fStored = forestRate(s.forest, fDay);
   const fo = forestOf(s.forest);
   const young = PLANTS.filter(p => !isGrown(fo.stands[p.id], fDay)).length;
+  const planted = plantedCount(fo);
   const forest = area({
     id: 'forest',
     name: 'Mini forest',
     icon: '🌳',
     size: `${AREA_SIZE.forest} acres`,
-    use: young ? `${young} stand${young === 1 ? '' : 's'} growing back` : 'Native trees, bushes and grass',
+    use: young ? `${young} stand${young === 1 ? '' : 's'} growing back` : planted ? `Native plants, and ${planted} tree${planted === 1 ? '' : 's'} planted` : 'Native trees, bushes and grass',
     stored: fStored,
     emit: {},
     lost: 0,
@@ -288,7 +289,9 @@ export function areasOf(s: GameState): AreaNow[] {
     soil: 0,
     note: young
       ? `Storing ${kg1(fStored)} CO₂ a day, less than the ${kg1(FOREST_FULL)} it stores grown: felled stands are growing back.`
-      : `Biggest carbon store: ${kg1(fStored)} CO₂ a day, and home to pest-eating birds.`,
+      : planted
+        ? `Biggest carbon store: ${kg1(fStored)} CO₂ a day, more as the ${planted} tree${planted === 1 ? '' : 's'} planted in its top half grow.`
+        : `Biggest carbon store: ${kg1(fStored)} CO₂ a day, and home to pest-eating birds.`,
   });
 
   // the grazing pen

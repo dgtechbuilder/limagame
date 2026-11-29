@@ -30,7 +30,7 @@ import { PRODUCE, produceOf, sell as sellProduce, sellGrades, sellTo, stock, typ
 import { STORAGE, methodsFor, isGraded, canUse, type StorageId } from './produce/quality';
 import { cook as cookMeal, dishOf, RESTAURANT, type DishId } from './produce/restaurant';
 import { harvestLine, nutritionOf, peopleDays } from './nutrition/data';
-import { FOREST, keepStanding, keptToday, plantOf, quoteSale, sell, type PlantId, type PlantKind, type ForestState } from './forest/model';
+import { FOREST, PLANTING, canPlant, grownRate, keepStanding, keptToday, plantOf, plantTree, plantedCount, quoteSale, saplingOf, sell, type ForestTab, type PlantId, type SaplingId, type ForestState } from './forest/model';
 import { BED_NAMES, GREENHOUSE, ghCropOf, greenhouseOf, pickBed, plantBed, type GhCropId, type GreenhouseState } from './greenhouse/model';
 import { make as makeProduct, recipeOf, STOREHOUSE, type RecipeId, type StorehouseState } from './storehouse/model';
 import { trackSystems, coldRoom, repairCut, storeCtx } from './systems/track';
@@ -76,7 +76,7 @@ import { rewardFor } from './tractor/sim';
 import { OPTIONS, ROUTINE, TRACTOR_PLOT, plotCost, setPlotInput, toolName, tractorName, type PlotJob, type PlotKind, type TractorId } from './plots/data';
 import { FACTORS, initialClimate, record, type ClimateState } from './climate/model';
 import { payRate } from './climate/land';
-import { reverse } from './credits/ledger';
+import { CREDIT_TYPES, earn, reverse } from './credits/ledger';
 import { payClock, settleDays, trackClimate } from './climate/track';
 import { achClock, trackAchievements } from './achievements/track';
 import { achOf, achOfSave, initialAch, streakReward, type AchState } from './achievements/model';
@@ -162,7 +162,7 @@ export type Modal =
   /** the greenhouse, where Farm 7 was: its four beds (src/greenhouse), bed 0 to 3 */
   | { kind: 'greenhouse'; bed: number }
   /** the mini forest: its native trees, bushes and grasses, and a plant's card (src/forest) */
-  | { kind: 'forest'; tab?: PlantKind; plant?: PlantId }
+  | { kind: 'forest'; tab?: ForestTab; plant?: PlantId; tree?: SaplingId }
   /** the storehouse, where Farm 8 was: the store, the greenhouse's picks brought in, and what is made (src/storehouse) */
   | { kind: 'storehouse'; tab?: StoreTab }
   /** the tractor game: plough the mini farm in 30 seconds, round rocks, trees and holes (src/minifarm) */
@@ -781,6 +781,8 @@ export type Action =
   /** the mini forest: take a plant's crop or fell it, after seeing what it does to the climate; or keep it standing */
   | { type: 'forestSell'; id: PlantId; kind: 'crop' | 'fell' }
   | { type: 'forestKeep'; id: PlantId }
+  /** the mini forest's planting ground: one young tree a day in the next empty hole */
+  | { type: 'forestPlant'; id: SaplingId }
   /** the storehouse: make some batches of a product from the store (score: the making mini-game) */
   | { type: 'storeMake'; recipe: RecipeId; batches: number; score: number }
   /** at the shed: a seed, fertilizer or sprayer chosen for every farm that can still take it, then picked up */
@@ -804,7 +806,7 @@ export function parentOf(m: Modal): Modal | null {
   if (m.kind === 'climate' && m.practice) return { kind: 'climate', tab: 'csa' };
   if (m.kind === 'events' && m.region) return { kind: 'events', tab: 'regions' };
   if (m.kind === 'partners' && m.brand) return { kind: 'partners', tab: 'offers' };
-  if (m.kind === 'forest' && m.plant) return { kind: 'forest', tab: m.tab };
+  if (m.kind === 'forest' && (m.plant || m.tree)) return { kind: 'forest', tab: m.tab };
   return null;
 }
 
@@ -2022,6 +2024,28 @@ function play(s: GameState, a: Action): GameState {
       const p = plantOf(a.id);
       if (keptToday(s.forest, a.id, day)) return { ...s, toast: toast(`${p.name} stays standing`) };
       return { ...s, forest: keepStanding(s.forest, a.id, day), points: s.points + FOREST.keepPoints, toast: toast(`${p.name} stays standing: it keeps storing carbon · +${FOREST.keepPoints} points`) };
+    }
+    case 'forestPlant': {
+      const day = lifeOf(s.life).day;
+      const t = saplingOf(a.id);
+      const r = canPlant(s.forest, a.id, day);
+      if (!r.ok) return { ...s, toast: toast(`${t.name}: ${r.why}`) };
+      // the tree goes in the next hole: water credits at once, points, and more CO₂ credits each day as it grows
+      const coins = Math.round(t.water * CREDIT_TYPES.water.rate);
+      const today = payClock.today();
+      const n = plantedCount(s.forest) + 1;
+      const planted = addEntry(
+        { ...s, forest: plantTree(s.forest, a.id, day), coins: s.coins + coins, points: s.points + PLANTING.points, ledger: earn(s.ledger, 'water', t.water, coins, `Mini forest: ${t.name} planted`, today), ...gainXp(s, 0.03) },
+        'water',
+        `Water credits · ${t.name} planted in the mini forest`,
+        coins,
+        s.coins + coins,
+        { credits: t.water },
+      );
+      return {
+        ...planted,
+        toast: toast(`${t.name} planted (${n} of ${PLANTING.holes}) · +${t.water} water credits (${money(coins)}) · +${PLANTING.points} points · up to ${(grownRate(a.id) / FACTORS.credit.value).toFixed(2)} more CO₂ credits a day as it grows`),
+      };
     }
     case 'storeMake': {
       const day = lifeOf(s.life).day;
