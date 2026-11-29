@@ -1144,8 +1144,8 @@ game is in the background.
 
 **Volume.** Settings → **Sound** sets an **overall volume, 2% to start**, so the whole game is only lightly heard, and
 a share of it for each kind of sound: *Music*, *Footsteps*, *Farm animals*, *Farm work*, *Ambience* and *Effects* (the
-reward cues above and the tractor's drive). **Mute** (in Settings → Sound, and the 🔊 button beside Settings on the
-farm) turns every sound off at once and keeps the levels. Each is a 0–100% slider, with buttons to hear a step on grass or soil, a cluck, a moo and a ping;
+reward cues above and the tractor's drive). **Mute** (in Settings → Sound)
+turns every sound off at once and keeps the levels. Each is a 0–100% slider, with buttons to hear a step on grass or soil, a cluck, a moo and a ping;
 *Reset volume* goes back to 2%. The levels live in `settings.volume` (`src/audio/volume.ts`); every sound in the game
 reads them. `tests/audio.spec.ts` plays them.
 

@@ -323,7 +323,7 @@ function SoundTab({ s, set }: Props & { set: (p: Partial<Settings>) => void }) {
   const on = !v.muted && v.master > 0;
   return (
     <div className="set-rows">
-      <Row title="Mute" body={v.muted ? 'Every sound is off. Your levels are kept for when you turn it back on.' : 'Turn every sound off at once (the 🔊 button on the farm does the same).'}>
+      <Row title="Mute" body={v.muted ? 'Every sound is off. Your levels are kept for when you turn it back on.' : 'Turn every sound off at once.'}>
         <Seg
           label="Mute"
           value={v.muted ? 'on' : 'off'}

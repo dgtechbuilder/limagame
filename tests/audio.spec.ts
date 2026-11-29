@@ -91,17 +91,16 @@ test('On the farm the hens cluck every 20 seconds and a cow moos every minute', 
   expect((await audio(page)).filter(a => a === 'moo').length).toBe(1);
 });
 
-test('Mute: the 🔊 on the farm and Settings → Sound turn every sound off and back on, the levels kept', async ({ page }) => {
+test('Mute lives in Settings → Sound only: it turns every sound off and back on, the levels kept', async ({ page }) => {
   await boot(page);
   await scenario(page, 'tractor');
-  const mute = page.getByRole('button', { name: 'Mute every sound' });
-  await expect(mute).toBeVisible();
-  await mute.click();
-  await expect.poll(async () => (await state(page)).settings.volume).toMatchObject({ muted: true, master: 2 });
-  await expect(page.getByRole('button', { name: 'Sound is muted: turn it back on' })).toHaveAttribute('aria-pressed', 'true');
+  // no mute button on the farm screen
+  await expect(page.getByRole('button', { name: 'Mute every sound' })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Settings', exact: true }).first().click();
   await dialog(page).getByRole('button', { name: 'Sound', exact: true }).click();
+  await dialog(page).getByRole('radio', { name: 'Muted' }).click();
+  await expect.poll(async () => (await state(page)).settings.volume).toMatchObject({ muted: true, master: 2 });
   // muted: the test buttons stay quiet
   await expect(dialog(page).getByRole('button', { name: 'Fridge', exact: true })).toBeDisabled();
   await dialog(page).getByRole('radio', { name: 'Sound on' }).click();

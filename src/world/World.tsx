@@ -57,7 +57,6 @@ import { JOB_INFO, KIND_WORDS, toolJobs, toolName, tractorName, type PlotKind } 
 import type { Rig } from '../plots/TractorPick';
 import { currency, money, moneyShort } from '../money';
 import { sfx } from '../sfx';
-import { setVolume, volumeSettings } from '../audio/volume';
 import { progressAlerts } from '../components/ProgressButton';
 import { RiskHud, useRisk } from '../risk/RiskHud';
 import { WaterButton } from '../water/WaterButton';
@@ -1148,7 +1147,6 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
         <GearIcon />
         <span>SETTINGS</span>
       </button>
-      <MuteButton s={s} dispatch={dispatch} />
       <button
         type="button"
         className="hud-round hud-menu"
@@ -1886,24 +1884,3 @@ function BillboardTag({ bill, dispatch }: { bill: NonNullable<Anchors['bill']>; 
   );
 }
 
-/** The farm's quick mute, beside the Settings button: every sound off or back on (Settings → Sound → Mute), levels kept. */
-function MuteButton({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) {
-  const vol = volumeSettings(s.settings.volume);
-  const toggle = () => {
-    const next = { ...vol, muted: !vol.muted };
-    setVolume(next);
-    dispatch({ type: 'settings', patch: { volume: next } });
-  };
-  return (
-    <button type="button" className={`hud-mute${vol.muted ? ' is-muted' : ''}`} aria-pressed={vol.muted} onClick={toggle} aria-label={vol.muted ? 'Sound is muted: turn it back on' : 'Mute every sound'} title={vol.muted ? 'Sound off' : 'Sound on'}>
-      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-        <path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff" />
-        {vol.muted ? (
-          <path d="M16 9l5 6M21 9l-5 6" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" />
-        ) : (
-          <path d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" stroke="#fff" strokeWidth="2" strokeLinecap="round" fill="none" />
-        )}
-      </svg>
-    </button>
-  );
-}
