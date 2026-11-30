@@ -239,7 +239,8 @@ test('on the farm: plant a tree in the top half of the mini forest after learnin
   await expect(fo).toBeVisible();
   await fo.getByRole('navigation', { name: 'Mini forest sections' }).getByRole('button', { name: /Plant a tree/ }).click();
   await expect(page).toHaveURL(/#\/mini-forest\/planting$/);
-  await expect(fo.getByLabel('Hole 1: empty')).toBeVisible();
+  await expect(fo.getByRole('button', { name: 'Hole 1: plant a tree here today' })).toBeVisible();
+  await expect(fo.getByLabel('Hole 2: empty')).toBeVisible();
   await fo.getByRole('button', { name: /^African cherry:/ }).click();
   await expect(page).toHaveURL(/#\/mini-forest\/planting\/prunus$/);
   await expect(fo.getByRole('list', { name: 'How to grow African cherry' })).toBeVisible();
@@ -254,4 +255,37 @@ test('on the farm: plant a tree in the top half of the mini forest after learnin
   await fo.getByRole('button', { name: /^Marula:/ }).click();
   await expect(fo.getByRole('button', { name: 'Plant Marula' })).toBeDisabled();
   await expect(fo.getByText(/One tree a day: plant the next one on day 7/)).toBeVisible();
+});
+
+test('on the farm: tapping a planting hole opens the planting page, and the Plant square has its own button', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => (window as unknown as Win).__lima.jump({ view: 'world', coins: 20_000, life: { day: 6, date: null, started: 2 } } as never));
+  await page.waitForFunction(() => !!(window as unknown as Win).__limaWorld);
+  const places = await page.evaluate(() => (window as unknown as Win).__lima.places);
+  expect(places.planting).toBeTruthy();
+  // stand by the forest, then tap the first hole on the screen
+  await page.evaluate(at => (window as unknown as Win).__limaWorld!.spawn(at.x, at.z), places.planting);
+  await page.waitForTimeout(500);
+  const at = await page.evaluate(() => {
+    const w = (window as unknown as Win).__limaWorld! as unknown as { plantingHoles(): { x: number; z: number }[]; project(x: number, y: number, z: number): { x: number; y: number }; tap(x: number, y: number): void };
+    const h = w.plantingHoles()[1];
+    const p = w.project(h.x, 0, h.z);
+    w.tap(p.x, p.y);
+    return p;
+  });
+  expect(at.x).toBeGreaterThan(0);
+  const fo = page.getByRole('dialog', { name: 'Mini forest', exact: true });
+  await expect(fo).toBeVisible();
+  await expect(page).toHaveURL(/#\/mini-forest\/planting$/);
+  // the next hole is a button: it opens a tree to plant
+  await fo.getByRole('button', { name: 'Hole 1: plant a tree here today' }).click();
+  await expect(fo.getByRole('button', { name: 'Plant Apple-ring acacia' })).toBeEnabled();
+  await fo.getByRole('button', { name: 'Plant Apple-ring acacia' }).click();
+  const s = await page.evaluate(() => (window as unknown as Win).__lima.state);
+  expect(s.forest.holes[0]).toBeTruthy();
+  // back on the farm, standing on the Plant square: its button says what it does
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => (window as unknown as Win).__lima.jump({ modal: null } as never));
+  await page.evaluate(at => (window as unknown as Win).__limaWorld!.spawn(at.x, at.z), places.planting);
+  await expect(page.locator('.hud-place .is-enter')).toContainText("Plant today's tree", { timeout: 60_000 });
 });
