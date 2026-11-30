@@ -6,6 +6,7 @@ import { subjectOf } from '../inspect/subjects';
 import type { SubjectId } from '../inspect/types';
 import type { Mark } from './exam';
 import { FarmScene } from '../inspect/scenes/Farm';
+import { FishScene } from '../inspect/scenes/Fish';
 import { BeanScene, KaleScene, TomatoScene } from '../inspect/scenes/Crops';
 import { PlantScene } from '../inspect/scenes/Plant';
 import { PowerScene } from '../inspect/scenes/Power';
@@ -22,6 +23,7 @@ const SCENES: Partial<Record<SubjectId, (p: { uid: string; e: Set<string>; r: Se
   farm: FarmScene,
   water: WaterScene,
   power: PowerScene,
+  fish: FishScene,
 };
 
 /* What is being examined, drawn in SVG on a 480 × 270 scene in the game's ink-outline style: a cow in her pen (a

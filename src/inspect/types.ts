@@ -6,7 +6,7 @@ import type { Group, IssueId } from '../livestock/config';
    problem, each with a quick fix that can be done now or planned for a later day. */
 
 /** `plant` is the maize plant; `beans`, `kale` and `tomato` are the farm's other crops, checked as the same step */
-export type SubjectId = 'cow' | 'hen' | 'plant' | 'beans' | 'kale' | 'tomato' | 'tractor' | 'farm' | 'water' | 'power';
+export type SubjectId = 'cow' | 'hen' | 'plant' | 'beans' | 'kale' | 'tomato' | 'tractor' | 'farm' | 'water' | 'power' | 'fish';
 
 export interface Spot {
   x: number;

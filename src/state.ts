@@ -30,6 +30,7 @@ import { PRODUCE, produceOf, sell as sellProduce, sellGrades, sellTo, stock, typ
 import { STORAGE, methodsFor, isGraded, canUse, type StorageId } from './produce/quality';
 import { cook as cookMeal, dishOf, RESTAURANT, type DishId } from './produce/restaurant';
 import { harvestLine, nutritionOf, peopleDays } from './nutrition/data';
+import { FISH, doCare as fishCare, doTask as fishTask, examined as fishExamined, harvest as fishHarvest, type FishCareId, type FishState, type FishTab, type FishTaskId } from './fish/model';
 import { FOREST, PLANTING, canPlant, grownRate, keepStanding, keptToday, plantOf, plantTree, plantedCount, quoteSale, saplingOf, sell, type ForestTab, type PlantId, type SaplingId, type ForestState } from './forest/model';
 import { BED_NAMES, GREENHOUSE, ghCropOf, greenhouseOf, pickBed, plantBed, type GhCropId, type GreenhouseState } from './greenhouse/model';
 import { make as makeProduct, recipeOf, STOREHOUSE, type RecipeId, type StorehouseState } from './storehouse/model';
@@ -164,6 +165,9 @@ export type Modal =
   | { kind: 'greenhouse'; bed: number }
   /** the mini forest: its native trees, bushes and grasses, and a plant's card (src/forest) */
   | { kind: 'forest'; tab?: ForestTab; plant?: PlantId; tree?: SaplingId }
+  /** the fish pond between the farmhouse and the coop: today's care, the aquaculture training steps, the fish's
+      health and the harvest (src/fish) */
+  | { kind: 'fish'; tab?: FishTab }
   /** the storehouse, where Farm 8 was: the store, the greenhouse's picks brought in, and what is made (src/storehouse) */
   | { kind: 'storehouse'; tab?: StoreTab }
   /** the tractor game: plough the mini farm in 30 seconds, round rocks, trees and holes (src/minifarm) */
@@ -425,6 +429,8 @@ export interface GameState {
   greenhouse?: Partial<GreenhouseState>;
   /** the mini forest's stands of native plants (src/forest; missing in older saves: every stand grown) */
   forest?: Partial<ForestState>;
+  /** the fish pond and its aquaculture training (src/fish; missing in older saves: an empty pond at step 1) */
+  fish?: Partial<FishState>;
   /** the storehouse, where Farm 8 was: what it has made (src/storehouse) */
   storehouse?: Partial<StorehouseState>;
   /** the seed, fertilizer and sprayer last chosen at the shed: new farms start with them */
@@ -785,6 +791,10 @@ export type Action =
   | { type: 'forestKeep'; id: PlantId }
   /** the mini forest's planting ground: one young tree a day in the next empty hole */
   | { type: 'forestPlant'; id: SaplingId }
+  /** the fish pond: a one-off job of the training, a day's care, and the harvest at plate size */
+  | { type: 'fishTask'; id: FishTaskId }
+  | { type: 'fishCare'; id: FishCareId }
+  | { type: 'fishHarvest' }
   /** the storehouse: make some batches of a product from the store (score: the making mini-game) */
   | { type: 'storeMake'; recipe: RecipeId; batches: number; score: number }
   /** at the shed: a seed, fertilizer or sprayer chosen for every farm that can still take it, then picked up */
@@ -893,7 +903,7 @@ function trackFinance(prev: GameState, next: GameState): GameState {
 /** Flows: finishing one of these ends a whole piece of play. */
 const FLOWS = new Set<Action['type']>(['checkDone', 'achClaimAll', 'completeSale', 'trialHarvest', 'bizRun', 'bizHireOut', 'bizContract', 'bizGraduate', 'tractorDone']);
 /** Actions: finishing one of these is one thing done. Some only count when they earned something (their message). */
-const ACTIONS = new Set<Action['type']>(['achClaim', 'achDaily', 'levelClaim', 'partnerSave', 'buy', 'sell', 'bookTraining', 'task', 'finishStep', 'water', 'harvest', 'redeem', 'collect', 'newSeason', 'trialNew', 'trialPlant', 'trialNextDay', 'trialRecipe', 'plotSet', 'bizPartner', 'bizBuy', 'bizDemo', 'tidyClear', 'csaDone', 'animalCare', 'animalLarder', 'animalPrevent', 'checkFix', 'coopBuild', 'shedBuild', 'herdBuy', 'securityBuy', 'powerInstall', 'powerFuel', 'tractorHub', 'produceSell', 'produceSellGrades', 'storageSet', 'restaurantCook', 'shopSell', 'shopMeal', 'ghPlant', 'ghWater', 'ghHarvest', 'forestPlant', 'forestSell', 'storeMake', 'shedChoose', 'kakumaGive', 'kakumaGiveStore', 'give']);
+const ACTIONS = new Set<Action['type']>(['achClaim', 'achDaily', 'levelClaim', 'partnerSave', 'buy', 'sell', 'bookTraining', 'task', 'finishStep', 'water', 'harvest', 'redeem', 'collect', 'newSeason', 'trialNew', 'trialPlant', 'trialNextDay', 'trialRecipe', 'plotSet', 'bizPartner', 'bizBuy', 'bizDemo', 'tidyClear', 'csaDone', 'animalCare', 'animalLarder', 'animalPrevent', 'checkFix', 'coopBuild', 'shedBuild', 'herdBuy', 'securityBuy', 'powerInstall', 'powerFuel', 'tractorHub', 'produceSell', 'produceSellGrades', 'storageSet', 'restaurantCook', 'shopSell', 'shopMeal', 'ghPlant', 'ghWater', 'ghHarvest', 'forestPlant', 'forestSell', 'fishTask', 'fishCare', 'storeMake', 'shedChoose', 'kakumaGive', 'kakumaGiveStore', 'give']);
 const EARNED = new Set<Action['type']>(['roundResult', 'trialCheck', 'fieldMark']);
 const FS_ORDER: FsPhase[] = ['create', 'story', 'walk1', 'update', 'review1', 'walkRetry', 'retry', 'walk2', 'review2', 'done'];
 
@@ -1761,7 +1771,9 @@ function play(s: GameState, a: Action): GameState {
     }
     case 'checkDone': {
       const r = checkDone(s, a.subject, a.checked, lifeOf(s.life).day);
-      return { ...r.state, toast: toast(r.text) };
+      // the fish checked all over is step 5 of the pond's training
+      const fishDone = a.subject === 'fish' && r.state.checks?.full?.fish === lifeOf(s.life).day;
+      return { ...r.state, ...(fishDone ? { fish: fishExamined(r.state.fish) } : {}), toast: toast(r.text) };
     }
     case 'animalPrevent': {
       const r = doPrevent(s, a.id);
@@ -2050,6 +2062,20 @@ function play(s: GameState, a: Action): GameState {
         ...planted,
         toast: toast(`${t.name} planted (${n} of ${PLANTING.holes}) · +${t.water} water credits (${money(coins)}) · +${PLANTING.points} points · up to ${(grownRate(a.id) / FACTORS.credit.value).toFixed(2)} more CO₂ credits a day as it grows`),
       };
+    }
+    case 'fishTask':
+    case 'fishCare': {
+      const day = lifeOf(s.life).day;
+      const r = a.type === 'fishTask' ? fishTask(s.fish, a.id, day, s.coins) : fishCare(s.fish, a.id, day, s.coins);
+      if ('error' in r) return { ...s, toast: toast(r.error) };
+      return { ...s, fish: r.f, coins: s.coins - r.cost, points: s.points + r.points, ...gainXp(s, 0.02), toast: toast(`${r.text} · +${r.points} points`) };
+    }
+    case 'fishHarvest': {
+      const day = lifeOf(s.life).day;
+      const r = fishHarvest(s.fish, day);
+      if ('error' in r) return { ...s, toast: toast(r.error) };
+      const sold = addEntry({ ...s, fish: r.f, coins: s.coins + r.coins, points: s.points + FISH.points.harvest, ...gainXp(s, 0.06) }, 'animals', `Fish pond: ${r.fish} tilapia, ${r.kg} kg`, r.coins, s.coins + r.coins);
+      return { ...sold, toast: toast(`${r.text} for ${money(r.coins)} · +${FISH.points.harvest} points · drain and lime the pond for the next cycle`) };
     }
     case 'storeMake': {
       const day = lifeOf(s.life).day;
