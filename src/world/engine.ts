@@ -280,7 +280,7 @@ export const PLACES: Record<Place, { x: number; z: number; r: number }> = {
   planting: { x: 13.9, z: 8.0, r: 1.0 },
   /** in front of the fish pond's right end, clear of the mission board (which would hide a square straight in front
       of the pond from the camera) and of the coop's feeding spot: the Fish pond page (src/fish) */
-  fishpond: { x: FISH_POND_AT.x + 1.6, z: FISH_POND_AT.z + 2.5, r: 0.8 },
+  fishpond: { x: FISH_POND_AT.x + 1.3, z: FISH_POND_AT.z + 2.5, r: 0.8 },
 };
 
 /** The storehouse's door, in its back wall on the lane. */
@@ -936,9 +936,9 @@ export class FarmWorld {
       { x0: -2.3, x1: 2.3, z0: 14.7, z1: 16.6 },
       { x0: -21.6, x1: -11.7, z0: -20.6, z1: -11.15 },
       { x0: 6.9, x1: 9.5, z0: -19.4, z1: -17.4 },
-      // the fish pond: the farmer walks round it
-      { x0: FISH_POND_AT.x - FISH_POND_AT.w / 2 + 0.1, x1: FISH_POND_AT.x + FISH_POND_AT.w / 2 - 0.1, z0: FISH_POND_AT.z - FISH_POND_AT.d / 2 + 0.1, z1: FISH_POND_AT.z + FISH_POND_AT.d / 2 - 0.1, pad: 0.15 },
     );
+    // the fish pond: two round stops the farmer slides round (a box would catch a walk past its corner)
+    for (const dx of [-0.45, 0.45]) this.obstacles.push({ x: FISH_POND_AT.x + dx, z: FISH_POND_AT.z, r: 0.55 });
     this.obstacles.push({ x: WATER_TANK.x, z: WATER_TANK.z, r: 1.1 });
     this.obstacles.push({ x: 18.4, z: 0, r: 3.2 }, { x: 4.4, z: -12.4, r: 0.6 });
 

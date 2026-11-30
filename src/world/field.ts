@@ -105,7 +105,7 @@ export const STORAGE_AT = { x: STOREHOUSE_AT.x + STOREHOUSE_AT.w / 2 + 1.5, z: 1
 export const HOUSE_AT = { x: 0, z: -18.6 };
 /** The fish pond (src/fish) between the farmhouse and the chicken coop: a small oval pond, w by d, its long side to
     the camera. The coop's feeding spot and the hens' gathering point stand to its right (src/onsite/spots.ts). */
-export const FISH_POND_AT = { x: 5.0, z: -16.1, w: 2.4, d: 1.8 };
+export const FISH_POND_AT = { x: 5.6, z: -16.1, w: 2.0, d: 1.8 };
 export const TOOL_SHED_AT = { x: -18.75, z: 0 };
 export const GARAGE_AT = { x: -20.5, z: 6.4 };
 

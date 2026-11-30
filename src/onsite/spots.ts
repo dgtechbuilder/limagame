@@ -52,9 +52,9 @@ export const HEN_FEED = { x: 7.6, z: -15.4 };
 /** The fish pond (src/fish): the feeding spot at its right end, its front edge (the Secchi disc, the fingerlings in),
     and its left end by the inlet (between the pond and the farmhouse). */
 export const FISH = {
-  feed: at(6.75, -15.9, 5.6, -16.0),
+  feed: at(7.0, -16.3, 6.2, -16.1),
   front: at(4.6, -14.6, 4.6, -15.8),
-  left: at(3.45, -15.4, 4.2, -16.1),
+  left: at(3.9, -15.3, 4.6, -16.0),
 };
 
 /** The power yard (src/power): beside each part, outside the fence's blocked ground. */
