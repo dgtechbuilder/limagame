@@ -650,3 +650,71 @@ export const POWER_EARLY: Early[] = [
     fix: { label: 'Fresh fuel; use the old in the tractor', doing: 'Changing the fuel…', cost: 10, secs: 2 },
   },
 ];
+
+/** The fish pond (src/fish): a tilapia netted and looked over, then the pond round it. */
+export const FISH_EARLY: Early[] = [
+  {
+    id: 'cloudyEye',
+    part: 'eyes',
+    title: 'A cloudy eye on one fish',
+    see: 'One eye is milky white instead of clear and dark.',
+    risk: 'Bacteria spread fast through a crowded pond.',
+    fix: { label: 'Give it a salt bath, away from the rest', doing: 'Salt bath, 3 spoons in a bucket…', cost: 2, secs: 3 },
+  },
+  {
+    id: 'paleGills',
+    part: 'gills',
+    title: 'Gills pale pink, not deep red',
+    see: 'Lift the gill cover: the gills are pale and a little slimy.',
+    risk: 'The fish are short of oxygen, or carry gill parasites.',
+    fix: { label: 'Let fresh water in, feed less today', doing: 'Opening the inlet…', cost: 0, secs: 3 },
+  },
+  {
+    id: 'redSpots',
+    part: 'scales',
+    title: 'Red spots along the side',
+    see: 'Small red patches where scales are missing.',
+    risk: 'Dirty water turns them into sores that spread.',
+    fix: { label: 'Change a third of the water', doing: 'Draining a third, refilling…', cost: 5, secs: 4 },
+  },
+  {
+    id: 'fungus',
+    part: 'tail',
+    title: 'White cotton tufts on the tail',
+    see: 'Fluffy white threads on a torn tail fin.',
+    risk: 'Fungus spreads to every fish with a scrape.',
+    fix: { label: 'Salt bath; net more gently', doing: 'Salt bath for the fish…', cost: 3, secs: 3 },
+  },
+  {
+    id: 'leftFeed',
+    part: 'feed',
+    title: 'Pellets still floating after 10 minutes',
+    see: 'Soggy pellets drift at the feeding spot.',
+    risk: 'Left feed rots, uses up the oxygen and fouls the water.',
+    fix: { label: 'Scoop them out and feed less', doing: 'Scooping the pellets out…', cost: 0, secs: 2 },
+  },
+  {
+    id: 'clearWater',
+    part: 'colour',
+    title: 'The water is too clear',
+    see: 'The Secchi disc is still in sight at 60 cm.',
+    risk: 'Too little plankton: the fish go hungry between feeds.',
+    fix: { label: 'Add a bag of manure', doing: 'Hanging a manure bag in the corner…', cost: 5, secs: 3 },
+  },
+  {
+    id: 'screenHole',
+    part: 'inlet',
+    title: 'A hole in the inlet screen',
+    see: 'The mesh has torn at one corner.',
+    risk: 'Wild fish and frogs get in; fingerlings get out.',
+    fix: { label: 'Patch the mesh', doing: 'Patching the screen…', cost: 3, secs: 3 },
+  },
+  {
+    id: 'bankLeak',
+    part: 'bank',
+    title: 'Water seeping through the bank',
+    see: 'A wet, muddy patch on the outside of the dyke.',
+    risk: 'The leak grows and the pond level drops.',
+    fix: { label: 'Pack clay into the leak', doing: 'Packing clay…', cost: 5, secs: 4 },
+  },
+];

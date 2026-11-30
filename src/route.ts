@@ -8,6 +8,7 @@ import type { AchTab, Action, AnimalsTab, BizTab, TrialsTab, ClimateTab, EventsT
 import { BRANDS, type BrandId } from './partners/data';
 import { REGIONS, type RegionId } from './events/regions';
 import { PLANTS, SAPLINGS, type ForestTab } from './forest/model';
+import type { FishTab } from './fish/model';
 
 /* Web addresses: every screen has its own address after the # (…/limagame/#/settings/display), so a player can
    type one to go there, reload without losing their place, and use the browser's Back and Forward.
@@ -32,6 +33,7 @@ const POWER_TABS: Record<PowerTab, string> = { build: 'build', today: 'today', i
 const MARKET_TABS: Record<MarketTab, string> = { sell: 'sell', restaurant: 'restaurant', nutrition: 'nutrition', sales: 'sales' };
 const STORE_TABS: Record<StoreTab, string> = { store: 'store', harvest: 'harvest', produce: 'produce' };
 const FOREST_TABS: Record<ForestTab, string> = { tree: 'trees', bush: 'bushes', grass: 'grasses', plant: 'planting' };
+const FISH_TABS: Record<FishTab, string> = { today: 'today', steps: 'training', health: 'health', harvest: 'harvest' };
 const SECURITY: Record<SecurityTab, string> = { protect: 'protect', risk: 'risks', reports: 'night-reports' };
 const GLOSSARY: Record<GlossaryTab, string> = { basics: 'basics', feed: 'fertilizer', protect: 'sprays', pests: 'pests', seed: 'seeds', tools: 'tools', machines: 'tractors', water: 'water-and-storage', animals: 'animals', power: 'power-and-climate' };
 const EVENTS: Record<EventsTab, string> = { now: 'happening-now', days: 'special-days', regions: 'regions', donate: 'donate' };
@@ -39,7 +41,7 @@ const REGION_WORD: Record<RegionId, string> = { horn: 'horn-of-africa', sahel: '
 const KAKUMA: Record<KakumaTab, string> = { about: 'about', foods: 'foods', life: 'food-and-life', donate: 'donate' };
 const BRAND_WORD = Object.fromEntries(BRANDS.map(b => [b.id, b.id])) as Record<BrandId, string>;
 const SHOP: Record<ShopTab, string> = { food: 'food', fertilizer: 'fertilizer', tank: 'water-tanks', equipment: 'equipment' };
-const CHECKS: Record<SubjectId, string> = { cow: 'cow', hen: 'hen', plant: 'plant', beans: 'beans', kale: 'kale', tomato: 'tomatoes', tractor: 'tractor', farm: 'farm', water: 'water', power: 'power' };
+const CHECKS: Record<SubjectId, string> = { cow: 'cow', hen: 'hen', plant: 'plant', beans: 'beans', kale: 'kale', tomato: 'tomatoes', tractor: 'tractor', farm: 'farm', water: 'water', power: 'power', fish: 'fish' };
 const MISSION: Record<TrialsTab, string> = { farms: 'six-farms', sustain: 'sustainability' };
 const BIZ: Record<BizTab, string> = { today: 'today', hub: 'hub', calendar: 'calendar', trend: 'my-trend', partners: 'partners', fleet: 'fleet' };
 const STEPS: Record<StepId, string> = { landprep: 'land-prep', planting: 'planting', fertilizer: 'fertilizer', pesticides: 'pesticides', water: 'water', harvest: 'harvest' };
@@ -116,6 +118,8 @@ function modalPath(s: GameState, m: Modal): string {
       return `/greenhouse/bed-${m.bed + 1}`;
     case 'storehouse':
       return `/storehouse/${STORE_TABS[m.tab ?? 'store']}`;
+    case 'fish':
+      return `/fish-pond/${FISH_TABS[m.tab ?? 'today']}`;
     case 'forest':
       return `/mini-forest/${FOREST_TABS[m.tab ?? 'tree']}${m.plant ? `/${m.plant}` : m.tree ? `/${m.tree}` : ''}`;
     case 'glossary':
@@ -250,6 +254,10 @@ function modalFor(s: GameState, path: string[]): Modal | null | 'bad' {
     if (parts.length > 2) return 'bad';
     const n = second === undefined ? 1 : Number(second.replace(/^bed-?/, ''));
     return Number.isInteger(n) && n >= 1 && n <= 4 ? { kind: 'greenhouse', bed: n - 1 } : 'bad';
+  }
+  if (first === 'fish-pond') {
+    const t = tab(FISH_TABS);
+    return t === 'bad' || parts.length > 2 ? 'bad' : { kind: 'fish', tab: t ?? 'today' };
   }
   if (first === 'mini-forest') {
     const t = second === undefined ? 'tree' : key(FOREST_TABS, second);

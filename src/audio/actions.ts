@@ -45,6 +45,8 @@ export type ActCue =
   | 'glug'
   | 'ratchet'
   | 'lift'
+  | 'splash'
+  | 'net'
   // in the hand and on paper
   | 'coins'
   | 'buy'
@@ -57,7 +59,7 @@ export type ActCue =
   | 'nope';
 
 /** the cues that are hands-on farm work (the Farm work level); the rest are Effects */
-const LAND = new Set<ActCue>(['plant', 'dig', 'sprinkle', 'spray', 'pour', 'pick', 'basket', 'tree', 'chop', 'rustle', 'feed', 'milk', 'eggs', 'sweep', 'latch', 'medicine', 'crate', 'jar', 'cook', 'serve', 'glug', 'ratchet', 'lift']);
+const LAND = new Set<ActCue>(['plant', 'dig', 'sprinkle', 'spray', 'pour', 'pick', 'basket', 'tree', 'chop', 'rustle', 'feed', 'milk', 'eggs', 'sweep', 'latch', 'medicine', 'crate', 'jar', 'cook', 'serve', 'glug', 'ratchet', 'lift', 'splash', 'net']);
 export const busOf = (c: ActCue) => (LAND.has(c) ? 'work' : 'effects') as 'work' | 'effects';
 
 /* ---------------- which sound each action makes ---------------- */
@@ -94,6 +96,13 @@ export function cueOf(a: Action, s: GameState, next: GameState, changed: boolean
       return a.kind === 'fell' ? 'chop' : 'coins';
     case 'forestKeep':
       return 'rustle';
+    // the fish pond
+    case 'fishCare':
+      return a.id === 'water' ? 'pour' : 'splash';
+    case 'fishTask':
+      return a.id === 'lime' ? 'sprinkle' : a.id === 'drain' ? 'dig' : a.id === 'screen' ? 'ratchet' : a.id === 'buy' ? 'buy' : a.id === 'dawn' ? 'page' : 'splash';
+    case 'fishHarvest':
+      return 'net';
     // the animals
     case 'animalCare':
       return CARE[a.id] ?? 'feed';
@@ -294,6 +303,21 @@ function draw(cue: ActCue, c: Core, out: AudioNode, t: number) {
       // leaves brushed by the hand
       hiss(out, t, 0.3, 'bandpass', jit(3200), 0.9, 0.12, 0.06, jit(2200));
       hiss(out, t + 0.1, 0.2, 'highpass', jit(5500), 0.7, 0.04, 0.03);
+      break;
+    case 'splash':
+      // pellets scattered on a pond: a light patter on the water, and the fish snapping them up in little plops
+      hiss(out, t, 0.18, 'highpass', jit(4200), 0.7, 0.07, 0.02);
+      for (let i = 0; i < 5; i++) {
+        const d = t + 0.1 + i * jit(0.07, 0.4);
+        const f = jit(520, 0.35);
+        tone(c, out, d, 'sine', f, f * 2.2, 0.05, 0.09, 0.002);
+        hiss(out, d, 0.03, 'bandpass', jit(1600, 0.3), 2, 0.05, 0.002);
+      }
+      break;
+    case 'net':
+      // a seine net drawn out: a heavy wash of water, then fish flapping in the mesh
+      hiss(out, t, 0.32, 'lowpass', jit(700), 0.8, 0.28, 0.05, jit(1600));
+      for (let i = 0; i < 4; i++) hiss(out, t + 0.3 + i * jit(0.06, 0.4), 0.03, 'bandpass', jit(2200, 0.3), 2.5, 0.12, 0.002);
       break;
     case 'feed':
       // feed poured into a trough: a dry rushing pour and a few grains on the wood
