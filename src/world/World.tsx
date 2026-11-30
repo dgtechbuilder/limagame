@@ -749,6 +749,8 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
     if (p === 'power') return dispatch({ type: 'open', modal: { kind: 'power', tab: powerOn(st) ? 'today' : 'build' } });
     // the mini forest's sign: its trees, bushes and grasses (src/forest)
     if (p === 'forest') return dispatch({ type: 'open', modal: { kind: 'forest', tab: 'tree' } });
+    // the planting holes in the forest's top half, or the plus over the next one: plant today's tree
+    if (p === 'planting') return dispatch({ type: 'open', modal: { kind: 'forest', tab: 'plant' } });
     if (p === 'pen' || p === 'coop') {
       const l = lifeOf(st.life);
       // the coop is upgraded from day 1, the cow shed from day 3; the daily care starts on day 2
@@ -1682,6 +1684,8 @@ function placeButton(p: Place, carry: GameState['field']['carry']): { label: str
       return { label: 'Open the storage', sub: 'Freezer cold room', aria: 'Open the storage', emoji: '❄️' };
     case 'forest':
       return { label: 'Visit the mini forest', sub: 'Grown trees, and a tree to plant each day', aria: 'Visit the mini forest', forest: true };
+    case 'planting':
+      return { label: "Plant today's tree", sub: 'One native tree a day in the holes', aria: "Plant today's tree", emoji: '🌱' };
   }
 }
 

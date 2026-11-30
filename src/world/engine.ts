@@ -273,6 +273,8 @@ export const PLACES: Record<Place, { x: number; z: number; r: number }> = {
   /** on the grass above the mini forest's sign, between the pond path and the forest (the camera looks from the south,
       so the billboard and the storage annex further down would hide a square on the ground): the Mini forest page (src/forest) */
   forest: { x: 14.5, z: 3.3, r: 1.0 },
+  /** on the grass at the left of the mini forest's top half, beside its planting holes: plant today's tree (src/forest) */
+  planting: { x: 13.9, z: 8.0, r: 1.0 },
 };
 
 /** The storehouse's door, in its back wall on the lane. */
@@ -730,7 +732,15 @@ export class FarmWorld {
     const ray = new THREE.Raycaster();
     ray.setFromCamera(ndc, this.camera);
     const hit = new THREE.Vector3();
+    // the plus over the next planting hole, or a hole itself: the farmer walks to the planting spot and the planting page
+    // opens (src/forest)
+    const onBadge = !!this.forestBadge?.visible && ray.intersectObject(this.forestBadge).length > 0;
     if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) {
+      if (onBadge || this.forestSpots.some(h => Math.hypot(h.x - hit.x, h.z - hit.z) < 0.7)) {
+        this.walkTo(PLACES.planting.x, PLACES.planting.z);
+        this.ev.place('planting');
+        return;
+      }
       this.walkTo(hit.x, hit.z);
       this.ring.position.set(hit.x, 0.05, hit.z);
       this.ringLife = 0.6;
@@ -1089,6 +1099,7 @@ export class FarmWorld {
       ['storehouse', 'Store', 'crate', 1.5],
       ['storage', 'Storage', 'snow', 1.5],
       ['forest', 'Forest', 'tree', 1.7],
+      ['planting', 'Plant', 'sprout', 1.5],
     ];
     for (const [p, label, glyph, size] of zones) {
       const mat = sharpText(new THREE.MeshBasicMaterial({ map: zoneTexture(label, glyphs[glyph]), transparent: true, depthWrite: false }));
@@ -1515,6 +1526,10 @@ export class FarmWorld {
   private forestMesh: THREE.Mesh | null = null;
   private forestKey = '';
   private forestBadge: THREE.Sprite | null = null;
+  /** Where the planting holes are (the play-tests tap them). */
+  plantingHoles() {
+    return this.forestSpots.slice();
+  }
   /** `grown`: each hole's tree, 0..1 grown, or below 0 for an empty hole; `next`: the hole to plant today, if any. */
   setForest(grown: number[], next: number | null = null) {
     const key = grown.map(g => (g < 0 ? -1 : Math.round(g * 10))).join(',');

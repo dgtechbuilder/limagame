@@ -318,6 +318,12 @@ function PlantingGround({ s, dispatch }: { s: GameState; dispatch: Dispatch<Acti
               <b>{saplingOf(h.id).name}</b>
               <small>{Math.round(plantingGrown(h, day) * 100)}% grown</small>
             </button>
+          ) : any && i === f.holes.findIndex(x => !x) ? (
+            <button key={i} type="button" className="fo-hole is-next" onClick={() => look(any.id)} aria-label={`Hole ${i + 1}: plant a tree here today`}>
+              <HoleArt size={64} />
+              <b>＋ Plant here</b>
+              <small>today</small>
+            </button>
           ) : (
             <div key={i} className="fo-hole" aria-label={`Hole ${i + 1}: empty`}>
               <HoleArt size={64} />

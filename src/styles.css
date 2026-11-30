@@ -4951,6 +4951,8 @@ button.pp-card:active { transform: scale(0.98); }
 .fo-hole b { font-size: 7.5px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .fo-hole small { font-size: 7px; color: var(--ink-3); }
 .fo-hole.is-planted small { color: var(--good); font-weight: 700; }
+.fo-hole.is-next { border-style: solid; border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold-soft); cursor: pointer; }
+.fo-hole.is-next b { color: var(--good); }
 .fo-rare { padding: 1px 6px; border-radius: 100px; background: #fde9dc; color: var(--bad); font-weight: 700; }
 .fo-steps { margin: 0 0 6px; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; font-size: 8.5px; line-height: 1.4; color: var(--ink); }
 .fo-tip { margin: 0 0 6px; padding: 6px 9px; border-radius: 10px; background: var(--stat); box-shadow: inset 0 0 0 1.5px var(--stat-edge); font-size: 8.5px; line-height: 1.4; color: var(--ink); }
