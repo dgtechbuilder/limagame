@@ -53,6 +53,7 @@ import { speak, stopSpeaking } from './speech';
 import { setSoundOn, sfx, warmSfx } from './sfx';
 import { setVolume, volumeSettings } from './audio/volume';
 import { startAudio } from './audio/ambience';
+import { actSound, buttonTaps } from './audio/actions';
 import { rumble, setPadConfig, startPads, type PadInfo } from './input/gamepad';
 import { FAMILY_NAME, padSettings } from './input/pad';
 import { MainMenu } from './screens/MainMenu';
@@ -242,11 +243,16 @@ export default function App() {
 
   // Sound effects (src/sfx.ts): a happy ping for each completed action, a fanfare for each completed flow
   useLayoutEffect(() => setSoundOn(s.settings.sound !== false), [s.settings.sound]);
+  // and the action's own sound first (src/audio/actions.ts), with the ding a moment after it
   useEffect(() => {
-    if (s.sfx) sfx[s.sfx.kind]();
+    if (!s.sfx) return;
+    if (s.sfx.act) actSound(s.sfx.act);
+    if (s.sfx.kind) sfx[s.sfx.kind](s.sfx.act && s.sfx.act !== 'nope' ? 0.16 : 0);
     // and a short rumble on a controller that can
-    if (s.sfx) rumble(s.sfx.kind === 'flow' ? 'done' : 'tap');
+    if (s.sfx.kind) rumble(s.sfx.kind === 'flow' ? 'done' : 'tap');
   }, [s.sfx]);
+  // a soft tap for every button pressed
+  useEffect(() => buttonTaps(), []);
 
   // Game controllers (src/input/gamepad.ts): any controller plays the whole game; Settings → Controller sets it up
   const pad = useMemo(() => padSettings(s.settings.pad), [s.settings.pad]);
