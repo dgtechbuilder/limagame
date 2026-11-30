@@ -473,11 +473,15 @@ function fit(g: CanvasRenderingContext2D, text: string, weight: number, size: nu
   return size;
 }
 
-/** Calls back once Poppins is ready (canvas text drawn before it loads falls back to Arial, so faces are redrawn). */
+/** The game's icon pack (src/fonts/twemoji.css) for emoji drawn on a canvas, with the phone's own emoji behind it. */
+export const ICON_FONT = '"TemoLima Icons","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+
+/** Calls back once Poppins and the icon font are ready (canvas text drawn before they load falls back to Arial and
+    the phone's own emoji, so faces are redrawn). */
 export function whenBrandFontReady(cb: () => void) {
   const f = typeof document !== 'undefined' ? document.fonts : undefined;
   if (!f) return;
-  Promise.all([f.load('700 40px Poppins'), f.load('600 40px Poppins')]).then(l => l.some(x => x.length) && cb(), () => {});
+  Promise.all([f.load('700 40px Poppins'), f.load('600 40px Poppins'), f.load(`40px ${ICON_FONT}`, '🌱')]).then(l => l.some(x => x.length) && cb(), () => {});
 }
 
 export type BillboardBrand = { name: string; tagline: string; color: string; accent: string; mark: string; category?: string; offer?: { title: string } };
@@ -554,7 +558,7 @@ export function billboardTexture(b: BillboardBrand) {
     g.beginPath();
     g.arc(mx, my, 104, 0, Math.PI * 2);
     g.stroke();
-    g.font = '128px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    g.font = `128px ${ICON_FONT}`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillStyle = b.color;

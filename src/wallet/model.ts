@@ -26,7 +26,7 @@ export const WALLET_KINDS: Record<WalletKind, { label: string; icon: string }> =
   security: { label: 'Security', icon: '🔒' },
   giving: { label: 'Giving', icon: '🤝' },
   savings: { label: 'Savings & investments', icon: '🏦' },
-  other: { label: 'Other', icon: '•' },
+  other: { label: 'Other', icon: '🧾' },
 };
 
 export interface WalletEntry {

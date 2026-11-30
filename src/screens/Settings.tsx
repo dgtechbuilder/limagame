@@ -32,14 +32,14 @@ import { cleanCode, cloudEnabled, cloudPlayerId, cloudRestore, adoptPlayer, type
 type Props = { s: GameState; dispatch: Dispatch<Action>; tab?: SettingsTab };
 
 const TABS: { id: SettingsTab; label: string; icon: string }[] = [
-  { id: 'farmer', label: 'My farmer', icon: '☺' },
-  { id: 'game', label: 'Game', icon: '✦' },
-  { id: 'sound', label: 'Sound', icon: '♪' },
-  { id: 'display', label: 'Display', icon: '☀' },
-  { id: 'home', label: 'Home screen', icon: '▦' },
+  { id: 'farmer', label: 'My farmer', icon: '🧑🏾‍🌾' },
+  { id: 'game', label: 'Game', icon: '⚙️' },
+  { id: 'sound', label: 'Sound', icon: '🔊' },
+  { id: 'display', label: 'Display', icon: '🔆' },
+  { id: 'home', label: 'Home screen', icon: '📱' },
   { id: 'tractor', label: 'Tractor', icon: '🚜' },
   { id: 'controller', label: 'Controller', icon: '🎮' },
-  { id: 'help', label: 'Help & data', icon: '?' },
+  { id: 'help', label: 'Help & data', icon: '❓' },
 ];
 
 const clean = (raw: string) => {
@@ -889,7 +889,8 @@ function HelpTab({ s, dispatch }: Props) {
         body={
           <>
             TemoLima means <b>farming</b> in a combination of Swahili and Sesotho: <i>temo</i> is Sesotho and <i>lima</i> is
-            Swahili. Grow maize, learn good farming practice and earn partner discounts.
+            Swahili. Grow maize, learn good farming practice and earn partner discounts. Icons: Twemoji, by Twitter, Inc and
+            other contributors (CC-BY 4.0).
           </>
         }
       />

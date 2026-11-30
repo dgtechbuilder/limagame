@@ -114,7 +114,7 @@ export function IconSidebar({
               aria-label={it.locked ? `${it.label} (locked)` : undefined}
               style={{ opacity: it.locked && !on ? 0.45 : 1 }}
             >
-              <span style={{ position: 'relative' }}>
+              <span className={`side-ico${on ? ' is-on' : ''}`}>
                 <Img src={on ? it.iconOn : it.icon} w={w} h={h} />
                 {it.done && <CheckBadge />}
               </span>

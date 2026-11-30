@@ -21,7 +21,7 @@ const TABS: { id: PowerTab; label: string; icon: string }[] = [
   { id: 'build', label: 'Build (7 days)', icon: '🔧' },
   { id: 'today', label: 'Today', icon: '⚡' },
   { id: 'impact', label: 'Impact', icon: '🌍' },
-  { id: 'history', label: 'History', icon: '≡' },
+  { id: 'history', label: 'History', icon: '🧾' },
 ];
 
 /** Each step's mini-game. */

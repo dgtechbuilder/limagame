@@ -1,4 +1,6 @@
 import type { Dispatch } from 'react';
+import { icon } from '../assets';
+import { PackIcon } from '../components/Icons';
 import type { Action, GameState } from '../state';
 import { animalsBadge, careOpen, lifeOf } from './model';
 import { activeMeasures, securityOf, theftOpen } from '../security/model';
@@ -80,26 +82,9 @@ export function SecurityButton({ s, dispatch, style }: { s: GameState; dispatch:
 }
 
 export function HenIcon() {
-  return (
-    <svg viewBox="-14 -14 28 28" width={30} height={30} aria-hidden="true">
-      <ellipse cx={-1} cy={3} rx={9} ry={7} fill="#fff" />
-      <circle cx={6} cy={-5} r={4.4} fill="#fff" />
-      <path d="M4,-10 q2,-3 4,0 q1,-3 3,0" fill="#e0432f" />
-      <path d="M10,-5 l4,1.4 l-4,1.4 z" fill="#f2b22a" />
-      <circle cx={7} cy={-5.6} r={0.9} fill="#333" />
-      <path d="M-10,0 q-4,-6 0,-9" stroke="#fff" strokeWidth={3} fill="none" strokeLinecap="round" />
-      <path d="M-2,10 v3 M2,10 v3" stroke="#f2b22a" strokeWidth={1.6} />
-    </svg>
-  );
+  return <PackIcon src={icon('chicken')} size={30} />;
 }
 
 export function ShieldIcon() {
-  return (
-    <svg viewBox="-14 -14 28 28" width={30} height={30} aria-hidden="true">
-      <path d="M0,-12 L10,-8 C10,2 6,8 0,12 C-6,8 -10,2 -10,-8 Z" fill="#fff" />
-      <path d="M0,-8 L6,-5.6 C6,1 4,5 0,8 Z" fill="#c9d6dc" />
-      <rect x={-3.6} y={-1} width={7.2} height={6} rx={1.2} fill="#3d6e86" />
-      <path d="M-2,-1 v-2 a2,2 0 0 1 4,0 v2" stroke="#3d6e86" strokeWidth={1.4} fill="none" />
-    </svg>
-  );
+  return <PackIcon src={icon('shield')} size={30} />;
 }

@@ -11,7 +11,7 @@ import { PARTS, animalFigures, bandOf, climateFigures, landFigures, moneyFigures
    harvest), the harvests themselves, and the animals and security. Every figure comes from tracking/model.ts. */
 
 const TABS: { id: TrackingTab; label: string; icon: string }[] = [
-  { id: 'overview', label: 'Overview', icon: '◎' },
+  { id: 'overview', label: 'Overview', icon: '📊' },
   { id: 'sustainability', label: 'Sustainability', icon: '🌱' },
   { id: 'climate', label: 'Climate', icon: '🌍' },
   { id: 'water', label: 'Water', icon: '💧' },

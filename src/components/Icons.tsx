@@ -1,6 +1,7 @@
-// Vector icons used in the design. They are redrawn as inline SVG so they stay sharp at any
-// scale: material-symbols (timer-outline, settings, info, edit-outline), lets-icons
-// (message-alt-fill), noto (up-arrow, used rotated as a "go" chip) and mingcute (check-fill).
+// Icons. Pictures come from one pack, Twemoji (PackIcon; emoji in text use the same pack through the icon font,
+// src/fonts/twemoji.css). The few control marks drawn here (settings cog, mail, timer, edit, info dot, go arrow,
+// check, rating star) are flat one-colour glyphs, as on any button.
+import { icon } from '../assets';
 
 type IconProps = { size?: number; color?: string; className?: string };
 
@@ -90,29 +91,18 @@ export function StarIcon({ size = 10, filled = true }: IconProps & { filled?: bo
   );
 }
 
-/** The Climate button: the earth with a leaf. */
-export function ClimateIcon({ size = 26 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 26 26" width={size} height={size} aria-hidden="true">
-      <circle cx={12} cy={14} r={10} fill="#4fb3e8" stroke="#fff" strokeWidth={1.4} />
-      <path d="M5 9.5c2.5.5 3.5 2 3 4s1 3 2.5 3.5-.5 3.5-1.5 4.5M14 4.5c-.5 2 1 3 3 3s3 1.5 2.5 3.5" fill="#6cc04a" stroke="#3f8f2c" strokeWidth={0.8} />
-      <path d="M8 8.5c1.5 1 2 2.5 1.6 4.2-.4 1.8.8 2.6 2 3.1 1.3.6.8 2.6-.4 4.4L6.4 18C4.6 15 4.6 11.4 8 8.5ZM14.2 5c-.3 1.6.9 2.5 2.6 2.6 1.9.1 2.9 1.4 2.5 3.4l2.4.6c-.4-3.4-3.2-6.3-7.5-6.6Z" fill="#6cc04a" />
-      <path d="M19 2.5c3.5-.5 5.5 1.5 5 5-3.5.5-5.5-1.5-5-5Z" fill="#9be05e" stroke="#2f7a24" strokeWidth={0.9} />
-      <path d="M19.4 7.2l3-3" stroke="#2f7a24" strokeWidth={0.8} strokeLinecap="round" />
-    </svg>
-  );
+/** A Twemoji picture (the game's one icon pack, public/assets/icons) in a square box. */
+export function PackIcon({ src, size = 26, className }: { src: string; size?: number; className?: string }) {
+  // the size as attributes, not a style, so a button's own CSS (the farm's round HUD buttons) can still size it
+  return <img src={src} alt="" width={size} height={size} draggable={false} className={`pack-icon${className ? ` ${className}` : ''}`} />;
 }
 
-/** Partnerships: two hands shaking. */
+/** The Climate button: 🌍 the earth, Africa in front. */
+export function ClimateIcon({ size = 26 }: { size?: number }) {
+  return <PackIcon src={icon('globe')} size={size} />;
+}
+
+/** Partnerships: 🤝 two hands shaking. */
 export function PartnersIcon({ size = 30 }: { size?: number }) {
-  return (
-    <svg viewBox="-14 -14 28 28" width={size} height={size} aria-hidden="true">
-      {/* the two sleeves */}
-      <path d="M-13,-3 L-7,-7 L-4,-2 L-10,3 Z" fill="#2b7fb8" stroke="#fff" strokeWidth={1.1} strokeLinejoin="round" />
-      <path d="M13,-3 L7,-7 L4,-2 L10,3 Z" fill="#e0892b" stroke="#fff" strokeWidth={1.1} strokeLinejoin="round" />
-      {/* the hands, clasped */}
-      <path d="M-6,-4 C-3,-7 1,-7 4,-4 L8,0 C9,1 8,3 6.5,2.5 L5,4 C5.5,5.5 3.8,6.8 2.6,5.8 L1.6,6.8 C1.6,8.2 -0.4,8.8 -1.4,7.6 L-6.5,2.5 Z" fill="#c98a5a" stroke="#fff" strokeWidth={1.1} strokeLinejoin="round" />
-      <path d="M-1,-4.5 L3,-1 M1.4,1.2 L4.4,3.8 M-0.6,3.4 L2,5.8" stroke="#8a5530" strokeWidth={0.9} strokeLinecap="round" fill="none" />
-    </svg>
-  );
+  return <PackIcon src={icon('handshake')} size={size} />;
 }

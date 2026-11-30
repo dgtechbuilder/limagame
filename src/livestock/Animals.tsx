@@ -52,11 +52,11 @@ import type { SubjectId } from '../inspect/types';
 type Props = { s: GameState; dispatch: Dispatch<Action>; tab?: AnimalsTab };
 
 const TABS: { id: AnimalsTab; label: string; icon: string }[] = [
-  { id: 'today', label: 'Today', icon: '☀' },
-  { id: 'health', label: 'Health', icon: '✚' },
+  { id: 'today', label: 'Today', icon: '☀️' },
+  { id: 'health', label: 'Health', icon: '🩺' },
   { id: 'water', label: 'Water', icon: '💧' },
-  { id: 'coop', label: 'Coop', icon: '⌂' },
-  { id: 'shed', label: 'Cow shed', icon: '🏚' },
+  { id: 'coop', label: 'Coop', icon: '🪺' },
+  { id: 'shed', label: 'Cow shed', icon: '🛖' },
   { id: 'herd', label: 'Herd', icon: '🐄' },
 ];
 

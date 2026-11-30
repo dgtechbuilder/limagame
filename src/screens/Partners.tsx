@@ -25,7 +25,7 @@ const TABS: { id: PartnersTab; label: string; icon: string }[] = [
   { id: 'offers', label: 'Offers', icon: '🎁' },
   { id: 'placements', label: 'Placements', icon: '📍' },
   { id: 'join', label: 'Partner with us', icon: '🤝' },
-  { id: 'shortlist', label: 'Shortlist', icon: '★' },
+  { id: 'shortlist', label: 'Shortlist', icon: '⭐' },
 ];
 
 export function PartnersPage({ s, dispatch, tab: startTab, brand }: Props) {

@@ -11,7 +11,7 @@ import { PLANTS } from '../forest/model';
 export type SectionId = 'feed' | 'protect' | 'pests' | 'seed' | 'tools' | 'machines' | 'water' | 'animals' | 'power';
 
 export const SECTIONS: { id: SectionId; label: string; tab: string; icon: string; lead: string }[] = [
-  { id: 'feed', label: 'Fertilizer & soil', tab: 'Fertilizer', icon: '🌱', lead: 'What feeds a crop: fertilizers, manure and the nutrients in them.' },
+  { id: 'feed', label: 'Fertilizer & soil', tab: 'Fertilizer', icon: '🧪', lead: 'What feeds a crop: fertilizers, manure and the nutrients in them.' },
   { id: 'protect', label: 'Sprays & safety', tab: 'Sprays & safety', icon: '🧴', lead: 'Pesticides (insecticides, fungicides, herbicides), natural sprays and the kit that keeps you safe.' },
   { id: 'pests', label: 'Pests & diseases', tab: 'Pests & disease', icon: '🐛', lead: 'What attacks crops and animals, and how to spot it.' },
   { id: 'seed', label: 'Seeds & planting', tab: 'Seeds & planting', icon: '🌽', lead: 'Kinds of seed, and the work before and at planting.' },

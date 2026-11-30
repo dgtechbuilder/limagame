@@ -5,7 +5,7 @@ import { Suspense, useEffect, useMemo, useRef, useState, type Dispatch, type Poi
 import { KakumaPopup } from '../events/Kakuma';
 import { kakumaOf, kakumaPhase } from '../events/model';
 import { BasicsChip } from '../learn/Basics';
-import { img } from '../assets';
+import { icon, img } from '../assets';
 import { FarmerPortrait } from '../first/art';
 import { LOOKS } from '../first/data';
 import { Inspect } from '../rounds/Inspect';
@@ -51,7 +51,7 @@ import { slotBrand, type SlotId } from '../partners/data';
 import { useSlotView } from '../partners/track';
 import { BrandMark, openOffer } from '../partners/ui';
 import { useNav } from '../components/Nav';
-import { ClimateIcon, PartnersIcon } from '../components/Icons';
+import { ClimateIcon, PackIcon, PartnersIcon } from '../components/Icons';
 import { rating } from '../climate/model';
 import { TRACTOR_BONUS } from '../tractor/data';
 import { JOB_INFO, KIND_WORDS, toolJobs, toolName, tractorName, type PlotKind } from '../plots/data';
@@ -1747,129 +1747,31 @@ function TractorBtnIcon() {
 }
 
 function ClipboardIcon() {
-  return (
-    <svg viewBox="0 0 24 28" width={24} height={28} aria-hidden="true">
-      <rect x={1} y={3} width={22} height={24} rx={3} fill="#a86a32" />
-      <rect x={4} y={6} width={16} height={19} rx={1.5} fill="#fffaf0" />
-      <rect x={7} y={1} width={10} height={5} rx={1.5} fill="#5c6b73" />
-      <path d="M7 12l2 2 3-4M7 19l2 2 3-4" stroke="#2f9b14" strokeWidth={1.8} fill="none" strokeLinecap="round" />
-      <path d="M14 12h4M14 19h4" stroke="#8b6b4a" strokeWidth={1.6} strokeLinecap="round" />
-    </svg>
-  );
+  return <PackIcon src={icon('clipboard')} size={28} />;
 }
 
-export function TaskGlyph({ icon }: { icon: TaskIcon }) {
-  const common = { width: 34, height: 34, viewBox: '0 0 40 40', 'aria-hidden': true } as const;
-  switch (icon) {
-    case 'corn':
-      return <img src={img.corn} alt="" width={34} height={34} style={{ objectFit: 'contain' }} />;
-    case 'seeds':
-      return (
-        <svg {...common}>
-          <ellipse cx={20} cy={24} rx={12} ry={13} fill="#d8bd8a" />
-          <path d="M12 13q8-6 16 0" stroke="#a8875a" strokeWidth={3} fill="none" />
-          {[0, 1, 2, 3].map(i => (
-            <ellipse key={i} cx={15 + (i % 2) * 9} cy={22 + Math.floor(i / 2) * 7} rx={2.6} ry={3.4} fill="#f2c230" />
-          ))}
-        </svg>
-      );
-    case 'fertilizer':
-      return (
-        <svg {...common}>
-          <rect x={9} y={8} width={22} height={26} rx={5} fill="#f5f5f0" stroke="#c9c9bf" />
-          <rect x={9} y={18} width={22} height={7} fill="#3aa856" />
-        </svg>
-      );
-    case 'hoe':
-      return (
-        <svg {...common}>
-          <path d="M8 34L30 10" stroke="#8b5a2b" strokeWidth={4} strokeLinecap="round" />
-          <path d="M26 6l9 9-6 2-5-5z" fill="#9aa3a8" />
-        </svg>
-      );
-    case 'weed':
-      return (
-        <svg {...common}>
-          {[0, 1, 2, 3, 4].map(i => (
-            <path key={i} d={`M20 34Q${10 + i * 5} 20 ${6 + i * 7} ${8 + (i % 2) * 4}`} stroke={i % 2 ? '#2f7d1f' : '#5aa82a'} strokeWidth={3} fill="none" strokeLinecap="round" />
-          ))}
-        </svg>
-      );
-    case 'water':
-      return (
-        <svg {...common}>
-          <path d="M20 5Q32 20 28 28A9 9 0 0 1 12 28Q8 20 20 5z" fill="#3fa0e0" />
-          <ellipse cx={16} cy={24} rx={2.5} ry={4} fill="#a8defa" />
-        </svg>
-      );
-    case 'spray':
-      return (
-        <svg {...common}>
-          <rect x={8} y={12} width={14} height={22} rx={5} fill="#f2c230" />
-          <path d="M22 16l10-6" stroke="#444" strokeWidth={3} strokeLinecap="round" />
-          <circle cx={34} cy={8} r={2} fill="#a8defa" />
-          <circle cx={36} cy={13} r={1.6} fill="#a8defa" />
-        </svg>
-      );
-    case 'drain':
-      return (
-        <svg {...common}>
-          <ellipse cx={20} cy={27} rx={15} ry={7} fill="#56b9e8" />
-          <path d="M10 33L28 8" stroke="#8b5a2b" strokeWidth={3.5} strokeLinecap="round" />
-        </svg>
-      );
-    case 'goat':
-      return (
-        <svg {...common}>
-          <ellipse cx={18} cy={22} rx={11} ry={7} fill="#eae4da" />
-          <rect x={26} y={10} width={9} height={9} rx={2} fill="#eae4da" />
-          <path d="M28 10l-2-6M33 10l2-6" stroke="#5b524a" strokeWidth={2} />
-          {[10, 15, 21, 26].map(x => (
-            <rect key={x} x={x} y={27} width={3} height={8} fill="#5b524a" />
-          ))}
-        </svg>
-      );
-    case 'birds':
-      return (
-        <svg {...common}>
-          <path d="M5 18q6-6 10 0q4-6 10 0" stroke="#5c3a20" strokeWidth={3} fill="none" />
-          <path d="M18 30q5-5 8 0q3-5 8 0" stroke="#5c3a20" strokeWidth={3} fill="none" />
-        </svg>
-      );
-    case 'tractor':
-      return (
-        <svg {...common}>
-          <rect x={6} y={14} width={22} height={11} rx={2} fill="#f5c21b" />
-          <rect x={18} y={6} width={11} height={10} rx={1} fill="#1f9d8f" />
-          <circle cx={12} cy={29} r={7} fill="#2a2a2a" />
-          <circle cx={30} cy={31} r={5} fill="#2a2a2a" />
-        </svg>
-      );
-    case 'check':
-      return (
-        <svg {...common}>
-          <circle cx={17} cy={17} r={10} fill="none" stroke="#2f7d27" strokeWidth={4} />
-          <path d="M24 24l9 9" stroke="#2f7d27" strokeWidth={5} strokeLinecap="round" />
-          <path d="M13 17q4-6 8 0" stroke="#5aa82a" strokeWidth={3} fill="none" />
-        </svg>
-      );
-    case 'sleep':
-      return (
-        <svg {...common}>
-          <path d="M26 6A14 14 0 1 0 34 26 11 11 0 0 1 26 6z" fill="#f2c230" />
-        </svg>
-      );
-    case 'results':
-    case 'plan':
-      return <ClipboardIcon />;
-    default:
-      return (
-        <svg {...common}>
-          <circle cx={20} cy={20} r={14} fill="none" stroke="#a86a32" strokeWidth={3} />
-          <path d="M20 11v10l6 4" stroke="#a86a32" strokeWidth={3} fill="none" strokeLinecap="round" />
-        </svg>
-      );
-  }
+/** The task card's picture for each kind of job, from the game's one icon pack (Twemoji). */
+const TASK_PIC: Record<TaskIcon, string> = {
+  plan: 'clipboard',
+  results: 'chart',
+  hoe: 'pick',
+  seeds: 'beans',
+  fertilizer: 'test-tube',
+  check: 'search',
+  weed: 'herb',
+  water: 'drop',
+  spray: 'bottle',
+  drain: 'hole',
+  goat: 'goat',
+  birds: 'bird',
+  tractor: 'tractor',
+  corn: 'corn',
+  sleep: 'moon',
+  wait: 'hourglass',
+};
+
+export function TaskGlyph({ icon: kind }: { icon: TaskIcon }) {
+  return <PackIcon src={icon(TASK_PIC[kind] ?? 'hourglass')} size={30} />;
 }
 
 /** The top band of the farm HUD (the task card, the harvest card and the money): bubbles in the world stay under it. */
