@@ -14,6 +14,11 @@ const at = (x: number, z: number, fx?: number, fz?: number): Spot => ({ x, z, ..
 /** The cow feeder: on the pen's front fence (z -11.6), in the bay between two posts, half in the pen and half out. */
 export const FEEDER = { x: -14.82, z: -11.6 };
 
+/** The cows' small shed, in the pen's top-left corner (back and west fences); the upgraded sheds stand here too. */
+export const COW_SHED = { x: -19.45, z: -18.95 };
+/** The cows' water trough, inside the pen's east fence (x -12.0), along it: filled over the fence from PEN.water. */
+export const WATER_TROUGH = { x: -12.6, z: -15.6 };
+
 /** The cow pen (fenced: the farmer works over the fence) and its feed store by the gate. */
 export const PEN = {
   feedStore: at(-8.4, -10.6, -8.4, -12.2),
@@ -22,15 +27,20 @@ export const PEN = {
   milk: at(-13.2, -10.8, -13.2, -12.4),
   west: at(-19.0, -10.8, -19.0, -13.0),
   east: at(-11.1, -16.4, -13.0, -16.4),
-  shed: at(-11.1, -18.8, -17.4, -18.4),
+  shed: at(-11.1, -18.8, COW_SHED.x, COW_SHED.z),
+  // outside the east fence, facing the water trough over it
+  water: at(-11.1, WATER_TROUGH.z, WATER_TROUGH.x, WATER_TROUGH.z),
 };
 /** Where a cow comes to be milked, inside the fence; and where the herd gathers at the feeder (heads over it). */
 export const COW_MILK = { x: -13.2, z: -12.5 };
 export const COW_TROUGH = { x: FEEDER.x, z: -12.3 };
+/** Where a cow stands to drink, her head over the water trough. */
+export const COW_WATER = { x: WATER_TROUGH.x - 1.25, z: WATER_TROUGH.z };
 
 /** The chicken coop, its run and its feed bin. */
 export const COOP = {
-  feed: at(6.0, -14.0, 6.0, -15.4),
+  // in front of the coop's left end, to the right of the fish pond (world/field.ts FISH_POND_AT)
+  feed: at(7.6, -14.3, 7.6, -15.3),
   drinker: at(10.6, -14.0, 10.6, -15.4),
   nest: at(10.2, -18.4, 9.4, -18.4),
   door: at(7.4, -16.9, 7.5, -17.6),
@@ -38,7 +48,14 @@ export const COOP = {
   feedBin: at(4.4, -17.6, 4.4, -18.6),
 };
 /** Where the hens gather when fed. */
-export const HEN_FEED = { x: 6.0, z: -15.6 };
+export const HEN_FEED = { x: 7.6, z: -15.4 };
+/** The fish pond (src/fish): the feeding spot at its right end, its front edge (the Secchi disc, the fingerlings in),
+    and its left end by the inlet (between the pond and the farmhouse). */
+export const FISH = {
+  feed: at(7.0, -16.3, 6.2, -16.1),
+  front: at(4.6, -14.6, 4.6, -15.8),
+  left: at(3.9, -15.3, 4.6, -16.0),
+};
 
 /** The power yard (src/power): beside each part, outside the fence's blocked ground. */
 export const POWER_SPOTS = {

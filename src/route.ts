@@ -3,9 +3,12 @@ import { STORY } from './first/data';
 import { CHECK_DAYS, currentDay } from './trials/model';
 import { dayNumber } from './rounds/farms';
 import { PRACTICES, practiceOf } from './csa/data';
-import type { AchTab, Action, AnimalsTab, ClimateTab, EventsTab, FsPhase, GameState, GlossaryTab, KakumaTab, MarketTab, Modal, StoreTab, PartnersTab, PowerTab, SecurityTab, SettingsTab, WalletTab, FinanceTab, TrackingTab } from './state';
+import type { SubjectId } from './inspect/types';
+import type { AchTab, Action, AnimalsTab, BizTab, TrialsTab, ClimateTab, EventsTab, FsPhase, GameState, GlossaryTab, KakumaTab, MarketTab, Modal, StoreTab, PartnersTab, PowerTab, SecurityTab, SettingsTab, WalletTab, FinanceTab, TrackingTab } from './state';
 import { BRANDS, type BrandId } from './partners/data';
 import { REGIONS, type RegionId } from './events/regions';
+import { PLANTS, SAPLINGS, type ForestTab } from './forest/model';
+import type { FishTab } from './fish/model';
 
 /* Web addresses: every screen has its own address after the # (…/limagame/#/settings/display), so a player can
    type one to go there, reload without losing their place, and use the browser's Back and Forward.
@@ -29,6 +32,8 @@ const TRACKING: Record<TrackingTab, string> = { overview: 'overview', sustainabi
 const POWER_TABS: Record<PowerTab, string> = { build: 'build', today: 'today', impact: 'impact', history: 'history' };
 const MARKET_TABS: Record<MarketTab, string> = { sell: 'sell', restaurant: 'restaurant', nutrition: 'nutrition', sales: 'sales' };
 const STORE_TABS: Record<StoreTab, string> = { store: 'store', harvest: 'harvest', produce: 'produce' };
+const FOREST_TABS: Record<ForestTab, string> = { tree: 'trees', bush: 'bushes', grass: 'grasses', plant: 'planting' };
+const FISH_TABS: Record<FishTab, string> = { today: 'today', steps: 'training', health: 'health', harvest: 'harvest' };
 const SECURITY: Record<SecurityTab, string> = { protect: 'protect', risk: 'risks', reports: 'night-reports' };
 const GLOSSARY: Record<GlossaryTab, string> = { basics: 'basics', feed: 'fertilizer', protect: 'sprays', pests: 'pests', seed: 'seeds', tools: 'tools', machines: 'tractors', water: 'water-and-storage', animals: 'animals', power: 'power-and-climate' };
 const EVENTS: Record<EventsTab, string> = { now: 'happening-now', days: 'special-days', regions: 'regions', donate: 'donate' };
@@ -36,6 +41,9 @@ const REGION_WORD: Record<RegionId, string> = { horn: 'horn-of-africa', sahel: '
 const KAKUMA: Record<KakumaTab, string> = { about: 'about', foods: 'foods', life: 'food-and-life', donate: 'donate' };
 const BRAND_WORD = Object.fromEntries(BRANDS.map(b => [b.id, b.id])) as Record<BrandId, string>;
 const SHOP: Record<ShopTab, string> = { food: 'food', fertilizer: 'fertilizer', tank: 'water-tanks', equipment: 'equipment' };
+const CHECKS: Record<SubjectId, string> = { cow: 'cow', hen: 'hen', plant: 'plant', beans: 'beans', kale: 'kale', tomato: 'tomatoes', tractor: 'tractor', farm: 'farm', water: 'water', power: 'power', fish: 'fish' };
+const MISSION: Record<TrialsTab, string> = { farms: 'six-farms', sustain: 'sustainability' };
+const BIZ: Record<BizTab, string> = { today: 'today', hub: 'hub', calendar: 'calendar', trend: 'my-trend', partners: 'partners', fleet: 'fleet' };
 const STEPS: Record<StepId, string> = { landprep: 'land-prep', planting: 'planting', fertilizer: 'fertilizer', pesticides: 'pesticides', water: 'water', harvest: 'harvest' };
 /** Screens with no sections, by address. */
 const SIMPLE = {
@@ -51,7 +59,6 @@ const SIMPLE = {
   rewards: 'rewards',
   training: 'training',
   tractorGame: 'tractor-game',
-  checks: 'farm-checks',
 } as const satisfies Partial<Record<Modal['kind'], string>>;
 
 /** First-session steps, by address. The story is /story/1 to /story/3. */
@@ -111,12 +118,18 @@ function modalPath(s: GameState, m: Modal): string {
       return `/greenhouse/bed-${m.bed + 1}`;
     case 'storehouse':
       return `/storehouse/${STORE_TABS[m.tab ?? 'store']}`;
+    case 'fish':
+      return `/fish-pond/${FISH_TABS[m.tab ?? 'today']}`;
+    case 'forest':
+      return `/mini-forest/${FOREST_TABS[m.tab ?? 'tree']}${m.plant ? `/${m.plant}` : m.tree ? `/${m.tree}` : ''}`;
     case 'glossary':
       return `/farm-words/${GLOSSARY[m.tab ?? 'basics']}`;
     case 'events':
       return `/events/${EVENTS[m.tab ?? 'now']}${m.tab === 'regions' && m.region ? `/${REGION_WORD[m.region]}` : ''}`;
     case 'kakuma':
       return `/kakuma/${KAKUMA[m.tab ?? 'about']}`;
+    case 'checks':
+      return m.subject ? `/farm-checks/${CHECKS[m.subject]}` : '/farm-checks';
     default:
       return `/${SIMPLE[m.kind]}`;
   }
@@ -129,8 +142,8 @@ export function pathOf(s: GameState): string {
   if (phase === 'story') return `/story/${Math.min(STORY_PAGES, (s.fs.page ?? 0) + 1)}`;
   if (phase !== 'done') return `/${FIRST[phase]}`;
   if (s.roundsOpen) return s.roundsTrial ? '/rounds/six-farms' : '/rounds';
-  if (s.trialsOpen) return '/mission';
-  if (s.bizOpen) return '/tractor-business';
+  if (s.trialsOpen) return s.trialsTab === 'sustain' ? `/mission/${MISSION.sustain}` : '/mission';
+  if (s.bizOpen) return s.bizTab && s.bizTab !== 'today' ? `/tractor-business/${BIZ[s.bizTab]}` : '/tractor-business';
   return '/farm';
 }
 
@@ -218,7 +231,7 @@ function modalFor(s: GameState, path: string[]): Modal | null | 'bad' {
     const t = tab(MARKET_TABS);
     return t === 'bad' || parts.length > 2 ? 'bad' : { kind: 'market', tab: t ?? 'sell' };
   }
-  // the restaurant beside the stall, and what each crop is worth to eat
+  // the restaurant, and what each crop is worth to eat
   if ((first === 'restaurant' || first === 'nutrition') && parts.length === 1) return { kind: 'market', tab: first };
   if (first === 'farm-words') {
     const t = tab(GLOSSARY);
@@ -242,6 +255,21 @@ function modalFor(s: GameState, path: string[]): Modal | null | 'bad' {
     const n = second === undefined ? 1 : Number(second.replace(/^bed-?/, ''));
     return Number.isInteger(n) && n >= 1 && n <= 4 ? { kind: 'greenhouse', bed: n - 1 } : 'bad';
   }
+  if (first === 'fish-pond') {
+    const t = tab(FISH_TABS);
+    return t === 'bad' || parts.length > 2 ? 'bad' : { kind: 'fish', tab: t ?? 'today' };
+  }
+  if (first === 'mini-forest') {
+    const t = second === undefined ? 'tree' : key(FOREST_TABS, second);
+    if (!t || parts.length > 3) return 'bad';
+    if (parts[2] === undefined) return { kind: 'forest', tab: t };
+    if (t === 'plant') {
+      const tree = SAPLINGS.find(x => x.id === parts[2]);
+      return tree ? { kind: 'forest', tab: t, tree: tree.id } : 'bad';
+    }
+    const plant = PLANTS.find(p => p.id === parts[2] && p.kind === t);
+    return plant ? { kind: 'forest', tab: t, plant: plant.id } : 'bad';
+  }
   if (first === 'storehouse') {
     const t = tab(STORE_TABS);
     return t === 'bad' || parts.length > 2 ? 'bad' : { kind: 'storehouse', tab: t ?? 'store' };
@@ -251,6 +279,11 @@ function modalFor(s: GameState, path: string[]): Modal | null | 'bad' {
     if (parts.length > 2) return 'bad';
     if (second === undefined || second === '7') return { kind: 'greenhouse', bed: 0 };
     return second === '8' ? { kind: 'storehouse', tab: 'store' } : 'bad';
+  }
+  // Farm checks, and one check open: /farm-checks/water
+  if (first === 'farm-checks') {
+    const t = tab(CHECKS);
+    return t === 'bad' || parts.length > 2 ? 'bad' : { kind: 'checks', subject: t };
   }
   if (first === 'loan-calculator') {
     if (second === undefined) return { kind: 'loan', view: 'calc' };
@@ -301,8 +334,17 @@ export function routeTo(s: GameState, raw: string): Action[] {
   if (path === '/farm') return [{ type: 'home' }];
   if (path === '/rounds') return [{ type: 'home' }, { type: 'rounds', open: true, trial: false }];
   if (path === '/rounds/six-farms') return sixFarmsDue(s) ? [{ type: 'home' }, { type: 'rounds', open: true, trial: true }] : say('Your farms have no checks today: plant them from Mission.');
-  if (path === '/mission') return [{ type: 'home' }, { type: 'trials', open: true }];
-  if (path === '/tractor-business') return [{ type: 'home' }, { type: 'biz', open: true }];
+  if (parts[0] === 'mission' && parts.length <= 2) {
+    const t = parts[1] === undefined ? 'farms' : key(MISSION, parts[1]);
+    if (!t) return say(NOT_FOUND);
+    // a section of Mission while it is open stays on it (the farm under it keeps its place)
+    return s.trialsOpen && !s.modal ? [{ type: 'trials', open: true, tab: t }] : [{ type: 'home' }, { type: 'trials', open: true, tab: t }];
+  }
+  if (parts[0] === 'tractor-business' && parts.length <= 2) {
+    const t = parts[1] === undefined ? 'today' : key(BIZ, parts[1]);
+    if (!t) return say(NOT_FOUND);
+    return s.bizOpen && !s.modal ? [{ type: 'biz', open: true, tab: t }] : [{ type: 'home' }, { type: 'biz', open: true, tab: t }];
+  }
   if (parts[0] === 'story' || key(FIRST, parts.join('/'))) return say('You finished your first crop checks.');
   return say(NOT_FOUND);
 }

@@ -8,11 +8,14 @@ import { padStick } from '../input/gamepad';
 import { RIDE_SPEED, TRACTOR_EDGE, type ImplId } from '../tractor/data';
 import { slotBrand, type SlotId } from '../partners/data';
 import { TIDY, type TidyItem } from '../tidy/model';
-import { FEEDER } from '../onsite/spots';
+import { COW_SHED, FEEDER, WATER_TROUGH } from '../onsite/spots';
 import { JOB_INFO, ROUTINE, TRACTOR_PLOT, toolJobs, toolName, type PlotJob, type TractorId } from '../plots/data';
 import { CHECK_DAYS, CROP_WORDS, checkKey, cropOf, farmName, harvestFarm, hazardFor, isResting, plotGrowth, restOf, type Trial, type TrialHazard } from '../trials/model';
 import { REST } from '../soil/model';
 import { footstep, type Ground } from '../audio/ambience';
+import { SB } from '../art/storybook';
+import { Diners, RESTAURANT_AT, RESTAURANT_DOOR, RESTAURANT_DOOR_GAP, RESTAURANT_FRIDGE, RESTAURANT_FURNITURE, restaurantInside, restaurantShell } from './restaurant';
+import { built, farmNight, farmSounds, hearAt, powerOn, workDone, working, type HumSpot } from '../audio/farm';
 import {
   FULL,
   PLOTS,
@@ -43,6 +46,10 @@ import {
   STOREHOUSE_AT,
   STORAGE_AT,
   ghBedCenter,
+  HOUSE_AT,
+  FISH_POND_AT,
+  TOOL_SHED_AT,
+  GARAGE_AT,
   followUpLeft,
   routineLeft,
   type Carry,
@@ -62,12 +69,12 @@ import {
   board,
   bush,
   forest,
+  forestHoles,
   forestSignTexture,
   fence,
   flowers,
   grassClump,
   hailTile,
-  house,
   maizeTile,
   kaleTile,
   makeArrow,
@@ -88,16 +95,16 @@ import {
   mulchTile,
   place,
   pond,
+  fishPond,
+  pondFish,
   waterTank,
   puddleTile,
   rock,
   rockPile,
   roundRect,
-  shed,
   sharpText,
   signTexture,
   stall,
-  restaurant,
   tree,
   trough,
   vcMaterial,
@@ -114,6 +121,25 @@ import {
   lampPole,
   roofedShed,
   zeroGrazing,
+  shedRoof,
+  smallShed,
+  waterTrough,
+  cobbles,
+  manurePile,
+  wallRects,
+  houseShell,
+  houseInside,
+  HOUSE,
+  HOUSE_FURNITURE,
+  toolShedShell,
+  toolShedInside,
+  TOOL_SHED,
+  TOOL_SHED_FURNITURE,
+  garageShell,
+  garageInside,
+  GARAGE,
+  GARAGE_FURNITURE,
+  type DoorSide,
   crate,
   glassHouse,
   glassMaterial,
@@ -164,6 +190,8 @@ const PATHS: [number, number, number, number][] = [
   [12.3, -1.5, 14.8, 1.5],
   [-1.5, 9.5, 1.5, 14.2],
   [-16.0, 4.8, -12.3, 7.8],
+  // from the yard's bottom-left corner down to the restaurant's door
+  [-13.0, 9.6, -10.9, 14.6],
 ];
 
 /** Where the tractor waits, and a spot beside it to walk to (clear of the Hire spot, which opens the hire screen). */
@@ -175,6 +203,12 @@ export const WATER_TANK = { x: 19.8, z: 3.9 };
 /** The power yard (src/power), top right of the farm above the pond: solar panels, the power hut (inverter and
     batteries), the generator and the diesel tank. */
 export const POWER_YARD = { x0: 14.8, z0: -18.4, x1: 21.8, z1: -5.0 };
+/** The machines that hum as the farmer walks up to them: the fridge in the restaurant's kitchen (src/world/restaurant.ts,
+    not turned, so its spot is the hall's centre plus its own offset) and the storage annex's freezer (src/audio/farm.ts). */
+export const HUM_SPOTS: HumSpot[] = [
+  { kind: 'fridge', x: RESTAURANT_AT.x + RESTAURANT_FRIDGE.x, z: RESTAURANT_AT.z + RESTAURANT_FRIDGE.z },
+  { kind: 'freezer', x: STORAGE_AT.x, z: STORAGE_AT.z },
+];
 /** The farm's light poles (src/power: day 4), along the paths and by the buildings; the first few carry a real light. */
 export const LAMPS: { x: number; z: number }[] = [
   { x: -2.4, z: -12.2 },
@@ -190,14 +224,17 @@ export const LAMPS: { x: number; z: number }[] = [
 ];
 export const TRACTOR_BOARD = { x: -17.4, z: 8.6 };
 
-/** The partner billboards across the farm (src/partners/data.ts sets the brand on each): two in the yard either side of
-    the farmhouse path, one by the seed shed and one at the end of the lane, behind the storage annex and beside the mini forest. Each stands on one steel pole
-    and is turned a little (ry) toward the path the farmer walks. */
+/** The partner billboards (src/partners/data.ts sets the brand on each), one in each corner of the farm so none of
+    them stands in front of the fields, the yard or a building. The two at the top stand against the back fence (behind
+    the cow pen, and above the power yard): the camera looks down from the south, so a board there hides only the
+    fence behind it. The two at the bottom stand against the front fence, either side of the restaurant and the mini
+    forest, where they hide only a corner's edge. Each stands on one steel pole and is turned a little (ry) toward the
+    middle of the farm; the farmer can still walk right under each one for its offer tag. */
 export const BILLBOARDS: { slot: SlotId; x: number; z: number; ry: number }[] = [
-  { slot: 'world-billboard-west', x: -7.6, z: -14.9, ry: 0.14 },
-  { slot: 'world-billboard-east', x: 12.6, z: -14.6, ry: -0.14 },
-  { slot: 'world-billboard-shed', x: -19.0, z: -7.8, ry: 0.2 },
-  { slot: 'world-billboard-forest', x: 12.9, z: 9.5, ry: -0.2 },
+  { slot: 'world-billboard-west', x: -19.4, z: -20.8, ry: 0.35 },
+  { slot: 'world-billboard-east', x: 19.4, z: -20.8, ry: -0.35 },
+  { slot: 'world-billboard-shed', x: -21.9, z: 17.0, ry: -0.6 },
+  { slot: 'world-billboard-forest', x: 20.6, z: 16.5, ry: -0.35 },
 ];
 /** How often a sweep of light crosses a billboard (seconds), and how long it takes. */
 const SWEEP = { every: 7, takes: 1.1 };
@@ -220,13 +257,16 @@ export const PLACES: Record<Place, { x: number; z: number; r: number }> = {
   hire: { x: -14.6, z: 6.4, r: 1.2 },
   /** Each place's white square sits on open ground the camera can see: the camera looks down from the south (+z), so
       a roof or an awning hides the ground just north of it. The market's and the restaurant's squares stand out in
-      front of their awnings, the storehouse's on the lane before its door, the house's below the porch step. */
+      front of their awnings, the storehouse's on the grass before its front wall, the house's below the porch step. */
   market: { x: 0, z: 11.6, r: 1.3 },
-  /** the mini restaurant beside the stall: meals from the store (src/produce/restaurant.ts) */
-  restaurant: { x: 3.4, z: 11.9, r: 0.95 },
-  /** the greenhouse's door, facing the market path, and the storehouse's door, on the lane (src/greenhouse, src/storehouse) */
+  /** the restaurant's door, bottom left of the farm: the restaurant game (src/shop), meals from the store */
+  restaurant: { x: RESTAURANT_DOOR.x, z: RESTAURANT_DOOR.z, r: 0.95 },
+  /** the greenhouse's door, facing the market path (src/greenhouse) */
   greenhouse: { x: GREENHOUSE_AT.x + GREENHOUSE_AT.w / 2 + 1.3, z: GREENHOUSE_AT.z - 0.3, r: 0.85 },
-  storehouse: { x: STOREHOUSE_AT.x + STOREHOUSE_AT.door, z: STOREHOUSE_AT.z - STOREHOUSE_AT.d / 2 - 1.95, r: 0.85 },
+  /** the storehouse's square, in front of the building where the camera sees it (src/storehouse), towards its left
+      end so a daily tidy-up bush (src/tidy) never grows on it. Its door stays in the back wall on the lane: opting in
+      here walks the farmer round to it (STOREHOUSE_WALK), then the store opens. */
+  storehouse: { x: STOREHOUSE_AT.x - STOREHOUSE_AT.w / 2 + 0.3, z: STOREHOUSE_AT.z + STOREHOUSE_AT.d / 2 + 0.9, r: 0.85 },
   /** the storage annex's freezer door, in its front wall (src/storehouse: the store and its cold room) */
   storage: { x: STORAGE_AT.x, z: STORAGE_AT.z + STORAGE_AT.d / 2 + 1.0, r: 0.85 },
   house: { x: 0, z: -14.1, r: 1.0 },
@@ -235,7 +275,26 @@ export const PLACES: Record<Place, { x: number; z: number; r: number }> = {
   coop: { x: 8.2, z: -16.0, r: 1.0 },
   /** beside the power yard's fence, on the grass above the lane's corner: the Power page */
   power: { x: 13.5, z: -11.4, r: 1.1 },
+  /** on the grass above the mini forest's sign, between the pond path and the forest (the camera looks from the south,
+      so the billboard and the storage annex further down would hide a square on the ground): the Mini forest page (src/forest) */
+  forest: { x: 14.5, z: 3.3, r: 1.0 },
+  /** on the grass at the left of the mini forest's top half, beside its planting holes: plant today's tree (src/forest) */
+  planting: { x: 13.9, z: 8.0, r: 1.0 },
+  /** in front of the fish pond's right end, clear of the mission board (which would hide a square straight in front
+      of the pond from the camera) and of the coop's feeding spot: the Fish pond page (src/fish) */
+  fishpond: { x: FISH_POND_AT.x + 1.3, z: FISH_POND_AT.z + 2.5, r: 0.8 },
 };
+
+/** The storehouse's door, in its back wall on the lane. */
+export const STOREHOUSE_DOOR = { x: STOREHOUSE_AT.x + STOREHOUSE_AT.door, z: STOREHOUSE_AT.z - STOREHOUSE_AT.d / 2 - 1.95 };
+/** From the storehouse's square to its door: round the storage annex's right-hand side,
+    between the annex and the mini forest, then across to the lane. The turns keep clear of the tree
+    at the forest's corner and of the forest billboard's pole. */
+export const STOREHOUSE_WALK = [
+  { x: STORAGE_AT.x + STORAGE_AT.w / 2 + 0.65, z: STORAGE_AT.z + STORAGE_AT.d / 2 + 0.6 },
+  { x: STORAGE_AT.x + STORAGE_AT.w / 2 + 0.7, z: STORAGE_AT.z - STORAGE_AT.d / 2 - 0.6 },
+  STOREHOUSE_DOOR,
+];
 
 /** How many cows and hens there are, and the coop (src/livestock): the 3D farm shows them. */
 export interface FarmLife {
@@ -303,7 +362,80 @@ interface Rect {
   x1: number;
   z0: number;
   z1: number;
+  /** how close the farmer comes (0.3 if not given; a walk-in building's walls and furniture let them closer) */
+  pad?: number;
 }
+
+/** A walk-in building's floor, and the way in: just outside its door and just inside it (a walk from outside to a spot
+    inside, or back out, goes through the door). */
+interface Room {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+  out: THREE.Vector2;
+  in: THREE.Vector2;
+  /** what the way round it goes round, if more than the building (the storehouse and the storage annex on its side) */
+  block?: Rect;
+}
+
+/** Does the walk from a to b cross the box (Liang–Barsky)? */
+function crosses(a: THREE.Vector2, b: THREE.Vector2, x0: number, x1: number, z0: number, z1: number) {
+  let t0 = 0;
+  let t1 = 1;
+  const dx = b.x - a.x;
+  const dz = b.y - a.y;
+  for (const [p, q] of [[-dx, a.x - x0], [dx, x1 - a.x], [-dz, a.y - z0], [dz, z1 - a.y]] as const) {
+    if (p === 0) {
+      if (q < 0) return false;
+      continue;
+    }
+    const r = q / p;
+    if (p < 0) t0 = Math.max(t0, r);
+    else t1 = Math.min(t1, r);
+    if (t0 > t1) return false;
+  }
+  return true;
+}
+
+/** The corners to walk by so a walk from a to b goes round a building rather than into its wall (none if the way is
+    clear): the shortest way through the building's four outer corners. */
+function aroundRoom(room: Room, a: THREE.Vector2, b: THREE.Vector2): THREE.Vector2[] {
+  const r = room.block ?? room;
+  const m = 0.3;
+  const blocked = (p: THREE.Vector2, q: THREE.Vector2) => crosses(p, q, r.x0 - m, r.x1 + m, r.z0 - m, r.z1 + m);
+  if (!blocked(a, b)) return [];
+  const c = 0.75;
+  const corners = [new THREE.Vector2(r.x0 - c, r.z0 - c), new THREE.Vector2(r.x1 + c, r.z0 - c), new THREE.Vector2(r.x1 + c, r.z1 + c), new THREE.Vector2(r.x0 - c, r.z1 + c)];
+  // a, the corners, b: the shortest way, by Dijkstra over the six points
+  const pts = [a, ...corners, b];
+  const dist = pts.map((_, i) => (i ? Infinity : 0));
+  const prev = pts.map(() => -1);
+  const done = pts.map(() => false);
+  for (;;) {
+    let u = -1;
+    for (let i = 0; i < pts.length; i++) if (!done[i] && (u < 0 || dist[i] < dist[u])) u = i;
+    if (u < 0 || dist[u] === Infinity) break;
+    done[u] = true;
+    for (let v = 0; v < pts.length; v++) {
+      if (done[v] || blocked(pts[u], pts[v])) continue;
+      const d = dist[u] + pts[u].distanceTo(pts[v]);
+      if (d < dist[v]) {
+        dist[v] = d;
+        prev[v] = u;
+      }
+    }
+  }
+  const way: THREE.Vector2[] = [];
+  for (let v = prev[pts.length - 1]; v > 0; v = prev[v]) way.unshift(pts[v]);
+  return way;
+}
+
+/** How close the farmer comes to a walk-in building's walls and the things inside it. */
+const WALL_PAD = 0.2;
+/** The greenhouse's door, in the wall facing the market path, and the storehouse's, in its back wall on the lane. */
+const GH_DOOR = { side: 'x+' as const, at: 0, width: 0.9 };
+const SH_DOOR = { side: 'z-' as const, at: STOREHOUSE_AT.door, width: 0.95 };
 
 const BOUNDS: Rect = { x0: -21.6, x1: 21.6, z0: -20.4, z1: 16.8 };
 
@@ -323,6 +455,8 @@ export class FarmWorld {
   private pos = new THREE.Vector2(0, -12.6);
   private heading = 0;
   private target: THREE.Vector2 | null = null;
+  /** a walk with turns (walkRoute): the spots still to walk to after the target, and what happens on the last one */
+  private route: { stops: THREE.Vector2[]; then: () => void } | null = null;
   private joy = new THREE.Vector2();
   private keys = new Set<string>();
   private walking = 0;
@@ -444,6 +578,8 @@ export class FarmWorld {
     this.scene.add(this.farmer.root);
     this.buildAnimals();
     this.buildParticles();
+    // the farm's air and the hums of the restaurant's fridge and the storage annex's freezer (src/audio/farm.ts)
+    farmSounds(HUM_SPOTS);
     this.scene.add(this.arrow);
     this.arrow.visible = false;
     this.ring.visible = false;
@@ -479,6 +615,8 @@ export class FarmWorld {
 
   dispose() {
     this.disposed = true;
+    this.dinerCrowd?.dispose();
+    farmSounds(null);
     this.firstFrame?.();
     this.firstFrame = null;
     cancelAnimationFrame(this.raf);
@@ -542,7 +680,53 @@ export class FarmWorld {
   }
 
   walkTo(x: number, z: number) {
-    this.target = new THREE.Vector2(x, z);
+    this.route = null;
+    // into a building, out of one, or from one to another: by their doors
+    const from = this.roomAt(this.pos.x, this.pos.y);
+    const to = this.roomAt(x, z);
+    if (from === to) {
+      this.target = new THREE.Vector2(x, z);
+      return;
+    }
+    const goal = new THREE.Vector2(x, z);
+    const stops: THREE.Vector2[] = [];
+    let here = this.pos.clone();
+    if (from) {
+      stops.push(from.in, from.out);
+      here = from.out;
+    }
+    if (to) {
+      // round the corners of the building the farmer just left, and of the one they go into, to its door
+      stops.push(...(from ? aroundRoom(from, here, to.out) : []), ...aroundRoom(to, here, to.out), to.out, to.in);
+    } else if (from) stops.push(...aroundRoom(from, here, goal));
+    stops.push(goal);
+    const [first, ...rest] = stops.map(v => v.clone());
+    this.route = { stops: rest, then: () => {} };
+    this.target = first;
+  }
+
+  /** Walk spot by spot (round a building), then `then()` on the last one. Anything that stops the walk on the way (a
+      tap, the joystick, the keys, a wall) drops the rest of it, and `then` never runs. */
+  walkRoute(stops: { x: number; z: number }[], then: () => void) {
+    const [first, ...rest] = stops.map(s => new THREE.Vector2(s.x, s.z));
+    if (!first) return then();
+    this.route = { stops: rest, then };
+    this.target = first;
+  }
+
+  /** The farmer is on the spot walked to: on to the route's next spot, or the walk is over. */
+  private reached() {
+    const r = this.route;
+    if (r) {
+      const next = r.stops.shift();
+      if (next) {
+        this.target = next;
+        return;
+      }
+      this.route = null;
+      r.then();
+    }
+    this.ev.arrived?.();
   }
 
   setJoystick(dx: number, dy: number) {
@@ -556,7 +740,15 @@ export class FarmWorld {
     const ray = new THREE.Raycaster();
     ray.setFromCamera(ndc, this.camera);
     const hit = new THREE.Vector3();
+    // the plus over the next planting hole, or a hole itself: the farmer walks to the planting spot and the planting page
+    // opens (src/forest)
+    const onBadge = !!this.forestBadge?.visible && ray.intersectObject(this.forestBadge).length > 0;
     if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) {
+      if (onBadge || this.forestSpots.some(h => Math.hypot(h.x - hit.x, h.z - hit.z) < 0.7)) {
+        this.walkTo(PLACES.planting.x, PLACES.planting.z);
+        this.ev.place('planting');
+        return;
+      }
       this.walkTo(hit.x, hit.z);
       this.ring.position.set(hit.x, 0.05, hit.z);
       this.ringLife = 0.6;
@@ -616,12 +808,7 @@ export class FarmWorld {
       smooth.push({ geo: roundRect(x0, z0, x1, z1, 1.0), color: C.path, m: at(0, 0.014, 0) });
     }
     // buildings
-    smooth.push(...place(house(), at(0, 0, -18.6)));
-    smooth.push(...place(shed(), at(-18.6, 0, 0, { ry: Math.PI / 2 })));
     smooth.push(...place(stall(), at(0, 0, 15.6, { ry: Math.PI })));
-    // the mini restaurant beside the stall, its counter facing the lane
-    smooth.push(...place(restaurant(), at(3.5, 0, 15.75, { ry: Math.PI })));
-    this.obstacles.push({ x: 3.5, z: 15.9, r: 0.95 });
     smooth.push(...place(board(), at(4.4, 0, -12.4)));
     // partner billboards (a slot with no partner has no billboard): one pole each, the only thing that blocks
     for (const bb of BILLBOARDS) {
@@ -638,6 +825,10 @@ export class FarmWorld {
     }
     whenBrandFontReady(() => this.billboards.forEach(b => b.tex.redraw()));
     smooth.push(...place(pond(), at(18.4, 0, 0)));
+    // the fish pond between the farmhouse and the chicken coop (src/fish), and its name board on the post
+    smooth.push(...place(fishPond(FISH_POND_AT.w, FISH_POND_AT.d), at(FISH_POND_AT.x, 0, FISH_POND_AT.z)));
+    this.addBoard(FISH_POND_AT.x + FISH_POND_AT.w / 2 + 0.05, 1.05, FISH_POND_AT.z - FISH_POND_AT.d / 2 + 0.02, 'FISH POND', 'tilapia · training', '#2f7d6e');
+    this.buildFish();
     // the water tank on its stand at the pond's lower-right edge, above the mini forest, its pump pipe running down into the pond
     smooth.push(...place(waterTank(1.6), at(WATER_TANK.x, 0, WATER_TANK.z)));
     // the cow feeder sits on the pen's front fence, in the open bay (fence(..., 3)): poured from outside, eaten from inside
@@ -656,15 +847,26 @@ export class FarmWorld {
     smooth.push(...fence(-12.0, -11.6, -12.0, -20.4));
     smooth.push(...fence(-12.0, -20.4, -21.4, -20.4));
     smooth.push(...fence(-21.4, -20.4, -21.4, -11.6));
+    // inside the pen: grey cobblestones, piles of manure, and the cows' water trough along the east fence
+    smooth.push(...cobbles(-21.3, -20.3, -12.1, -11.7));
+    for (const [x, z, s, ry] of [
+      [-20.2, -12.7, 1.4, 0.3],
+      [-17.0, -16.2, 1.7, 1.2],
+      [-13.5, -19.3, 1.5, 2.1],
+      [-16.0, -13.3, 1.1, 0.8],
+      [-20.4, -16.1, 1.2, 2.6],
+      [-14.6, -17.4, 0.9, 1.7],
+    ] as const)
+      smooth.push(...place(manurePile(s), at(x, 0.02, z, { ry })));
+    smooth.push(...place(waterTrough(), at(WATER_TROUGH.x, 0, WATER_TROUGH.z, { ry: Math.PI / 2 })));
     // trees, bushes, grass, rocks, flowers on the grass around
     const trees: [number, number, number][] = [
-      [-20, 12, 1],
-      [-17.5, 14.8, 0.8],
+      [-21.4, 9.8, 0.8],
+      [-6.4, 16.6, 0.8],
       [-6.8, -19.4, 0.9],
       [13.2, -19.6, 0.9],
-      [-11.4, 16.0, 0.85],
       [14.2, 16.2, 0.9],
-      [-20.0, 9.0, 0.7],
+      [-21.4, 16.6, 0.7],
     ];
     for (const [x, z, s] of trees) {
       flat.push(...place(tree(s, (x * 7 + z) % 2 ? 1 : 0), at(x, 0, z)));
@@ -675,6 +877,8 @@ export class FarmWorld {
     smooth.push(...fo.floor);
     flat.push(...fo.parts);
     for (const t of fo.trunks) this.obstacles.push(t);
+    this.forestSpots = fo.holes;
+    this.setForest([]);
     {
       const post = new THREE.Mesh(G.cyl6, new THREE.MeshLambertMaterial({ color: '#8b5a2b' }));
       post.scale.set(0.14, 1.3, 0.14);
@@ -687,7 +891,7 @@ export class FarmWorld {
       this.obstacles.push({ x: FOREST.sign.x, z: FOREST.sign.z, r: 0.3 });
     }
     const bushes: [number, number, number][] = [
-      [-14.2, 10.6, 1],
+      [-19.4, 9.4, 1],
       [-3.6, -14.0, 0.7],
       [-19.6, 2.8, 0.8],
     ];
@@ -697,7 +901,7 @@ export class FarmWorld {
       [14.2, -3.4, 1.1],
       [-4.2, 11.6, 0.9],
       [4.0, 12.0, 1],
-      [-11.0, 11.4, 1.1],
+      [-10.2, 16.4, 1.1],
       [11.4, 11.0, 0.9],
       [13.8, 6.2, 1],
       [-3.4, -11.6, 0.9],
@@ -731,12 +935,12 @@ export class FarmWorld {
 
     // what the farmer can't walk through
     this.rects.push(
-      { x0: -3.5, x1: 3.5, z0: -21.0, z1: -16.2 },
-      { x0: -20.6, x1: -16.9, z0: -2.8, z1: 2.8 },
       { x0: -2.3, x1: 2.3, z0: 14.7, z1: 16.6 },
       { x0: -21.6, x1: -11.7, z0: -20.6, z1: -11.15 },
       { x0: 6.9, x1: 9.5, z0: -19.4, z1: -17.4 },
     );
+    // the fish pond: two round stops the farmer slides round (a box would catch a walk past its corner)
+    for (const dx of [-0.45, 0.45]) this.obstacles.push({ x: FISH_POND_AT.x + dx, z: FISH_POND_AT.z, r: 0.55 });
     this.obstacles.push({ x: WATER_TANK.x, z: WATER_TANK.z, r: 1.1 });
     this.obstacles.push({ x: 18.4, z: 0, r: 3.2 }, { x: 4.4, z: -12.4, r: 0.6 });
 
@@ -825,6 +1029,20 @@ export class FarmWorld {
         g.fillRect(-34, 18, 8, 26);
         g.fillRect(14, 18, 8, 26);
       },
+      fish: g => {
+        g.fillStyle = '#fff';
+        g.beginPath();
+        g.ellipse(-6, 0, 30, 17, 0, 0, Math.PI * 2);
+        g.moveTo(20, 0);
+        g.lineTo(44, -18);
+        g.lineTo(44, 18);
+        g.closePath();
+        g.fill();
+        g.fillStyle = '#2f7d6e';
+        g.beginPath();
+        g.arc(-24, -4, 4, 0, Math.PI * 2);
+        g.fill();
+      },
       hen: g => {
         g.fillStyle = '#fff';
         g.beginPath();
@@ -862,6 +1080,23 @@ export class FarmWorld {
         g.ellipse(0, 0, 30, 36, 0, 0, Math.PI * 2);
         g.fill();
       },
+      // the mini forest: three round storybook trees on a mound, the middle one taller (the HUD button's icon, forest/art.tsx)
+      tree: g => {
+        g.fillStyle = '#fff';
+        g.beginPath();
+        g.ellipse(0, 40, 46, 9, 0, 0, Math.PI * 2);
+        g.fill();
+        g.fillRect(-4, -6, 8, 46);
+        g.fillRect(-30, 8, 6, 32);
+        g.fillRect(24, 8, 6, 32);
+        g.beginPath();
+        g.arc(-27, 2, 17, 0, Math.PI * 2);
+        g.arc(27, 2, 17, 0, Math.PI * 2);
+        g.fill();
+        g.beginPath();
+        g.arc(0, -18, 25, 0, Math.PI * 2);
+        g.fill();
+      },
       bolt: g => {
         g.fillStyle = '#fff';
         g.beginPath();
@@ -891,6 +1126,9 @@ export class FarmWorld {
       ['greenhouse', 'Grow', 'sprout', 1.5],
       ['storehouse', 'Store', 'crate', 1.5],
       ['storage', 'Storage', 'snow', 1.5],
+      ['forest', 'Forest', 'tree', 1.7],
+      ['planting', 'Plant', 'sprout', 1.5],
+      ['fishpond', 'Fish', 'fish', 1.5],
     ];
     for (const [p, label, glyph, size] of zones) {
       const mat = sharpText(new THREE.MeshBasicMaterial({ map: zoneTexture(label, glyphs[glyph]), transparent: true, depthWrite: false }));
@@ -940,7 +1178,9 @@ export class FarmWorld {
     this.oxen.visible = false;
     this.scene.add(this.oxen);
     this.buildPower();
+    this.buildWalkIns();
     this.buildGreenhouse();
+    this.buildRestaurant();
     this.buildStorehouse();
     this.buildStorage();
   }
@@ -1024,6 +1264,13 @@ export class FarmWorld {
     const key = `${p.parts.join()}:${p.lit}`;
     if (key === this.powerKey) return;
     this.powerKey = key;
+    // a part just put in sounds as built; the main switch thrown, as the power coming on (not the farm as it opens)
+    const fresh = p.parts.filter(x => !this.powerHad.includes(x));
+    this.powerHad = p.parts;
+    if (this.settled()) {
+      if (fresh.includes('switchOn')) powerOn();
+      else if (fresh.length) built(`power:${fresh[0]}`);
+    }
     for (const id of ['panels', 'battery', 'generator', 'fuel']) this.powerParts[id].visible = p.parts.includes(id);
     this.powerParts.inverter.visible = p.parts.includes('inverter');
     this.lampGroup.visible = p.parts.includes('lights');
@@ -1031,11 +1278,18 @@ export class FarmWorld {
     this.applyNight();
   }
   private lit = false;
+  private powerHad: string[] = [];
+  private readonly bornAt = performance.now();
+  /** the farm has been open a moment: a change now is the player's doing, not the save being drawn */
+  private settled() {
+    return performance.now() - this.bornAt > 1500;
+  }
 
   /** Night mode: a dark sky, a moon, the farmer's lantern; the house windows and (once lit) the farm's lights glow. */
   setNight(on: boolean) {
     if (on === this.nightOn) return;
     this.nightOn = on;
+    farmNight(on);
     this.applyNight();
   }
   isNight() {
@@ -1079,13 +1333,63 @@ export class FarmWorld {
   private storeKey = '';
 
   /** A glass building: its solid frame (casting shadows) and its see-through panes, at (x, z). */
-  private addGlassHouse(x: number, z: number, parts: { frame: Part[]; glass: Part[] }, opacity: number) {
+  private addGlassHouse(x: number, z: number, parts: { frame: Part[]; glass: Part[]; roof?: Part[] }, opacity: number, roofOpacity = 0.42) {
     const fm = new THREE.Mesh(merge(place(parts.frame, at(x, 0, z))), vcMaterial(true));
     fm.castShadow = true;
     fm.receiveShadow = true;
     const gm = new THREE.Mesh(merge(place(parts.glass, at(x, 0, z))), glassMaterial(opacity));
     gm.renderOrder = 3;
     this.scene.add(fm, gm);
+    // a tinted roof: see-through, and it lets the sun through (no shadow), so the farmer inside stays in sight
+    if (parts.roof?.length) {
+      const rm = new THREE.Mesh(merge(place(parts.roof, at(x, 0, z))), glassMaterial(roofOpacity));
+      rm.renderOrder = 3;
+      this.scene.add(rm);
+    }
+  }
+
+  /** The walk-in buildings: the doors the farmer goes in and out by. */
+  private rooms: Room[] = [];
+
+  /** A building the farmer can walk into, at (x, z): its walls (the door left open), the things inside it to walk
+      round (local rects), and its way in. */
+  private addWalkIn(x: number, z: number, o: { w: number; d: number; door: { side: DoorSide; at: number; width: number } }, furniture: readonly (readonly [number, number, number, number])[] = [], block?: Rect) {
+    for (const r of wallRects(x, z, o)) this.rects.push({ ...r, pad: WALL_PAD });
+    for (const [x0, x1, z0, z1] of furniture) this.rects.push({ x0: x + x0, x1: x + x1, z0: z + z0, z1: z + z1, pad: WALL_PAD });
+    const { side, at: t } = o.door;
+    const onX = side === 'x+' || side === 'x-';
+    const sg = side === 'x+' || side === 'z+' ? 1 : -1;
+    const wall = onX ? (sg * o.w) / 2 : (sg * o.d) / 2;
+    const pt = (n: number) => (onX ? new THREE.Vector2(x + wall + sg * n, z + t) : new THREE.Vector2(x + t, z + wall + sg * n));
+    // a wide-open front (the tool shed's, the garage's) needs no way in: the farmer walks straight in
+    if (o.door.width > 1.5) return;
+    this.rooms.push({ x0: x - o.w / 2, x1: x + o.w / 2, z0: z - o.d / 2, z1: z + o.d / 2, out: pt(0.75), in: pt(-0.55), block });
+  }
+
+  /** The walk-in building a spot is in, if any. */
+  private roomAt(x: number, z: number) {
+    return this.rooms.find(r => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) ?? null;
+  }
+
+  /** The farmhouse, the tool shed and the tractor's garage: walk-in, under see-through roofs. */
+  private buildWalkIns() {
+    const add = (x: number, z: number, shell: { frame: Part[]; glass: Part[]; roof: Part[] }, inside: Part[], roofOpacity: number) => {
+      const fm = new THREE.Mesh(merge(place(inside, at(x, 0, z))), vcMaterial(true));
+      fm.castShadow = true;
+      fm.receiveShadow = true;
+      this.scene.add(fm);
+      this.addGlassHouse(x, z, shell, 0.14, roofOpacity);
+    };
+    const h = HOUSE_AT;
+    add(h.x, h.z, houseShell(), houseInside(), 0.45);
+    this.addWalkIn(h.x, h.z, HOUSE, HOUSE_FURNITURE);
+    const t = TOOL_SHED_AT;
+    add(t.x, t.z, toolShedShell(), toolShedInside(), 0.4);
+    this.addWalkIn(t.x, t.z, TOOL_SHED, TOOL_SHED_FURNITURE);
+    const g = GARAGE_AT;
+    add(g.x, g.z, garageShell(), garageInside(), 0.4);
+    this.addBoard(g.x, 1.75, g.z + GARAGE.d / 2 + 0.06, 'GARAGE', 'tractor · tools · spares', C.roofDark);
+    this.addWalkIn(g.x, g.z, GARAGE, GARAGE_FURNITURE);
   }
 
   /** A name board over a door, tilted to the camera. */
@@ -1111,10 +1415,13 @@ export class FarmWorld {
     const fm = new THREE.Mesh(merge(floor), vcMaterial(true));
     fm.receiveShadow = true;
     this.scene.add(fm);
-    this.addGlassHouse(g.x, g.z, glassHouse({ w: g.w, d: g.d, h: 1.35, rise: 0.8, frame: '#f4f7f6', glass: '#bfe6f0', door: { side: 'x+', at: 0, width: 0.9 } }), 0.15);
+    this.addGlassHouse(g.x, g.z, glassHouse({ w: g.w, d: g.d, h: 1.35, rise: 0.8, frame: '#f4f7f6', glass: '#bfe6f0', door: GH_DOOR }), 0.15);
     this.addBoard(g.x + 1.2, 1.6, g.z + g.d / 2 + 0.06, 'GREENHOUSE', '4 beds under glass', '#2f8a3a');
-    // the farmer walks round it, in by its door (the button at the door opens it)
-    this.rects.push({ x0: g.x - g.w / 2, x1: g.x + g.w / 2, z0: g.z - g.d / 2, z1: g.z + g.d / 2 });
+    // the farmer walks in by its door, down the aisles between the beds (the button at the door opens it)
+    this.addWalkIn(g.x, g.z, { w: g.w, d: g.d, door: GH_DOOR }, [0, 1, 2, 3].map(i => {
+      const c = ghBedCenter(i);
+      return [c.x - g.x - GH_BED.w / 2 + 0.1, c.x - g.x + GH_BED.w / 2 - 0.1, c.z - g.z - GH_BED.d / 2 + 0.1, c.z - g.z + GH_BED.d / 2 - 0.1] as const;
+    }));
     for (let i = 0; i < 4; i++) {
       const c = ghBedCenter(i);
       const badge = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false }));
@@ -1125,6 +1432,25 @@ export class FarmWorld {
       this.scene.add(badge);
       this.bedBadges.push(badge);
     }
+  }
+
+  /** The restaurant, bottom left of the farm (src/world/restaurant.ts): its kitchen and tables under a glass roof, and
+      the customers who come and eat there. */
+  private dinerCrowd: Diners | null = null;
+  /** What each of the restaurant's customers is doing (the play-tests read it). */
+  diners() {
+    return this.dinerCrowd?.phases() ?? [];
+  }
+  private buildRestaurant() {
+    const r = RESTAURANT_AT;
+    const fm = new THREE.Mesh(merge(place(restaurantInside(), at(r.x, 0, r.z))), vcMaterial(true));
+    fm.receiveShadow = true;
+    fm.castShadow = true;
+    this.scene.add(fm);
+    this.addGlassHouse(r.x, r.z, restaurantShell(), 0.12);
+    this.addBoard(r.x + 1.6, 2.25, r.z + r.d / 2 + 0.08, 'RESTAURANT', 'good food from the farm', SB.roof);
+    this.addWalkIn(r.x, r.z, { w: r.w, d: r.d, door: RESTAURANT_DOOR_GAP }, RESTAURANT_FURNITURE);
+    this.dinerCrowd = new Diners(this.scene);
   }
 
   private buildStorehouse() {
@@ -1141,9 +1467,23 @@ export class FarmWorld {
     fm.receiveShadow = true;
     fm.castShadow = true;
     this.scene.add(fm);
-    this.addGlassHouse(h.x, h.z, glassHouse({ w: h.w, d: h.d, h: 1.6, rise: 0.6, frame: '#2f5d50', glass: '#d6ecef', door: { side: 'z-', at: h.door, width: 0.95 }, plinth: { h: 0.4, color: C.woodPlank } }), 0.15);
+    this.addGlassHouse(h.x, h.z, glassHouse({ w: h.w, d: h.d, h: 1.6, rise: 0.6, frame: '#2f5d50', glass: '#d6ecef', door: SH_DOOR, plinth: { h: 0.4, color: C.woodPlank } }), 0.15);
     this.addBoard(h.x, 1.85, h.z + h.d / 2 + 0.06, 'STOREHOUSE', 'store · harvest · produce', '#2f5d50');
-    this.rects.push({ x0: h.x - h.w / 2, x1: h.x + h.w / 2, z0: h.z - h.d / 2, z1: h.z + h.d / 2 });
+    // walk-in by the door in the back wall: the shelves along the back and the left wall, the pallet, the work table
+    // (the way round to its door goes round the storage annex on its right too)
+    const a = STORAGE_AT;
+    this.addWalkIn(
+      h.x,
+      h.z,
+      { w: h.w, d: h.d, door: SH_DOOR },
+      [
+        [-2.25, 0.55, -1.9, -1.35],
+        [-2.5, -1.95, -0.6, 1.4],
+        [-1.15, 0.35, 0.7, 1.6],
+        [0.95, 2.05, 0.5, 1.3],
+      ],
+      { x0: h.x - h.w / 2, x1: a.x + a.w / 2, z0: Math.min(h.z - h.d / 2, a.z - a.d / 2), z1: Math.max(h.z + h.d / 2, a.z + a.d / 2) },
+    );
   }
 
   /** The storage annex against the storehouse's right-hand wall: a big freezer with its own door (src/world/models.ts
@@ -1206,6 +1546,87 @@ export class FarmWorld {
       this.scene.add(m);
       this.bedMeshes[i] = m;
     });
+    this.dirty = true;
+  }
+
+  /** The fish pond's school (src/fish): as many shown as the pond has (one for every 30 fish), circling under the
+      water, and their size grows with the fish. */
+  private fish: THREE.Mesh[] = [];
+  private fishShown = 0;
+  private fishSize = 1;
+  private buildFish() {
+    const geo = merge(pondFish());
+    for (let i = 0; i < 10; i++) {
+      const m = new THREE.Mesh(geo, vcMaterial());
+      m.visible = false;
+      this.scene.add(m);
+      this.fish.push(m);
+    }
+  }
+  /** `n`: fish in the pond; `grams`: an average fish's weight. */
+  setFish(n: number, grams: number) {
+    this.fishShown = Math.min(this.fish.length, Math.ceil(n / 30));
+    this.fishSize = 0.7 + Math.min(1, grams / 250) * 0.6;
+    this.fish.forEach((m, i) => (m.visible = i < this.fishShown));
+    this.dirty = true;
+  }
+  /** How many fish the pond shows (the play-tests read it). */
+  fishInPond() {
+    return this.fishShown;
+  }
+  private animateFish(time: number) {
+    if (!this.fishShown) return;
+    const p = FISH_POND_AT;
+    this.fish.forEach((m, i) => {
+      if (i >= this.fishShown) return;
+      // each swims its own loop round the pond, some one way and some the other, bobbing a little
+      const dir = i % 2 ? 1 : -1;
+      const a = dir * time * (0.35 + (i % 3) * 0.08) + i * 1.9;
+      const rx = (p.w / 2) * (0.35 + (i % 4) * 0.12);
+      const rz = (p.d / 2) * (0.3 + ((i + 1) % 3) * 0.15);
+      m.position.set(p.x + Math.cos(a) * rx, 0.06, p.z + Math.sin(a) * rz);
+      // facing along the loop
+      m.rotation.y = -Math.atan2(Math.cos(a) * rz * dir, -Math.sin(a) * rx * dir);
+      m.scale.setScalar(this.fishSize * (0.85 + (i % 3) * 0.1));
+    });
+  }
+
+  /** The mini forest's top half: where its planting holes are, what grows in each, and a badge over the next hole
+      while a tree can be planted today (src/forest). */
+  private forestSpots: { x: number; z: number }[] = [];
+  private forestMesh: THREE.Mesh | null = null;
+  private forestKey = '';
+  private forestBadge: THREE.Sprite | null = null;
+  /** Where the planting holes are (the play-tests tap them). */
+  plantingHoles() {
+    return this.forestSpots.slice();
+  }
+  /** `grown`: each hole's tree, 0..1 grown, or below 0 for an empty hole; `next`: the hole to plant today, if any. */
+  setForest(grown: number[], next: number | null = null) {
+    const key = grown.map(g => (g < 0 ? -1 : Math.round(g * 10))).join(',');
+    if (key !== this.forestKey) {
+      this.forestKey = key;
+      if (this.forestMesh) {
+        this.scene.remove(this.forestMesh);
+        this.forestMesh.geometry.dispose();
+      }
+      const m = new THREE.Mesh(merge(forestHoles(this.forestSpots, this.forestSpots.map((_, i) => (grown[i] === undefined ? -1 : Math.round(grown[i] * 10) / 10)))), vcMaterial(true));
+      m.castShadow = true;
+      m.receiveShadow = true;
+      this.scene.add(m);
+      this.forestMesh = m;
+    }
+    if (!this.forestBadge && this.badgeTex.treat) {
+      this.forestBadge = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, map: this.badgeTex.treat }));
+      this.forestBadge.scale.set(0.7, 0.7, 1);
+      this.forestBadge.renderOrder = 5;
+      this.scene.add(this.forestBadge);
+    }
+    const at = next === null ? null : this.forestSpots[next];
+    if (this.forestBadge) {
+      this.forestBadge.visible = !!at;
+      if (at) this.forestBadge.position.set(at.x, 1.4, at.z);
+    }
     this.dirty = true;
   }
 
@@ -1359,7 +1780,7 @@ export class FarmWorld {
     this.buildCoops();
     for (let i = 0; i < 12; i++) {
       const m = makeChicken();
-      const x = 5.0 + (i % 5) * 1.2;
+      const x = 7.0 + (i % 4) * 1.0;
       const z = -16 + (i % 2) * 1.1 + Math.floor(i / 5) * 0.4;
       m.root.position.set(x, 0, z);
       this.scene.add(m.root);
@@ -1417,21 +1838,34 @@ export class FarmWorld {
       this.scene.add(g);
     }
     // the cow shed, upgraded by the player from day 3 (src/livestock)
-    for (const [id, parts] of [['roofed', roofedShed()], ['zero', zeroGrazing()]] as const) {
-      const m = new THREE.Mesh(merge(place(parts, at(-17.4, 0, -18.4))), vcMaterial(true));
+    // all three stand small in the pen's top-left corner: the plain shelter until the player builds one of the others
+    const where = (big: boolean) => at(COW_SHED.x, 0, COW_SHED.z, big ? { sx: 0.68, sz: 0.68 } : {});
+    for (const [id, parts] of [['basic', smallShed()], ['roofed', roofedShed()], ['zero', zeroGrazing()]] as const) {
+      const m = new THREE.Mesh(merge(place(parts, where(id !== 'basic'))), vcMaterial(true));
       m.castShadow = true;
       m.receiveShadow = true;
       m.visible = false;
+      // its roof is see-through, as the farm's buildings' are: the cows under it stay in sight
+      const roof = new THREE.Mesh(merge(place(shedRoof(id), where(id !== 'basic'))), glassMaterial(0.45));
+      roof.renderOrder = 3;
+      m.add(roof);
       this.sheds[id] = m;
       this.scene.add(m);
     }
   }
-  private sheds: Record<'roofed' | 'zero', THREE.Mesh> = {} as never;
+  private sheds: Record<'basic' | 'roofed' | 'zero', THREE.Mesh> = {} as never;
 
   /** The herd and the coop as the farm has them now: stolen or dead animals are gone, a built coop stands. */
+  private lifeHad: FarmLife | null = null;
   setLife(l: FarmLife) {
     const key = `${l.cows}:${l.hens}:${l.coop}:${l.shed}`;
     if (key === this.lifeKey) return;
+    // the coop or the cow shed just built
+    if (this.settled() && this.lifeHad) {
+      if (l.coop && l.coop !== this.lifeHad.coop) built(`coop:${l.coop}`);
+      else if (l.shed && l.shed !== this.lifeHad.shed) built(`shed:${l.shed}`);
+    }
+    this.lifeHad = l;
     this.lifeKey = key;
     this.cows.forEach((c, i) => (c.m.root.visible = i < l.cows));
     const hens = Math.min(this.hens.length, l.hens);
@@ -1441,6 +1875,7 @@ export class FarmWorld {
     this.coops.secure.visible = l.coop === 'secure';
     this.sheds.roofed.visible = l.shed === 'roofed';
     this.sheds.zero.visible = l.shed === 'zero';
+    this.sheds.basic.visible = l.shed !== 'roofed' && l.shed !== 'zero';
     this.dirty = true;
   }
 
@@ -1908,6 +2343,7 @@ export class FarmWorld {
     this.work = 0.45;
     this.workFx = fx;
     this.burst(fx, this.pos.x, this.pos.y, 2);
+    working(fx, null);
   }
 
   /** A row's clearing or planting is done: every plot of it is drawn at once (the state catches up) and reported. */
@@ -1920,6 +2356,7 @@ export class FarmWorld {
       this.burst(fx, c.x, c.z, 4);
     }
     this.dirty = true;
+    workDone(fx);
     this.ev.mark(farm, job, bits, false);
   }
 
@@ -1943,6 +2380,7 @@ export class FarmWorld {
     this.tidyKey = key;
     this.tidy = items;
     for (const g of gone) this.burst(g.kind === 'bush' ? 'clear' : 'stone', g.x, g.z, 10);
+    if (gone.length) workDone(gone[0].kind === 'bush' ? 'clear' : 'stone');
     if (this.tidyMesh) {
       this.scene.remove(this.tidyMesh);
       this.tidyMesh.geometry.dispose();
@@ -1996,6 +2434,7 @@ export class FarmWorld {
     const dz = item.z - this.pos.y;
     if (Math.hypot(dx, dz) > 0.05) this.heading = Math.atan2(dx, dz);
     this.burst(this.workFx, item.x + (Math.random() - 0.5) * 0.6, item.z + (Math.random() - 0.5) * 0.6, 2);
+    working(this.workFx, null);
   }
 
   /* ---------------- jobs done by hand (src/onsite: the button and the timer are World.tsx's) ---------------- */
@@ -2005,13 +2444,14 @@ export class FarmWorld {
     this.work = 0.45;
     this.workFx = fx;
     this.jobTool = tool ?? 'none';
+    working(fx, tool);
     const f = face ?? { x: this.pos.x, z: this.pos.y };
     const dx = f.x - this.pos.x;
     const dz = f.z - this.pos.y;
     if (Math.hypot(dx, dz) > 0.05) this.heading = Math.atan2(dx, dz);
-    if (Math.hypot(f.x - FEEDER.x, f.z - FEEDER.z) < 0.8 && (fx === 'hay' || fx === 'water')) {
-      // at the feeder: a stream from the bucket into the box, and (feeding) the heap rises
-      this.pour(fx, 4);
+    if (this.pourInto(f, fx)) {
+      // at the feeder or the water trough: a stream from the bucket into it, and (feeding) the heap rises
+      this.pour(fx, 4, f);
       if (fx === 'hay') this.pouring = 0.45;
       return;
     }
@@ -2020,8 +2460,16 @@ export class FarmWorld {
     this.burst(fx, bx + (Math.random() - 0.5) * 0.4, bz + (Math.random() - 0.5) * 0.4, 2);
   }
 
-  /** Feed or water poured from the bucket in the farmer's hand: an arc that lands in the feeder. */
-  private pour(fx: Fx, n: number) {
+  /** What a job facing `f` pours into: the feeder (feed, or water as before the trough), or the water trough. */
+  private pourInto(f: { x: number; z: number }, fx: Fx): { x: number; z: number; along: 'x' | 'z' } | null {
+    if (fx === 'water' && Math.hypot(f.x - WATER_TROUGH.x, f.z - WATER_TROUGH.z) < 0.8) return { ...WATER_TROUGH, along: 'z' };
+    if ((fx === 'hay' || fx === 'water') && Math.hypot(f.x - FEEDER.x, f.z - FEEDER.z) < 0.8) return { ...FEEDER, along: 'x' };
+    return null;
+  }
+
+  /** Feed or water poured from the bucket in the farmer's hand: an arc that lands in the feeder or the trough. */
+  private pour(fx: Fx, n: number, face?: { x: number; z: number }) {
+    const into = (face && this.pourInto(face, fx)) || { ...FEEDER, along: 'x' as const };
     const col = fx === 'water' ? ['#56b9f0', '#a8defa'] : ['#e8c867', '#b8d46a', '#d4a94a', '#8fbf3a'];
     const c = new THREE.Color();
     const fwd = new THREE.Vector2(Math.sin(this.heading), Math.cos(this.heading));
@@ -2030,8 +2478,10 @@ export class FarmWorld {
       const i = this.pNext++ % this.pData.length;
       const d = this.pData[i];
       d.p.set(this.pos.x + fwd.x * 0.45, 1.1, this.pos.y + fwd.y * 0.45);
-      const tx = FEEDER.x + (Math.random() - 0.5) * 1.1;
-      const tz = FEEDER.z + (Math.random() - 0.5) * 0.4;
+      const long = (Math.random() - 0.5) * 1.1;
+      const short = (Math.random() - 0.5) * 0.4;
+      const tx = into.x + (into.along === 'x' ? long : short);
+      const tz = into.z + (into.along === 'x' ? short : long);
       // up a little, then down into the box (gravity 7, see animateParticles)
       d.v.set((tx - d.p.x) / fly, 0.4, (tz - d.p.z) / fly);
       d.life = fly + 0.05;
@@ -2044,14 +2494,16 @@ export class FarmWorld {
 
   /** A job's spot is done: a little burst of what was worked. */
   jobFinished(at: { x: number; z: number }, fx: Fx) {
-    if (Math.hypot(at.x - FEEDER.x, at.z - FEEDER.z) < 0.8 && (fx === 'hay' || fx === 'water')) {
-      this.pour(fx, 12);
+    if (this.pourInto(at, fx)) {
+      this.pour(fx, 12, at);
+      workDone(fx);
       if (fx === 'hay') this.feedLevel = 1;
       this.dirty = true;
       return;
     }
     this.burst(fx, at.x, at.z, 10);
     this.dirty = true;
+    workDone(fx, this.jobTool === 'none' ? null : this.jobTool);
   }
 
   /** Carry a part or a tool on the back (to the first spot of a job that brings one). */
@@ -2071,14 +2523,18 @@ export class FarmWorld {
     const herd = group === 'cows' ? this.cows : this.hens;
     const shown = herd.filter(a => a.m.root.visible);
     const atFeeder = group === 'cows' && Math.abs(x - FEEDER.x) < 0.5 && Math.abs(z - FEEDER.z) < 1.5;
-    const n = group === 'cows' ? 1 + (atFeeder ? 1 : 0) : shown.length;
+    const atWater = group === 'cows' && Math.abs(x - WATER_TROUGH.x) < 1.5 && Math.abs(z - WATER_TROUGH.z) < 0.5;
+    const n = group === 'cows' ? 1 + (atFeeder || atWater ? 1 : 0) : shown.length;
     shown.slice(0, n).forEach((a, i) => {
       const spread = group === 'cows' ? 0.9 : 0.55;
-      a.to.set(x + (i - (n - 1) / 2) * spread + (group === 'hens' ? (Math.random() - 0.5) * 0.6 : 0), z + (group === 'hens' ? (Math.random() - 0.5) * 0.6 : 0));
+      const side = (i - (n - 1) / 2) * spread;
+      // at the water trough the cows line up along it (it runs north-south)
+      if (atWater) a.to.set(x, z + side);
+      else a.to.set(x + side + (group === 'hens' ? (Math.random() - 0.5) * 0.6 : 0), z + (group === 'hens' ? (Math.random() - 0.5) * 0.6 : 0));
       a.wait = 0;
       a.hold = secs;
       // at the feeder a cow turns to the fence and puts her head over the box
-      (a as { look?: number }).look = atFeeder ? Math.atan2(FEEDER.x - a.to.x, FEEDER.z - a.to.y) : undefined;
+      (a as { look?: number }).look = atFeeder ? Math.atan2(FEEDER.x - a.to.x, FEEDER.z - a.to.y) : atWater ? Math.PI / 2 : undefined;
     });
   }
 
@@ -2150,9 +2606,12 @@ export class FarmWorld {
     this.doWork(dt);
     this.places();
     this.animateFarmer(dt, time);
+    hearAt(this.pos.x, this.pos.y);
     this.animateAnimals(dt, time);
+    this.dinerCrowd?.update(dt, time);
     this.animateHire(dt);
     this.animateParticles(dt);
+    this.animateFish(time);
     this.sweepBillboards(time);
     if (this.dirty) {
       this.dirty = false;
@@ -2244,7 +2703,7 @@ export class FarmWorld {
       if (reach < 0.15) {
         this.target = null;
         dir.set(0, 0);
-        this.ev.arrived?.();
+        this.reached();
       }
     }
     const speed = 4.6 * this.speedScale * (this.riding ? RIDE_SPEED * this.tractorSpeed * (this.rig ? TRACTOR_PLOT[this.rig.tractor].speed : 1) : 1);
@@ -2254,18 +2713,26 @@ export class FarmWorld {
       this.heading = Math.atan2(dir.x, dir.y);
       const step = speed * len * dt;
       const lands = reach <= step;
-      const next = this.pos.clone().addScaledVector(dir, Math.min(reach, step));
-      this.collide(next);
+      // in short hops, so a fast farmer (or a long frame) never steps through a thin wall
+      const go = Math.min(reach, step);
+      const hops = Math.max(1, Math.ceil(go / 0.15));
+      const next = this.pos.clone();
+      for (let i = 0; i < hops; i++) {
+        next.addScaledVector(dir, go / hops);
+        this.collide(next);
+      }
       const blocked = !lands && !!this.target && next.distanceTo(this.pos) < speed * dt * 0.1;
       this.pos.copy(next);
       if (lands && this.target) {
         // this step ends on the spot (unless something solid stands there)
         const there = next.distanceTo(this.target) < 0.15;
         this.target = null;
-        if (there) this.ev.arrived?.();
+        if (there) this.reached();
       } else if (blocked) this.target = null;
       this.walking = Math.min(1, this.walking + dt * 8);
     } else this.walking = Math.max(0, this.walking - dt * 8);
+    // the walk was stopped on the way (a tap, the joystick, the keys, a wall): the rest of the route goes with it
+    if (this.route && !this.target) this.route = null;
   }
 
   private collide(p: THREE.Vector2) {
@@ -2282,10 +2749,11 @@ export class FarmWorld {
       }
     }
     for (const r of this.rects) {
-      const x0 = r.x0 - 0.3;
-      const x1 = r.x1 + 0.3;
-      const z0 = r.z0 - 0.3;
-      const z1 = r.z1 + 0.3;
+      const pad = r.pad ?? 0.3;
+      const x0 = r.x0 - pad;
+      const x1 = r.x1 + pad;
+      const z0 = r.z0 - pad;
+      const z1 = r.z1 + pad;
       if (p.x > x0 && p.x < x1 && p.y > z0 && p.y < z1) {
         const out = [p.x - x0, x1 - p.x, p.y - z0, z1 - p.y];
         const m = Math.min(...out);
@@ -2468,7 +2936,7 @@ export class FarmWorld {
       c.m.legs.forEach((l, i) => (l.rotation.x = moving ? Math.sin(time * 6 + i * Math.PI) * 0.4 : 0));
     }
     for (const h of this.hens) {
-      const moving = wander(h, { x0: 4.6, x1: 10.6, z0: -17.0, z1: -14.6 }, 0.9);
+      const moving = wander(h, { x0: 6.8, x1: 10.8, z0: -17.0, z1: -14.4 }, 0.9);
       h.m.head.rotation.x = moving ? 0 : Math.max(0, Math.sin(time * 6 + h.at.x * 3)) * 0.9;
     }
     // the goat: wanders on its farm until chased off

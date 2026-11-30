@@ -1,0 +1,264 @@
+/* The fish pond between the farmhouse and the chicken coop: a small lined pond of Nile tilapia, and the aquaculture
+   training that runs it, step by step, like the crops' farming steps and the animals' daily care.
+
+   The training is six steps, in order (STEPS): prepare the pond, stock the fingerlings, feed them, keep the water
+   right, check the fish, harvest and sell. The first two are one-off jobs done on the farm (each teaches one thing);
+   from stocking on, the fish need their daily care (a morning feed, an evening feed and a water check), a tap-on-the-
+   body check (src/inspect, subject 'fish'), and at plate size they are netted and sold. Then the pond is drained and
+   the next cycle starts at step 1 again. No screens here (FishPond.tsx shows it; the reducer is in src/state.ts).
+
+   Numbers are estimates for learning, not advice. A 100 m² pond of 300 all-male tilapia fingerlings (3 a m², the
+   usual stocking rate for a fertilised and fed pond in Kenya) grows them from about 10 g to plate size (250 g) in
+   five to six months on floating pellets; the game runs those months in about a week of farm days. Prices are in
+   stored money (src/money.ts: 1 = KSh 10). */
+
+export type FishStepId = 'pond' | 'stock' | 'feed' | 'water' | 'health' | 'harvest';
+export type FishTaskId = 'drain' | 'lime' | 'fill' | 'screen' | 'buy' | 'float' | 'release' | 'dawn';
+export type FishCareId = 'feedAm' | 'feedPm' | 'water';
+export type FishTab = 'today' | 'steps' | 'health' | 'harvest';
+
+/** One thing to do in a training step. `once`: a job done once a cycle; `care`: the daily care (done once a day);
+    `exam`: the fish check; `harvest`: netting and selling the fish. */
+export interface FishTask {
+  id: FishTaskId | FishCareId | 'exam' | 'harvest';
+  kind: 'once' | 'care' | 'exam' | 'harvest';
+  label: string;
+  /** what the farmer does, in one line */
+  does: string;
+  /** the lesson it teaches, shown once it is done */
+  tip: string;
+  /** stored money (0: free) */
+  cost: number;
+  /** a Farm words card (src/learn/glossary.ts), for its ⓘ */
+  term?: string;
+}
+
+export interface FishStep {
+  id: FishStepId;
+  n: number;
+  label: string;
+  /** why this step matters, in one line */
+  purpose: string;
+  icon: string;
+  tasks: FishTask[];
+}
+
+export const FISH = {
+  /** the pond's size, in m² (10 m × 10 m, about a metre deep) */
+  m2: 100,
+  /** fingerlings stocked: 3 a m² */
+  stock: 300,
+  /** a fingerling's weight when it goes in, and plate size, in grams */
+  startG: 10,
+  harvestG: 250,
+  /** grams an average fish puts on from one good feed */
+  perFeed: 20,
+  maxG: 400,
+  /** the water is checked at least this often (days); past it, fish die short of oxygen at dawn */
+  waterEvery: 2,
+  /** the share of the fish lost on such a dawn */
+  gaspLoss: 0.06,
+  /** stored money: a feed of floating pellets (about 7 kg at KSh 130), and a kilo of fish at the farm gate (KSh 380) */
+  feedCost: 90,
+  pricePerKg: 38,
+  /** points: a one-off job, a day's care job, the harvest */
+  points: { task: 15, care: 5, harvest: 60 },
+} as const;
+
+export const STEPS: FishStep[] = [
+  {
+    id: 'pond',
+    n: 1,
+    label: 'Prepare the pond',
+    purpose: 'A clean, limed, green pond grows healthy fish',
+    icon: '🪣',
+    tasks: [
+      { id: 'drain', kind: 'once', label: 'Drain and dry the bottom', does: 'Let the bottom dry until it cracks.', tip: 'Drying kills the pests, snails and fish-eating bugs left from last time.', cost: 0 },
+      { id: 'lime', kind: 'once', label: 'Spread lime', does: '10 kg of agricultural lime over the bottom.', tip: 'Lime sweetens acid soil so the water can turn green with plankton.', cost: 20, term: 'pondLime' },
+      { id: 'fill', kind: 'once', label: 'Fill and add manure', does: 'Fill a metre deep, then a bag of chicken manure.', tip: 'In a week the water turns pea-green: plankton, the fish’s first food.', cost: 15 },
+      { id: 'screen', kind: 'once', label: 'Screen the inlet', does: 'Fine mesh on the inlet and the outlet pipes.', tip: 'Mesh keeps wild fish and frogs out, and your fingerlings in.', cost: 10 },
+    ],
+  },
+  {
+    id: 'stock',
+    n: 2,
+    label: 'Stock the fingerlings',
+    purpose: 'Healthy young fish, put in gently',
+    icon: '🐟',
+    tasks: [
+      { id: 'buy', kind: 'once', label: 'Buy 300 fingerlings', does: 'All-male Nile tilapia from a certified hatchery: 3 a m².', tip: 'All-male fish grow bigger and do not breed until the pond is crowded.', cost: 300, term: 'fingerling' },
+      { id: 'float', kind: 'once', label: 'Float the bags', does: 'Float the closed bags on the pond for 15 minutes.', tip: 'The pond warms the bag water slowly, so the fish are not shocked.', cost: 0 },
+      { id: 'release', kind: 'once', label: 'Release them at dawn', does: 'Tip the bags in slowly in the cool of the morning.', tip: 'Cool water holds more oxygen: count any dead fish as they go in.', cost: 0 },
+    ],
+  },
+  {
+    id: 'feed',
+    n: 3,
+    label: 'Feed them well',
+    purpose: 'Feed is most of the cost: give what they eat',
+    icon: '🌾',
+    tasks: [
+      { id: 'feedAm', kind: 'care', label: 'Morning feed', does: 'Scatter floating pellets on the feeding spot.', tip: 'Give only what they clear in 5 minutes: left feed rots and uses up oxygen.', cost: FISH.feedCost, term: 'fishPellets' },
+      { id: 'feedPm', kind: 'care', label: 'Evening feed', does: 'The second feed, at the same spot.', tip: 'Two feeds a day at the same time and place: the fish learn to come.', cost: FISH.feedCost, term: 'fishPellets' },
+    ],
+  },
+  {
+    id: 'water',
+    n: 4,
+    label: 'Keep the water right',
+    purpose: 'Fish breathe the water: watch its colour and oxygen',
+    icon: '💧',
+    tasks: [
+      { id: 'water', kind: 'care', label: 'Check the water', does: 'Lower a Secchi disc; top up with fresh water.', tip: 'Losing sight of the disc at 30 to 40 cm means good green water.', cost: 0, term: 'secchi' },
+      { id: 'dawn', kind: 'once', label: 'Look for gasping at dawn', does: 'At first light, watch the surface for gulping fish.', tip: 'Fish gulping air at dawn are short of oxygen: stop feeding, let fresh water in.', cost: 0 },
+    ],
+  },
+  {
+    id: 'health',
+    n: 5,
+    label: 'Check the fish',
+    purpose: 'Catch disease early, fish by fish',
+    icon: '🔍',
+    tasks: [{ id: 'exam', kind: 'exam', label: 'Examine a fish', does: 'Net one fish: tap its eyes, gills, fins and skin, then the pond.', tip: 'Red gills, clear eyes and flat, shiny scales: a healthy fish.', cost: 0 }],
+  },
+  {
+    id: 'harvest',
+    n: 6,
+    label: 'Harvest and sell',
+    purpose: 'Net them at plate size, sell them fresh',
+    icon: '🧺',
+    tasks: [{ id: 'harvest', kind: 'harvest', label: 'Net and sell the fish', does: `Pull a seine net through at ${FISH.harvestG} g, then drain the pond.`, tip: 'Stop feeding a day before, harvest in the cool morning, sell them the same day.', cost: 0, term: 'tilapia' }],
+  },
+];
+
+export const CARE_IDS: FishCareId[] = ['feedAm', 'feedPm', 'water'];
+export const ONCE_IDS: FishTaskId[] = ['drain', 'lime', 'fill', 'screen', 'buy', 'float', 'release', 'dawn'];
+
+export const taskOf = (id: FishTask['id']) => STEPS.flatMap(s => s.tasks).find(t => t.id === id)!;
+export const stepOfTask = (id: FishTask['id']) => STEPS.find(s => s.tasks.some(t => t.id === id))!;
+
+export interface FishHarvest {
+  day: number;
+  fish: number;
+  kg: number;
+  coins: number;
+}
+
+export interface FishState {
+  /** the cycle the pond is on (1, 2, …): each one is the six steps again */
+  cycle: number;
+  /** what this cycle has done: one-off jobs, each daily care at least once, 'exam' */
+  done: string[];
+  /** every job ever done, across cycles (the training record) */
+  learned: string[];
+  /** the farm day the fish went in, or null (the pond is empty) */
+  stocked: number | null;
+  fish: number;
+  /** an average fish's weight, in grams */
+  grams: number;
+  /** each daily care job, and the farm day it was last done */
+  care: Partial<Record<FishCareId, number>>;
+  /** fish lost this cycle */
+  lost: number;
+  harvests: FishHarvest[];
+}
+
+export const newFish = (): FishState => ({ cycle: 1, done: [], learned: [], stocked: null, fish: 0, grams: 0, care: {}, lost: 0, harvests: [] });
+export const fishOf = (f: Partial<FishState> | undefined): FishState => ({ ...newFish(), ...(f ?? {}) });
+
+/** A training step is done this cycle. */
+export function stepDone(f: FishState, id: FishStepId): boolean {
+  if (id === 'harvest') return false;
+  return STEPS.find(s => s.id === id)!.tasks.every(t => f.done.includes(t.id));
+}
+
+/** The step the pond is on: the first one not done. */
+export const currentStep = (f: FishState): FishStep => STEPS.find(s => !stepDone(f, s.id)) ?? STEPS[STEPS.length - 1];
+
+/** A step can be worked on: every step before it is done (the daily care and the dawn check need fish in the pond). */
+export function stepOpen(f: FishState, id: FishStepId): boolean {
+  const i = STEPS.findIndex(s => s.id === id);
+  return STEPS.slice(0, i).every(s => stepDone(f, s.id));
+}
+
+/** The fish are at plate size. */
+export const ready = (f: FishState) => f.stocked !== null && f.fish > 0 && f.grams >= FISH.harvestG;
+/** Feeds still to give before plate size. */
+export const feedsLeft = (f: FishState) => (f.stocked === null ? null : Math.max(0, Math.ceil((FISH.harvestG - f.grams) / FISH.perFeed)));
+/** What the fish would weigh and fetch if netted now. */
+export const kgNow = (f: FishState) => Math.round((f.fish * f.grams) / 100) / 10;
+export const valueNow = (f: FishState) => Math.round(kgNow(f) * FISH.pricePerKg);
+export const careDone = (f: FishState, id: FishCareId, day: number) => f.care[id] === day;
+/** The water has gone unchecked too long: the fish gasp at dawn. */
+export const waterOverdue = (f: FishState, day: number) => f.stocked !== null && day - (f.care.water ?? f.stocked) >= FISH.waterEvery;
+
+const learn = (f: FishState, id: string): FishState => ({ ...f, done: f.done.includes(id) ? f.done : [...f.done, id], learned: f.learned.includes(id) ? f.learned : [...f.learned, id] });
+
+type Result = { f: FishState; cost: number; points: number; text: string } | { error: string };
+
+/** A one-off job of the training (drain, lime, … the dawn check). In order: every step before it done, and every job
+    before it in its own step. */
+export function doTask(f0: Partial<FishState> | undefined, id: FishTaskId, day: number, coins: number): Result {
+  const f = fishOf(f0);
+  const t = taskOf(id);
+  const step = stepOfTask(id);
+  if (f.done.includes(id)) return { error: `${t.label}: done this cycle` };
+  if (!stepOpen(f, step.id)) return { error: `First: ${currentStep(f).label.toLowerCase()} (step ${currentStep(f).n})` };
+  const before = step.tasks.slice(0, step.tasks.findIndex(x => x.id === id)).find(x => x.kind === 'once' && !f.done.includes(x.id));
+  if (before) return { error: `First: ${before.label.toLowerCase()}` };
+  if (id === 'dawn' && f.stocked === null) return { error: 'No fish in the pond yet' };
+  if (coins < t.cost) return { error: `You need ${t.cost - coins} more for that` };
+  let next = learn(f, id);
+  if (id === 'release') next = { ...next, stocked: day, fish: FISH.stock, grams: FISH.startG, lost: 0, care: {} };
+  return { f: next, cost: t.cost, points: FISH.points.task, text: `${t.label}: done. ${t.tip}` };
+}
+
+/** A day's care: a feed (the fish grow; a dawn with the water unchecked too long loses some), or the water check. */
+export function doCare(f0: Partial<FishState> | undefined, id: FishCareId, day: number, coins: number): Result {
+  const f = fishOf(f0);
+  const t = taskOf(id);
+  if (f.stocked === null) return { error: 'No fish in the pond yet: stock the fingerlings first (step 2)' };
+  if (careDone(f, id, day)) return { error: `${t.label}: done today` };
+  if (coins < t.cost) return { error: `You need ${t.cost - coins} more for the pellets` };
+  let next = learn({ ...f, care: { ...f.care, [id]: day } }, id);
+  if (id === 'water') return { f: next, cost: 0, points: FISH.points.care, text: `Water checked: the disc goes out of sight at 35 cm, good green water · topped up` };
+  let text = `${t.label}: pellets gone in 5 minutes`;
+  if (waterOverdue(f, day)) {
+    const dead = Math.max(1, Math.round(f.fish * FISH.gaspLoss));
+    next = { ...next, fish: f.fish - dead, lost: f.lost + dead };
+    text = `${dead} fish died gasping at dawn: the water was not checked for ${day - (f.care.water ?? f.stocked)} days. Check it every day`;
+  }
+  next = { ...next, grams: Math.min(FISH.maxG, next.grams + FISH.perFeed) };
+  return { f: next, cost: t.cost, points: FISH.points.care, text: `${text} · fish ${next.grams} g` };
+}
+
+/** The fish check done all over (src/inspect checkDone): step 5, once the fish are in. */
+export function examined(f0: Partial<FishState> | undefined): FishState {
+  const f = fishOf(f0);
+  return f.stocked === null ? f : learn(f, 'exam');
+}
+
+/** Net and sell the fish at plate size; the pond is drained and the next cycle starts at step 1. */
+export function harvest(f0: Partial<FishState> | undefined, day: number): { f: FishState; coins: number; kg: number; fish: number; text: string } | { error: string } {
+  const f = fishOf(f0);
+  if (f.stocked === null) return { error: 'No fish in the pond yet' };
+  const open = STEPS.slice(0, 5).find(s => !stepDone(f, s.id));
+  if (open) return { error: `First: ${open.label.toLowerCase()} (step ${open.n})` };
+  if (!ready(f)) return { error: `Not yet: the fish are ${f.grams} g, plate size is ${FISH.harvestG} g (${feedsLeft(f)} more feeds)` };
+  const kg = kgNow(f);
+  const coins = valueNow(f);
+  const fish = f.fish;
+  return {
+    f: { ...newFish(), cycle: f.cycle + 1, learned: f.learned.includes('harvest') ? f.learned : [...f.learned, 'harvest'], harvests: [...f.harvests, { day, fish, kg, coins }] },
+    coins,
+    kg,
+    fish,
+    text: `${fish} tilapia netted: ${kg} kg sold fresh`,
+  };
+}
+
+/** How far through the training this cycle is, 0 to 1 (the harvest counts as the last step). */
+export function progress(f: FishState): number {
+  const all = STEPS.flatMap(s => s.tasks).length;
+  return f.done.filter(id => STEPS.some(s => s.tasks.some(t => t.id === id))).length / all;
+}

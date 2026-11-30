@@ -6,6 +6,8 @@
    THIS FILE IS THE WHOLE TABLE: a new word is one more entry, and every name in `aka` finds it (termFor). Words are
    for an agronomist to review: rates are typical Kenyan smallholder advice, not a product label. No screens here. */
 
+import { PLANTS } from '../forest/model';
+
 export type SectionId = 'feed' | 'protect' | 'pests' | 'seed' | 'tools' | 'machines' | 'water' | 'animals' | 'power';
 
 export const SECTIONS: { id: SectionId; label: string; tab: string; icon: string; lead: string }[] = [
@@ -788,6 +790,108 @@ const T: Term[] = [
   { id: 'processing', name: 'Processing', section: 'water', type: 'Value addition', icon: '🏭', what: 'Turning a crop into something more valuable, such as grain into flour.', does: 'Earns more per kilo and keeps longer.', use: 'Milling, drying, packing.', aka: ['milling', 'value addition'] },
   { id: 'packaging', name: 'Packaging', section: 'water', type: 'Value addition', icon: '📦', what: 'Clean, sealed and labelled bags or packets.', does: 'Keeps food dry and clean, and buyers trust and pay more.', use: 'After drying, sorting and processing.' },
 
+  /* selling and storing the harvest (the market stall and the storehouse, src/produce/quality.ts) */
+  {
+    id: 'grades', name: 'Quality grades', section: 'water', type: 'Selling', icon: '🏷️',
+    what: 'Buyers sort food into grades: Grade 1 is the best (whole, clean, firm), Grade 2 is fair average quality, Grade 3 is damaged or past its best.',
+    does: 'Each grade has its own price a kg: Grade 1 maize fetches about a fifth more than Grade 2, and Grade 3 little more than half.',
+    use: 'Sort the harvest before you sell, and sell each grade to the buyer who pays for it: Grade 3 tomatoes still make good sauce.',
+    care: 'One rotten tomato in a crate spoils the ones round it: take damaged food out of the good.',
+    aka: ['produce grade'], see: ['qualityScore', 'fefo', 'postHarvest'],
+  },
+  {
+    id: 'qualityScore', name: 'Quality score', section: 'water', type: 'Selling', icon: '📉',
+    what: 'In the game, every lot in the store has a score from 100 (just picked) down to 0. Grade 1 is 80 or more, Grade 2 is 60 or more, Grade 3 is 30 or more; below 30 it is spoiled.',
+    does: 'The score drops every night. How fast depends on the food (spinach fastest, dry beans slowest), its grade (bruised food rots faster) and how it is stored.',
+    use: 'The stall shows how many nights each grade has before it drops. Sell what is about to drop first, and store the rest better.',
+    aka: ['freshness score'], see: ['grades', 'storageQuality'],
+  },
+  {
+    id: 'storageQuality', name: 'Storage quality', section: 'water', type: 'Storage', icon: '🏚️',
+    what: 'How well a store keeps food: dry or damp, cool or hot, aired, off the floor, and closed to rats and insects.',
+    does: 'Good storage slows the loss of quality, so food keeps its grade, and its price, for longer. Poor storage loses a quarter or more of a harvest.',
+    use: 'Dry grain: sacks on pallets, or hermetic bags. Leaves, fruit and vegetables: shade and airflow, a charcoal cooler or a cold room.',
+    aka: ['storage method', 'how it is stored'], see: ['pallets', 'hermetic', 'crates', 'charcoalCooler', 'cold'],
+  },
+  {
+    id: 'fefo', name: 'First expired, first out', section: 'water', type: 'Selling', icon: '🔁',
+    what: 'A store-keeping rule: sell or use first whatever will go off first, not whatever came in last.',
+    does: 'Less food is thrown away and less drops a grade before it is sold.',
+    use: 'The stall’s evening sale and its customers take the lots closest to dropping first.',
+    aka: ['FEFO'], see: ['qualityScore'],
+  },
+  {
+    id: 'postHarvest', name: 'Post-harvest loss', section: 'water', type: 'After harvest', icon: '🗑️',
+    what: 'Food lost between the field and the buyer: rotting, wilting, bruising, insects, rats and mould.',
+    does: 'In Kenya about a third of fruit and vegetables and up to a fifth of grain is lost this way: money the farm grew and never sold.',
+    use: 'Harvest in the cool of the morning, sort, keep produce in the shade, store grain dry, and sell on time.',
+    aka: ['post-harvest losses'], see: ['storageQuality', 'drying', 'aflatoxin'],
+  },
+  {
+    id: 'pallets', name: 'Pallets', section: 'water', type: 'Grain storage', icon: '🪵',
+    what: 'Wooden slats that hold sacks a hand’s width off the floor, with a gap to the wall.',
+    does: 'Air moves under the sacks and damp does not creep up from the floor, so grain stays dry and keeps its grade about twice as long.',
+    use: 'Stack sacks crosswise on the pallets, away from the walls, and check them every week.',
+    aka: ['sacks on pallets', 'pallet'], see: ['homeStore', 'hermetic'],
+  },
+  {
+    id: 'crates', name: 'Crates in the shade', section: 'water', type: 'Fresh produce storage', icon: '🧺',
+    what: 'Shallow crates on shelves in a shaded, aired store, like the storehouse.',
+    does: 'Shallow layers do not crush each other, and shade and airflow keep the heat off: fresh food keeps its grade about a third longer than on the floor.',
+    use: 'One layer or two deep. Keep tomatoes stalk-side down, and leaves loose, not packed.',
+    aka: ['shade crates'], see: ['storageQuality', 'charcoalCooler'],
+  },
+  {
+    id: 'charcoalCooler', name: 'Charcoal cooler', section: 'water', type: 'Fresh produce storage', icon: '🧊',
+    what: 'An evaporative cooler: a box with walls of wet charcoal (or a brick-and-sand zero-energy cooler) that is watered every day.',
+    does: 'As the water dries off the walls it cools the inside by up to 10 °C and keeps it damp, with no power: leaves and fruit keep twice as long.',
+    use: 'In the shade, where the wind blows through it. Water the walls morning and evening.',
+    care: 'It needs clean water every day, and does little in humid weather.',
+    aka: ['evaporative cooler', 'zero-energy cooler', 'ZECC'], see: ['cold', 'crates'],
+  },
+  {
+    id: 'storeMaize', name: 'Storing maize', section: 'water', type: 'Storing a crop', icon: '🌽',
+    what: 'Dry maize grain keeps for months, if it is dry (13% moisture or less), clean and closed to weevils and rats.',
+    does: 'Grade 1 is clean, dry, whole grain; Grade 2 has some broken or small grain; Grade 3 is broken, discoloured or holed. Damp grain grows mould, and mouldy grain carries aflatoxin and cannot be sold.',
+    use: 'On the floor it drops a grade in about a week; on pallets in two; in hermetic bags it keeps its grade for weeks.',
+    see: ['drying', 'aflatoxin', 'hermetic', 'pallets'],
+  },
+  {
+    id: 'storeBeans', name: 'Storing beans', section: 'water', type: 'Storing a crop', icon: '🫘',
+    what: 'Dry beans keep the longest of anything the farm grows, but bean weevils breed inside the store.',
+    does: 'Grade 1 is sorted, whole and clean; Grade 2 mixed sizes; Grade 3 split or weevil-holed, which sells for about half.',
+    use: 'Thresh, dry and sort them, then keep them in hermetic bags: the weevils die without air. Sacks on pallets halve the loss of the floor.',
+    see: ['hermetic', 'pallets', 'grades'],
+  },
+  {
+    id: 'storeLeaves', name: 'Storing leafy greens', section: 'water', type: 'Storing a crop', icon: '🥬',
+    what: 'Sukuma wiki and spinach are mostly water: in the heat they wilt in hours and yellow in days. Spinach goes fastest.',
+    does: 'Grade 1 is crisp and dark; Grade 2 is softening; Grade 3 is wilted or yellow and sells for half.',
+    use: 'Pick in the cool of the morning, keep the leaves loose in the shade, sprinkle them, and sell within a day or two. A charcoal cooler or the cold room keeps them for days.',
+    see: ['charcoalCooler', 'cold', 'crates'],
+  },
+  {
+    id: 'storeTomatoes', name: 'Storing tomatoes', section: 'water', type: 'Storing a crop', icon: '🍅',
+    what: 'Tomatoes go on ripening after they are picked, and bruise when they are piled deep.',
+    does: 'Grade 1 is firm, even and unmarked; Grade 2 is small or soft; Grade 3 is over-ripe, best made into sauce in the storehouse.',
+    use: 'Pick them as they turn colour, keep them shallow in crates, stalk-side down, out of the sun. Cool, not cold: 10 to 13 °C is best.',
+    see: ['crates', 'processing'],
+  },
+  {
+    id: 'storeCucumber', name: 'Storing cucumbers', section: 'water', type: 'Storing a crop', icon: '🥒',
+    what: 'Cucumbers lose water through their skin and go soft and yellow at the ends.',
+    does: 'Grade 1 is straight, firm and dark green; Grade 2 bent or small; Grade 3 soft or yellowing.',
+    use: 'Keep them in the shade and damp: a charcoal cooler suits them well. Make the softening ones into pickles.',
+    see: ['charcoalCooler', 'processing'],
+  },
+  {
+    id: 'storeFruitVeg', name: 'Storing fruit and vegetables', section: 'water', type: 'Storing a crop', icon: '🍓',
+    what: 'Capsicum, chillies and strawberries: strawberries bruise and rot in two or three days, capsicum and chillies keep a week or more.',
+    does: 'Each has three grades by look and firmness; bruised fruit spoils the fastest of all.',
+    use: 'Handle them gently, keep them in one layer, cool and aired. Make bruised strawberries into jam and shrivelled chillies into chilli sauce.',
+    see: ['crates', 'cold', 'processing'],
+  },
+
   /* ---------------- animals ---------------- */
   { id: 'napier', name: 'Napier grass', section: 'animals', type: 'Cattle feed', icon: '🌾', what: 'A tall fodder grass, cut and carried to the cows.', does: 'Plenty of green feed from a small plot.', use: 'Cut it at about a metre high and chop it.', aka: ['napier'] },
   { id: 'dairyMeal', name: 'Dairy meal', section: 'animals', type: 'Cattle feed', icon: '🥣', what: 'A bought concentrate feed of grain, protein and minerals.', does: 'Gives a milking cow the energy and protein grass alone cannot.', use: 'About 1 kg for every 2 litres of milk above 7, at milking.' },
@@ -796,6 +900,11 @@ const T: Term[] = [
   { id: 'zeroGrazing', name: 'Zero-grazing unit', section: 'animals', type: 'Housing', icon: '🏠', what: 'A cow house with a concrete floor, troughs and stalls: the feed is brought to the cows.', does: 'More milk, less disease, and all the manure collected.', use: 'Small farms with little grazing land.', aka: ['zero-grazing'] },
   { id: 'vaccine', name: 'Vaccination', section: 'animals', type: 'Animal health', icon: '💉', what: 'A dose that trains the body to fight one disease.', does: 'Prevents a disease before it starts: far cheaper than treating it.', use: 'On the vet’s schedule: foot-and-mouth every 6 months, Newcastle every 3.', aka: ['vaccinate', 'vaccine'] },
   { id: 'deworm', name: 'Deworming', section: 'animals', type: 'Animal health', icon: '💊', what: 'Medicine by mouth that kills worms in the gut.', does: 'The animal keeps its weight, milk and eggs.', use: 'About every three months, or as the vet advises.', aka: ['deworm'] },
+  { id: 'tilapia', name: 'Nile tilapia', section: 'animals', type: 'Farmed fish', icon: '🐟', what: 'The fish most farmed in Kenyan ponds: hardy, fast-growing and liked at the market.', does: 'Grows from a 10 g fingerling to a 250 g plate-size fish in five to six months on pellets.', use: 'Stocked at about 3 fish a m² in a fertilised, fed pond; netted at plate size and sold fresh.', aka: ['tilapia'], see: ['fingerling', 'fishPellets', 'secchi'] },
+  { id: 'fingerling', name: 'Fingerlings', section: 'animals', type: 'Young fish', icon: '🐟', what: 'Young fish the size of a finger, sold by hatcheries to stock a pond.', does: 'All-male tilapia fingerlings grow bigger and do not breed and crowd the pond.', use: 'Buy from a certified hatchery, float the bags 15 minutes, release them in the cool morning.', care: 'Count the dead ones as they go in: a good batch loses very few.', aka: ['fingerlings'], see: ['tilapia'] },
+  { id: 'fishPellets', name: 'Floating fish pellets', section: 'animals', type: 'Fish feed', icon: '🌾', what: 'Bought fish feed that floats, with about 30% protein for tilapia.', does: 'Feed is most of what a fish pond costs: floating pellets let you see what is eaten.', use: 'Twice a day at the same spot: only what the fish clear in 5 minutes.', care: 'Left feed rots on the bottom and uses up the oxygen the fish breathe.', aka: ['pellets'], see: ['tilapia'] },
+  { id: 'secchi', name: 'Secchi disc', section: 'animals', type: 'Pond tool', icon: '⚪', what: 'A plate painted black and white, lowered into a pond on a marked rope.', does: 'Shows how green the water is: how much plankton (natural fish food) it holds.', use: 'Good green water hides the disc at 30 to 40 cm. Clearer: add manure. Darker: let fresh water in.', aka: ['Secchi'], see: ['tilapia'] },
+  { id: 'pondLime', name: 'Pond lime', section: 'animals', type: 'Pond care', icon: '🪣', what: 'Agricultural lime (ground limestone) spread on a drained pond bottom.', does: 'Sweetens acid soil so the water can grow plankton and the fish stay healthy.', use: 'About 10 kg for every 100 m², on the dry bottom before filling.', see: ['lime', 'secchi'] },
 
   /* ---------------- power & climate ---------------- */
   { id: 'solar', name: 'Solar panel', section: 'power', type: 'Power', icon: '☀️', what: 'A panel that turns sunlight into electricity (direct current, DC).', does: 'Free power on a sunny day, with nothing to burn.', use: 'Tilted to face the sun, kept clean of dust.', aka: ['solar panels', 'panels', 'solar'] },
@@ -828,7 +937,32 @@ const T: Term[] = [
   { id: 'fieldClock', name: 'The field clock', section: 'power', type: 'Farm practice', icon: '🕖', what: 'Doing each job at the right hour of the day.', does: 'Water, weed and spray in the cool of the morning or evening; rest in the shade from noon to 3.', use: 'The CLIMATE-SMART chip on the farm shows what the hour is good for.', aka: ['time of day', 'right time of day'] },
   { id: 'fallow', name: 'Resting the land (fallow)', section: 'power', type: 'Farm practice', icon: '🌾', what: 'Leaving a farm unplanted for a cycle, in turns, so its soil can recover.', does: 'Natural fallow lets grass and bush grow back for free; a green-manure cover crop brings the soil back faster. A rested farm grows more next cycle.', use: 'In the plan, tap a farm’s Use · soil cell to rest it. Climate › Climate Smart Agriculture shows every farm’s soil and which to rest.', aka: ['fallow', 'natural fallow', 'resting the land', 'kupumzisha shamba'] },
   { id: 'greenManure', name: 'Green-manure cover crop', section: 'power', type: 'Legume', icon: '🍀', what: 'A legume such as lablab, mucuna or desmodium sown over a resting farm, then dug in.', does: 'Fixes nitrogen, adds organic matter, covers the ground and stores carbon while the farm rests.', use: 'Rest a farm under a cover crop in the plan: its soil gains the most.', aka: ['green manure', 'cover crop', 'lablab', 'mucuna'] },
+  /* ---------------- the mini forest (src/forest): its native plants are added below, from their cards ---------------- */
+  { id: 'reversal', name: 'Carbon credit reversal', section: 'power', type: 'Climate', icon: '🪓', what: 'When carbon that earned credits goes back into the air, for example when the trees that stored it are cut or burned.', does: 'The credits for that carbon are cancelled. Real carbon projects keep a buffer of spare credits for this, and pay no more until the carbon is stored again.', use: 'In the mini forest, felling a stand cancels its credits and your climate payments wait while the farm earns them back. Taking fruit, nuts, pods or cut grass cancels none.', aka: ['reversal', 'credits cancelled', 'cancelled credits'], see: ['carbonCredit', 'nativeTrees'] },
+  { id: 'nativeTrees', name: 'Native plants', section: 'power', type: 'Climate', icon: '🌳', what: 'Trees, bushes and grasses that grew in a place before people brought plants from elsewhere: baobab, acacia, croton and napier grass are native to Africa; grevillea (Australia) and eucalyptus are not.', does: 'Native plants suit the rain and the soil, feed local birds and bees, and rarely spread out of control.', use: 'The mini forest is planted with plants native to most of Africa. Croton and Nile tulip are native choices in place of grevillea.', aka: ['native', 'native species', 'indigenous trees'], see: ['croton', 'markhamia', 'reversal'] },
 ];
+
+const KIND_WORD = { tree: 'Native tree', bush: 'Native bush', grass: 'Native grass' } as const;
+const KIND_ICON = { tree: '🌳', bush: '🌿', grass: '🌾' } as const;
+for (const p of PLANTS) {
+  const t: Term = {
+    id: p.term,
+    name: p.name,
+    section: 'power',
+    type: KIND_WORD[p.kind],
+    icon: KIND_ICON[p.kind],
+    what: `${p.latin}. ${p.what}`,
+    does: `Stores about ${p.kgDay} kg of CO₂ an acre a day (${Math.round((p.kgDay * 365) / 100) / 10} t a year)${p.estimate ? ', an estimate' : ''}. ${p.good.join('. ')}.`,
+    use: `In the mini forest: ${p.crop.verb.toLowerCase()} (${p.crop.what})${p.fell ? `, or ${p.fell.verb.toLowerCase()} once it is grown` : ''}. ${p.real}.`,
+    care: p.fell ? `Felling puts its carbon back in the air and cancels its credits; its crop does not.` : p.noFell,
+    aka: [p.latin.split(' (')[0], ...p.local.split(', ')],
+    see: ['nativeTrees', 'reversal'],
+  };
+  const had = T.findIndex(x => x.id === t.id);
+  // napier grass is already a Farm word (Animals): its card gains the forest's lines
+  if (had >= 0) T[had] = { ...T[had], does: `${T[had].does} ${t.does}`, see: [...(T[had].see ?? []), ...t.see!] };
+  else T.push(t);
+}
 
 export const TERMS: Record<string, Term> = Object.fromEntries(T.map(t => [t.id, t]));
 export const termList = T;

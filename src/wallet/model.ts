@@ -4,6 +4,7 @@
 
    No screens here (the page is Wallet.tsx), so the saved game can use it. */
 
+import { plantOf } from '../forest/model';
 import type { Action, GameState } from '../state';
 import { achClock } from '../achievements/track';
 import { lifeOf } from '../livestock/model';
@@ -160,7 +161,10 @@ function describe(a: Action, prev: GameState, next: GameState): { kind: WalletKi
     case 'powerFuel':
       return { kind: 'power', label: 'Diesel for the generator' };
     case 'produceSell':
+    case 'produceSellGrades':
       return { kind: 'produce', label: 'Sold at the market stall' };
+    case 'storageSet':
+      return { kind: 'produce', label: `Storage: ${a.method === 'hermetic' ? 'hermetic bags' : 'charcoal cooler'}` };
     case 'restaurantCook':
       return { kind: 'produce', label: 'Meals sold at the restaurant' };
     case 'shopSell':
@@ -173,6 +177,8 @@ function describe(a: Action, prev: GameState, next: GameState): { kind: WalletKi
       return { kind: 'farm', label: a.type === 'ghPlant' ? `Planted greenhouse bed ${a.bed + 1}` : 'Greenhouse' };
     case 'storeMake':
       return { kind: 'produce', label: 'Storehouse: jars, sugar and milling' };
+    case 'forestSell':
+      return { kind: 'farm', label: a.kind === 'fell' ? `Mini forest: ${plantOf(a.id).name} felled` : `Mini forest: ${plantOf(a.id).name} harvest` };
     case 'finDeposit':
       return { kind: 'savings', label: 'Into SACCO savings' };
     case 'finWithdraw':

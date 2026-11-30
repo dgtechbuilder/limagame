@@ -8,7 +8,7 @@ import { COMMON_PLAN, harvestFarm, newTrial, type Trial } from '../src/trials/mo
 import { tankOf } from '../src/water/model';
 import { WATER } from '../src/water/config';
 import { CARE, LIFE, coopOption, issueOf } from '../src/livestock/config';
-import { animalNight, animalWater, careLeft, eggsToday, lifeOf, milkToday, type LifeState } from '../src/livestock/model';
+import { animalNight, animalWater, careLeft, eggsToday, giveCows, lifeOf, milkToday, type LifeState } from '../src/livestock/model';
 import { MEASURES, STORE_THEFT, measureOf } from '../src/security/config';
 import { cutFor, exposure, harvestLessTheft, securityOf, theftNight } from '../src/security/model';
 
@@ -24,6 +24,70 @@ const game = (patch: Partial<GameState> = {}): GameState => ({ ...initialState, 
 /** A game on day 2 or later: the animals are in the player's care. */
 const inCare = (life: Partial<LifeState> = {}, patch: Partial<GameState> = {}): GameState => game({ life: { day: 2, started: 2, date: day, ...life }, ...patch });
 const act = (s: GameState, a: Parameters<typeof reducer>[1]) => reducer(s, a);
+
+test('every new game starts with cows, hens and their first milk and eggs, sold once on day 1', () => {
+  day = '2026-11-15';
+  let s = act(game(), { type: 'climateTick' });
+  // the cows and hens that came with the farm
+  expect(tankOf(s.tank).herd).toEqual({ cows: WATER.herd.cows, hens: WATER.herd.hens });
+  expect(tankOf(s.tank).herd.cows).toBeGreaterThan(0);
+  expect(tankOf(s.tank).herd.hens).toBeGreaterThan(0);
+  // and what they have given already, waiting to be sold before the daily care starts
+  expect(lifeOf(s.life).larder).toEqual(LIFE.larder);
+  const value = Math.round(LIFE.larder.milk * LIFE.milk.price + LIFE.larder.eggs * LIFE.eggs.price);
+  // a small start: about KSh 1,000, not a jump on the starting money
+  expect(value).toBeGreaterThan(0);
+  expect(value).toBeLessThan(initialState.coins * 0.01);
+  const coins = s.coins;
+  s = act(s, { type: 'animalLarder' });
+  expect(s.coins).toBe(coins + value);
+  expect(lifeOf(s.life).larder).toBeNull();
+  expect(lifeOf(s.life).totals).toMatchObject({ milk: LIFE.larder.milk, eggs: LIFE.larder.eggs, earned: value });
+  // once only
+  s = act(s, { type: 'animalLarder' });
+  expect(s.coins).toBe(coins + value);
+  expect(s.toast?.text).toMatch(/sold already/);
+  // the daily care still starts on day 2: the next day's milk and eggs come from it
+  day = '2026-11-16';
+  s = act(s, { type: 'climateTick' });
+  expect(lifeOf(s.life).today).toMatchObject({ milk: 0, eggs: 0, earned: 0 });
+  expect(careLeft(s).map(c => c.id)).toEqual(expect.arrayContaining(['milk', 'eggs']));
+  // a farm saved before the larder existed does not get it
+  expect(lifeOf({ day: 5 }).larder).toBeNull();
+});
+
+test('a game saved without cows gets the starting cows once when it opens; a farm with cows is left as it is', () => {
+  // a save whose cows were all sold (or died): the cows come home, healthy, their problems gone, the hens as they were
+  const old = { coins: 9000, tank: { level: 300, herd: { cows: 0, hens: 7 } }, life: { day: 9, health: { cows: 20, hens: 60 }, issues: [{ id: 'ecf' as const, since: 8 }, { id: 'newcastle' as const, since: 8 }], log: [] } };
+  const got = giveCows(old);
+  expect(got.tank.herd).toEqual({ cows: WATER.herd.cows, hens: 7 });
+  expect(got.tank.cowsGiven).toBe(true);
+  expect(got.tank.level).toBe(300);
+  expect(got.coins).toBe(9000);
+  expect(lifeOf(got.life).health).toEqual({ cows: LIFE.health.start, hens: 60 });
+  expect(lifeOf(got.life).issues.map(i => i.id)).toEqual(['newcastle']);
+  expect(lifeOf(got.life).log[0]).toMatchObject({ day: 9, text: expect.stringMatching(/cows came home/) });
+  // once only: if they are sold again, they stay sold
+  const sold = { ...got, tank: { ...got.tank, herd: { cows: 0, hens: 7 } } };
+  expect(giveCows(sold)).toBe(sold);
+  // a farm that already has cows keeps its own number, never doubled
+  const four = giveCows({ tank: { herd: { cows: 4, hens: 2 } } });
+  expect(four.tank.herd).toEqual({ cows: 4, hens: 2 });
+  expect(four.tank.cowsGiven).toBe(true);
+  // a new game is marked already, and a save with no tank has the starting cows by default
+  expect(tankOf(undefined).cowsGiven).toBe(true);
+  expect(giveCows({ coins: 1 })).toEqual({ coins: 1 });
+});
+
+test('an old save opened in the browser has its cows on the farm', async ({ page }) => {
+  await boot(page);
+  const saved = { ...(await state(page)), onboarded: true, tank: { level: 300, herd: { cows: 0, hens: 4 } } };
+  await page.evaluate(s => window.localStorage.setItem('lima-farming-game:v2', JSON.stringify(s)), saved);
+  await boot(page, false);
+  const s = await state(page);
+  expect(tankOf(s.tank).herd.cows).toBe(WATER.herd.cows);
+  expect(tankOf(s.tank).cowsGiven).toBe(true);
+});
 
 test('the animals come into the player’s care on day 2, with the coop, and a dialog says so', () => {
   day = '2026-11-15';
@@ -276,12 +340,15 @@ test('examining a sick cow up close: the film visits each sign in order, then th
   // the standard parts to check; one that shows nothing says what healthy looks like
   await exam.getByRole('button', { name: 'Udder', exact: true }).click();
   await expect(exam.locator('.ex-caption')).toContainText('Nothing wrong here');
+  await exam.getByRole('button', { name: 'Whole cow', exact: true }).click();
   await exam.getByRole('button', { name: 'Ears & neck', exact: true }).click();
   await expect(exam.locator('.ex-caption')).toContainText('swollen lump under the ear');
-  // the film: six signs, head to tail, then her feed
+  // the examination: six signs, head to tail, then her feed, each tapped on the cow where the hint points
   await exam.getByRole('button', { name: /Examination/ }).click();
   const titles = ['Tears down her face', 'A runny nose', 'A swollen lump under the ear', 'Fast breathing', 'A high fever', 'She will not eat'];
   for (const [i, t] of titles.entries()) {
+    await exam.locator('.ex-hunt').waitFor();
+    await exam.locator('.ex-hit.is-next').click();
     await expect(exam.locator('.ex-kicker')).toContainText(`Step ${i + 1} of 6`);
     await expect(exam.locator('.ex-caption')).toContainText(t);
     if (t === 'A high fever') await expect(exam.locator('.ex-card')).toContainText('°C');
@@ -300,7 +367,7 @@ test('examining a sick cow up close: the film visits each sign in order, then th
   await expect(page.locator('.lv-issue')).toHaveCount(0);
 });
 
-test('the film plays by itself, and Escape closes only the examination', async ({ page }) => {
+test('the examination waits for a tap on each part the hint shows, and Escape closes only the examination', async ({ page }) => {
   await boot(page);
   await page.evaluate(() => {
     const L = (window as unknown as Win).__lima;
@@ -308,10 +375,39 @@ test('the film plays by itself, and Escape closes only the examination', async (
   });
   await page.getByRole('button', { name: 'Examine the cow up close' }).click();
   await page.getByRole('button', { name: /Start the examination/ }).click();
+  // the hint: a glowing ring and a hand on the udder, and its name on top of the list
+  const hunt = page.locator('.ex-hunt');
+  await expect(hunt).toContainText('Udder');
+  await expect(page.locator('.ex-hit.is-next')).toHaveAttribute('data-part', 'udder');
+  await expect(page.locator('.ex-hint')).toHaveCount(1);
+  // nothing plays by itself; a tap on another part is not the examination's next one
+  await page.waitForTimeout(2500);
+  await expect(page.locator('.ex-caption')).toHaveCount(0);
+  await page.locator('.ex-hit[data-part="eyes"]').click();
+  await expect(hunt).toContainText('The red parts first');
+  await page.locator('.ex-hit.is-next').click();
   await expect(page.locator('.ex-kicker')).toContainText('Step 1 of 2 · Udder');
-  await expect(page.locator('.ex-kicker')).toContainText('Step 2 of 2 · Milk', { timeout: 12_000 });
-  await expect(page.locator('.ex-side')).toBeVisible({ timeout: 12_000 });
+  await page.getByRole('button', { name: 'Next ›' }).click();
+  await expect(page.locator('.ex-hit.is-next')).toHaveAttribute('data-part', 'milk');
+  await page.locator('.ex-hit.is-next').click();
+  await expect(page.locator('.ex-kicker')).toContainText('Step 2 of 2 · Milk');
+  await page.getByRole('button', { name: 'Finish ›' }).click();
+  await expect(page.locator('.ex-side')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Examine the cow' })).toHaveCount(0);
   await expect(page.getByRole('dialog', { name: 'Animals' })).toBeVisible();
+});
+
+test('in the game on day 1: the Animals page sells the first milk and eggs', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => {
+    const L = (window as unknown as Win).__lima;
+    L.jump({ view: 'classic', coins: 20000, life: { day: 1, date: new Date().toISOString().slice(0, 10), larder: { milk: 16, eggs: 12 } } });
+  });
+  await page.getByRole('button', { name: /^Animals:/ }).click();
+  await expect(page.getByRole('group', { name: "The farm's first milk and eggs" })).toBeVisible();
+  await page.getByRole('button', { name: /^Sell the first milk and eggs for/ }).click();
+  await expect(page.getByRole('group', { name: "The farm's first milk and eggs" })).toHaveCount(0);
+  const s = await state(page);
+  expect(s.coins).toBe(20000 + Math.round(16 * LIFE.milk.price + 12 * LIFE.eggs.price));
 });

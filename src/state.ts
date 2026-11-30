@@ -1,7 +1,7 @@
 import { DEFAULT_PAD, type PadSettings } from './input/pad';
 import { DEFAULT_TRACTOR, type TractorSettings } from './business/tune';
 import type { HudKey } from './hud/prefs';
-import { DEFAULT_VOLUME, type VolumeSettings } from './audio/volume';
+import { DEFAULT_VOLUME, volumeSettings, type VolumeSettings } from './audio/volume';
 import { farmSignal } from './business/signal';
 import { idBlock, lockBlock } from './unlock/model';
 import { evidenceReduce, trackEvidence, type EvidenceAction, type EvidenceState } from './evidence/model';
@@ -14,7 +14,7 @@ import { trackWater } from './water/track';
 import { DIMENSIONS, ROWS_PER_FARM } from './strategy/data';
 import { riskReduce, type RiskAction, type RiskState } from './risk/model';
 import { LIFE, type CareId, type CoopId, type Group, type IssueId, type PreventId, type ShedId } from './livestock/config';
-import { buildCoop, buildShed, doCare, doPrevent, fixIssue, lifeOf, type LifeEvent, type LifeState } from './livestock/model';
+import { buildCoop, buildShed, doCare, doPrevent, fixIssue, giveCows, lifeOf, sellLarder, type LifeEvent, type LifeState } from './livestock/model';
 import { checkDone, checkFix, checkPlan, type ChecksState } from './inspect/model';
 import type { SubjectId } from './inspect/types';
 import { addEntry, trackWallet, type WalletState } from './wallet/model';
@@ -26,16 +26,19 @@ import { POWER, partOptionOf, stepOf, type LoadId, type StepId as PowerStepId } 
 import { fuelTankL, loadsAvailable, powerOf, stepBlock, type PowerState } from './power/model';
 import { HUB, hubOf, levelOf as hubLevel, lessonOf, type HubSection, type HubState } from './tractor/hub';
 import { DRILLS, drillOf } from './tractor/training';
-import { PRODUCE, produceOf, sell as sellProduce, sellTo, stock, type ProduceId, type ProduceState } from './produce/model';
+import { PRODUCE, produceOf, sell as sellProduce, sellGrades, sellTo, stock, type GradePicks, type ProduceId, type ProduceState } from './produce/model';
+import { STORAGE, methodsFor, isGraded, canUse, type StorageId } from './produce/quality';
 import { cook as cookMeal, dishOf, RESTAURANT, type DishId } from './produce/restaurant';
 import { harvestLine, nutritionOf, peopleDays } from './nutrition/data';
+import { FISH, doCare as fishCare, doTask as fishTask, examined as fishExamined, harvest as fishHarvest, type FishCareId, type FishState, type FishTab, type FishTaskId } from './fish/model';
+import { FOREST, PLANTING, canPlant, grownRate, keepStanding, keptToday, plantOf, plantTree, plantedCount, quoteSale, saplingOf, sell, type ForestTab, type PlantId, type SaplingId, type ForestState } from './forest/model';
 import { BED_NAMES, GREENHOUSE, ghCropOf, greenhouseOf, pickBed, plantBed, type GhCropId, type GreenhouseState } from './greenhouse/model';
 import { make as makeProduct, recipeOf, STOREHOUSE, type RecipeId, type StorehouseState } from './storehouse/model';
-import { trackSystems, coldRoom, repairCut } from './systems/track';
+import { trackSystems, coldRoom, repairCut, storeCtx } from './systems/track';
 import { trackLife } from './livestock/track';
 import { MEASURES, measureOf, type MeasureId } from './security/config';
 import { cropsTaken, harvestLessTheft, securityOf, storeTheftShare, type SecurityState } from './security/model';
-import { useEffect, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { FARMS, ROUND_POINTS, dayNumber } from './rounds/farms';
 import {
   CHECK_DAYS,
@@ -72,8 +75,10 @@ import { FULL, ROUTINE_POINTS, carryNeeded, doneMask, emptyField, followUpLeft, 
 import { TRACTOR_BONUS, type ImplId } from './tractor/data';
 import { rewardFor } from './tractor/sim';
 import { OPTIONS, ROUTINE, TRACTOR_PLOT, plotCost, setPlotInput, toolName, tractorName, type PlotJob, type PlotKind, type TractorId } from './plots/data';
-import { initialClimate, type ClimateState } from './climate/model';
-import { settleDays, trackClimate } from './climate/track';
+import { FACTORS, initialClimate, record, type ClimateState } from './climate/model';
+import { payRate } from './climate/land';
+import { CREDIT_TYPES, earn, reverse } from './credits/ledger';
+import { payClock, settleDays, trackClimate } from './climate/track';
 import { achClock, trackAchievements } from './achievements/track';
 import { achOf, achOfSave, initialAch, streakReward, type AchState } from './achievements/model';
 import { levelOf } from './progress/model';
@@ -85,6 +90,7 @@ import type { SectionId } from './learn/glossary';
 import { bookingRef, courseDate, courseOf, dayText, type TrainingBooking } from './training/data';
 import { GIFT_POINTS, KG_PER_MEAL, STORE_GIFT_KG, addGift, giftOf, kakumaOf, kakumaPhase, produceName, type KakumaState } from './events/model';
 import type { SfxKind } from './sfx';
+import { cueOf, type ActCue } from './audio/actions';
 import { money } from './money';
 import { clearPiece, tidyFor, TIDY_TOTAL, type TidyState } from './tidy/model';
 import { finishRun, soilCare, type CsaState } from './csa/model';
@@ -93,6 +99,7 @@ import { trackCsa } from './csa/track';
 import { JOBS_MAX, onFarm, treatJob, type Job, type JobSpec } from './onsite/model';
 import { PAYG, SHOP, activitiesDone, bizOf, contractDay, demoSlots, farmerAccepts, graduation, hireOutDay, offersFor, partnerBlock, partnerOf, planDay, requestsFor, runDay, scanFarm, shopBlock, type Biz, type Bookings, type Crop, type Drives, type FleetItem, type PartnerId } from './business/model';
 import { cloudFlush, cloudSave } from './net/cloud';
+import { skipPartnerSignals, usePartnerSignals } from './partners/tracking';
 import { cloudRecords } from './net/cloudRecords';
 import {
   GROWING_STEPS,
@@ -156,6 +163,11 @@ export type Modal =
   | { kind: 'serve'; shop: 'market' | 'restaurant' }
   /** the greenhouse, where Farm 7 was: its four beds (src/greenhouse), bed 0 to 3 */
   | { kind: 'greenhouse'; bed: number }
+  /** the mini forest: its native trees, bushes and grasses, and a plant's card (src/forest) */
+  | { kind: 'forest'; tab?: ForestTab; plant?: PlantId; tree?: SaplingId }
+  /** the fish pond between the farmhouse and the coop: today's care, the aquaculture training steps, the fish's
+      health and the harvest (src/fish) */
+  | { kind: 'fish'; tab?: FishTab }
   /** the storehouse, where Farm 8 was: the store, the greenhouse's picks brought in, and what is made (src/storehouse) */
   | { kind: 'storehouse'; tab?: StoreTab }
   /** the tractor game: plough the mini farm in 30 seconds, round rocks, trees and holes (src/minifarm) */
@@ -289,12 +301,20 @@ export interface RoundRecord {
 }
 
 /** Which part of the field rounds to open in design review (the rounds keep their own place otherwise). */
+/** A screen to go back to, and whether it had been opened from the main menu. */
+export interface BackStep {
+  modal: Modal;
+  fromMenu: boolean;
+}
+export type TrialsTab = 'farms' | 'sustain';
+export type BizTab = 'today' | 'hub' | 'calendar' | 'trend' | 'partners' | 'fleet';
 export type RoundsView = 'map' | 'look' | 'judge' | 'right' | 'wrong' | 'summary';
 
 export interface GameState {
   settings: Settings;
   /** the sound effect the last action earned (App plays it once): a completed action, or a completed flow */
-  sfx: { id: number; kind: SfxKind } | null;
+  /** kind: the reward cue (none for an action that only makes its own sound); act: the action's own sound (src/audio/actions.ts) */
+  sfx: { id: number; kind: SfxKind | null; act?: ActCue | null } | null;
   /** climate tracking: emissions, carbon stored, water, pollution, soil, credits (src/climate/model.ts) */
   climate: ClimateState;
   /** achievements: badges won, the daily streak, certificates (src/achievements/model.ts); missing in older saves */
@@ -305,6 +325,10 @@ export interface GameState {
   view: 'world' | 'classic';
   /** the screen on top was opened from the main menu, so Back goes back to the menu */
   fromMenu: boolean;
+  /** the screens this one was opened from (Animals → Farm checks), so Back returns to them in turn (not saved) */
+  back?: BackStep[];
+  /** the screen on top was reached by typing or reloading its address, so Back goes up to its list (not saved) */
+  byAddress?: boolean;
   /** counts every "back to the farm", so screens the farm world keeps to itself (the tractor, a check) close too */
   navSeq: number;
   /** counts the menu's "Tractor" taps, which the farm world answers by walking to the tractor */
@@ -317,9 +341,13 @@ export interface GameState {
   /** the plan the player kept from an earlier cycle; the next cycle starts from it */
   recipe: Plan | null;
   trialsOpen: boolean;
+  /** Mission's section on show: the six farms, or the farm's sustainability (/mission/sustainability; not saved) */
+  trialsTab?: TrialsTab;
   /** the tractor business (business/model.ts); missing in saves from before it */
   biz?: Biz;
   bizOpen: boolean;
+  /** the tractor business's section on show (/tractor-business/hub; not saved) */
+  bizTab?: BizTab;
   /** the field rounds are checking the six farms (not the everyday beds) */
   roundsTrial: boolean;
   // field rounds
@@ -399,6 +427,10 @@ export interface GameState {
   produce?: Partial<ProduceState>;
   /** the greenhouse, where Farm 7 was (src/greenhouse) */
   greenhouse?: Partial<GreenhouseState>;
+  /** the mini forest's stands of native plants (src/forest; missing in older saves: every stand grown) */
+  forest?: Partial<ForestState>;
+  /** the fish pond and its aquaculture training (src/fish; missing in older saves: an empty pond at step 1) */
+  fish?: Partial<FishState>;
   /** the storehouse, where Farm 8 was: what it has made (src/storehouse) */
   storehouse?: Partial<StorehouseState>;
   /** the seed, fertilizer and sprayer last chosen at the shed: new farms start with them */
@@ -625,7 +657,7 @@ export type Action =
   | { type: 'farmer'; name: string; look: number }
   | { type: 'settings'; patch: Partial<Settings> }
   | { type: 'rounds'; open: boolean; view?: RoundsView | null; demo?: string | null; trial?: boolean }
-  | { type: 'trials'; open: boolean }
+  | { type: 'trials'; open: boolean; tab?: TrialsTab }
   | { type: 'trialNew' }
   | { type: 'trialPlan'; farm: number; key: StepKey; value: string }
   | { type: 'trialSuggest' }
@@ -665,7 +697,7 @@ export type Action =
   | { type: 'fs'; phase: FsPhase; at?: 'first' | 'lower'; opened?: boolean; note?: string; page?: number }
   /** the tractor business: open or close it; run a day (the plan is worked out again here); hire the tractor out
       for a day; sign a partner; buy for the fleet */
-  | { type: 'biz'; open: boolean }
+  | { type: 'biz'; open: boolean; tab?: BizTab }
   | { type: 'bizRun'; bookings: Bookings; route: string[]; drives?: Drives }
   | { type: 'bizHireOut' }
   | { type: 'bizPartner'; id: PartnerId }
@@ -712,6 +744,8 @@ export type Action =
   | { type: 'strategySet'; farm: number; row: number; dim: string; option: string }
   /** the animals (src/livestock): a day's job, a fix for a problem, a prevention, the coop, buying or selling */
   | { type: 'animalCare'; id: CareId }
+  /** sell the milk and eggs the farm started with (src/livestock: LIFE.larder) */
+  | { type: 'animalLarder' }
   | { type: 'animalFix'; issue: IssueId; fix: string }
   | { type: 'animalPrevent'; id: PreventId }
   /** a full check: an early sign dealt with now, planned for a day, or the check finished (`checked` parts of it) */
@@ -733,18 +767,34 @@ export type Action =
   | { type: 'tractorHub'; section: HubSection; score: number; id?: string; litres?: number; label?: string; /** Train: the drill passed (src/tractor/training.ts) */ drill?: string }
   /** the market stall: kg of each produce to sell */
   | { type: 'produceSell'; items: Partial<Record<ProduceId, number>> }
+  /** sell at the stall grade by grade: kg of [Grade 1, Grade 2, Grade 3] for each crop */
+  | { type: 'produceSellGrades'; picks: GradePicks }
+  /** store a crop another way (hermetic bags and the charcoal cooler are bought the first time) */
+  | { type: 'storageSet'; food: ProduceId; method: StorageId }
+  /** the daily reminder to come back and sell before prices drop */
+  | { type: 'produceRemind'; on: boolean }
   /** the market stall: sell what is left of the day's 25 kg by itself when the day ends (the daily sales cycle) */
   | { type: 'produceAuto'; on: boolean }
   /** the restaurant: cook some plates of a dish from the store and sell them */
   | { type: 'restaurantCook'; dish: DishId; plates: number }
   /** the shop floor (src/shop): a customer at the stall paid for their bags (what they asked for and got) and a tip */
   | { type: 'shopSell'; given: Partial<Record<ProduceId, number>>; asked: Partial<Record<ProduceId, number>>; tip: number; name: string }
-  /** the shop floor: a restaurant customer paid for their meal (a plate of each dish), less half for a burnt dish, and a tip */
-  | { type: 'shopMeal'; dishes: DishId[]; discount: number; tip: number; name: string }
+  /** the shop floor: a restaurant customer paid for their meal (a plate of each dish), less half for the wrong dish,
+      and a tip; ask: the dish or the kind of food they asked for, fit: whether the plate fitted it (analytics) */
+  | { type: 'shopMeal'; dishes: DishId[]; discount: number; tip: number; name: string; ask?: string; fit?: boolean }
   /** the greenhouse: plant a bed (score: the planting mini-game), water a bed (or every bed: -1), pick a ready bed */
   | { type: 'ghPlant'; bed: number; crop: GhCropId; score: number }
   | { type: 'ghWater'; bed: number }
   | { type: 'ghHarvest'; bed: number; score: number }
+  /** the mini forest: take a plant's crop or fell it, after seeing what it does to the climate; or keep it standing */
+  | { type: 'forestSell'; id: PlantId; kind: 'crop' | 'fell' }
+  | { type: 'forestKeep'; id: PlantId }
+  /** the mini forest's planting ground: one young tree a day in the next empty hole */
+  | { type: 'forestPlant'; id: SaplingId }
+  /** the fish pond: a one-off job of the training, a day's care, and the harvest at plate size */
+  | { type: 'fishTask'; id: FishTaskId }
+  | { type: 'fishCare'; id: FishCareId }
+  | { type: 'fishHarvest' }
   /** the storehouse: make some batches of a product from the store (score: the making mini-game) */
   | { type: 'storeMake'; recipe: RecipeId; batches: number; score: number }
   /** at the shed: a seed, fertilizer or sprayer chosen for every farm that can still take it, then picked up */
@@ -761,6 +811,37 @@ export type Action =
 
 /** A morning's news waits for the screen on top to close (it is shown on the farm): opening or closing a screen keeps it. */
 export const MORNING_KINDS: Success['kind'][] = ['night', 'day2', 'morning'];
+/** One thing inside a screen (a farm check, a climate-smart lesson, a region, a partner's offer): the screen's list
+    it sits in, where Back goes when nothing else was open before it. */
+export function parentOf(m: Modal): Modal | null {
+  if (m.kind === 'checks' && m.subject) return { kind: 'checks' };
+  if (m.kind === 'climate' && m.practice) return { kind: 'climate', tab: 'csa' };
+  if (m.kind === 'events' && m.region) return { kind: 'events', tab: 'regions' };
+  if (m.kind === 'partners' && m.brand) return { kind: 'partners', tab: 'offers' };
+  if (m.kind === 'forest' && (m.plant || m.tree)) return { kind: 'forest', tab: m.tab };
+  return null;
+}
+
+/** Where Back goes after a screen opens. The screen it was opened from goes on the list (Animals → Farm checks), and so
+    does a screen's list when one thing in it opens (Farm checks → the water check). The main menu, and another section
+    of the same screen, do not: the menu has its own way back, and Back leaves a screen rather than stepping through
+    its tabs. Opening a screen already on the list steps back down to it, so Animals → Farm checks → Animals does not
+    loop. */
+function backAfterOpen(s: GameState, to: Modal): BackStep[] {
+  const back = s.back ?? [];
+  if (!s.modal || to.kind === 'menu') return [];
+  if (s.modal.kind === 'menu') return back;
+  const here: BackStep = { modal: s.modal, fromMenu: s.fromMenu };
+  if (s.modal.kind === to.kind) {
+    if (parentOf(to) && !parentOf(s.modal)) return [...back, here].slice(-8);
+    // back to the list from one thing in it
+    if (!parentOf(to) && back[back.length - 1]?.modal.kind === to.kind) return back.slice(0, -1);
+    return back;
+  }
+  const at = back.findIndex(b => b.modal.kind === to.kind);
+  if (at >= 0) return back.slice(0, at);
+  return [...back, here].slice(-8);
+}
 const morning = (x: Success | null) => (x && MORNING_KINDS.includes(x.kind) ? x : null);
 
 let toastId = 0;
@@ -787,12 +868,16 @@ const lowerFirst = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
 export function reducer(s: GameState, a: Action): GameState {
   // a job done by hand (src/onsite): its action runs now, as itself, so the wallet, climate and badges see it as usual
   if (a.type === 'jobDone') return jobDone(s, a.id);
-  const next = play(s, a);
+  let next = play(s, a);
   if (next === s) return s;
+  // a screen that something else opened or closed (a sale, a job taken on) starts a fresh way back
+  if (a.type !== 'open' && a.type !== 'close' && a.type !== 'route' && next.back?.length && next.modal?.kind !== s.modal?.kind) next = { ...next, back: [] };
   const kind = soundOf(s, next, a);
+  // and the sound of the action itself: seed into soil, coins counted, a page turned …
+  const act = cueOf(a, s, next, changedState(s, next));
   // an action that finished something counts today as a day played (the streak)
   const tracked = trackFinance(s, trackWallet(s, trackSystems(s, trackEvidence(s, trackAchievements(s, trackLife(s, trackCsa(s, trackWater(s, trackClimate(s, next, a), a), a), a), a, kind !== null), a), a), a));
-  return kind ? { ...tracked, sfx: { id: ++sfxId, kind } } : tracked;
+  return kind || act ? { ...tracked, sfx: { id: ++sfxId, kind, act } } : tracked;
 }
 
 let sfxId = 0;
@@ -818,7 +903,7 @@ function trackFinance(prev: GameState, next: GameState): GameState {
 /** Flows: finishing one of these ends a whole piece of play. */
 const FLOWS = new Set<Action['type']>(['checkDone', 'achClaimAll', 'completeSale', 'trialHarvest', 'bizRun', 'bizHireOut', 'bizContract', 'bizGraduate', 'tractorDone']);
 /** Actions: finishing one of these is one thing done. Some only count when they earned something (their message). */
-const ACTIONS = new Set<Action['type']>(['achClaim', 'achDaily', 'levelClaim', 'partnerSave', 'buy', 'sell', 'bookTraining', 'task', 'finishStep', 'water', 'harvest', 'redeem', 'collect', 'newSeason', 'trialNew', 'trialPlant', 'trialNextDay', 'trialRecipe', 'plotSet', 'bizPartner', 'bizBuy', 'bizDemo', 'tidyClear', 'csaDone', 'animalCare', 'animalPrevent', 'checkFix', 'coopBuild', 'shedBuild', 'herdBuy', 'securityBuy', 'powerInstall', 'powerFuel', 'tractorHub', 'produceSell', 'restaurantCook', 'shopSell', 'shopMeal', 'ghPlant', 'ghWater', 'ghHarvest', 'storeMake', 'shedChoose', 'kakumaGive', 'kakumaGiveStore', 'give']);
+const ACTIONS = new Set<Action['type']>(['achClaim', 'achDaily', 'levelClaim', 'partnerSave', 'buy', 'sell', 'bookTraining', 'task', 'finishStep', 'water', 'harvest', 'redeem', 'collect', 'newSeason', 'trialNew', 'trialPlant', 'trialNextDay', 'trialRecipe', 'plotSet', 'bizPartner', 'bizBuy', 'bizDemo', 'tidyClear', 'csaDone', 'animalCare', 'animalLarder', 'animalPrevent', 'checkFix', 'coopBuild', 'shedBuild', 'herdBuy', 'securityBuy', 'powerInstall', 'powerFuel', 'tractorHub', 'produceSell', 'produceSellGrades', 'storageSet', 'restaurantCook', 'shopSell', 'shopMeal', 'ghPlant', 'ghWater', 'ghHarvest', 'forestPlant', 'forestSell', 'fishTask', 'fishCare', 'storeMake', 'shedChoose', 'kakumaGive', 'kakumaGiveStore', 'give']);
 const EARNED = new Set<Action['type']>(['roundResult', 'trialCheck', 'fieldMark']);
 const FS_ORDER: FsPhase[] = ['create', 'story', 'walk1', 'update', 'review1', 'walkRetry', 'retry', 'walk2', 'review2', 'done'];
 
@@ -876,16 +961,26 @@ function play(s: GameState, a: Action): GameState {
   switch (a.type) {
     case 'climateTick':
       return settleDays(s, s);
-    case 'open':
+    case 'open': {
       // another section of the same screen (a Settings tab, a Shop tab) keeps where Back goes
-      return { ...s, success: morning(s.success), modal: a.modal, fromMenu: s.modal?.kind === a.modal.kind ? s.fromMenu : s.modal?.kind === 'menu' && a.modal.kind !== 'menu', plotSelected: false };
-    case 'close':
+      const fromMenu = s.modal?.kind === a.modal.kind ? s.fromMenu : s.modal?.kind === 'menu' && a.modal.kind !== 'menu';
+      return { ...s, success: morning(s.success), modal: a.modal, fromMenu, back: backAfterOpen(s, a.modal), byAddress: false, plotSelected: false };
+    }
+    case 'close': {
+      // a screen opened from another goes back to it (Farm checks → Animals, a check → the list of checks)
+      const back = s.back ?? [];
+      const to = back[back.length - 1];
+      if (s.modal && s.modal.kind !== 'menu' && to) return { ...s, success: morning(s.success), modal: to.modal, fromMenu: to.fromMenu, back: back.slice(0, -1) };
+      // one thing inside a screen, reached by its address: Back goes up to the screen's list (a check → Farm checks)
+      const up = s.byAddress && s.modal && parentOf(s.modal);
+      if (up) return { ...s, success: morning(s.success), modal: up, byAddress: false };
       // a screen opened from the main menu goes back to the menu
-      return s.fromMenu && s.modal && s.modal.kind !== 'menu' ? { ...s, success: morning(s.success), modal: { kind: 'menu' }, fromMenu: false } : { ...s, success: morning(s.success), modal: null, fromMenu: false };
+      return s.fromMenu && s.modal && s.modal.kind !== 'menu' ? { ...s, success: morning(s.success), modal: { kind: 'menu' }, fromMenu: false, back: [] } : { ...s, success: morning(s.success), modal: null, fromMenu: false, back: [] };
+    }
     case 'ride':
       return { ...s, success: null, modal: null, fromMenu: false, plotSelected: false, roundsOpen: false, roundsTrial: false, roundsView: null, roundsDemo: null, trialsOpen: false, bizOpen: false, worldDemo: null, navSeq: s.navSeq + 1, rideReq: s.rideReq + 1, toast: s.view === 'world' ? s.toast : toast('The tractor is on the 3D farm: switch the farm view in Settings') };
     case 'home':
-      return { ...s, success: morning(s.success), modal: null, fromMenu: false, plotSelected: false, roundsOpen: false, roundsTrial: false, roundsView: null, roundsDemo: null, trialsOpen: false, bizOpen: false, worldDemo: null, navSeq: s.navSeq + 1 };
+      return { ...s, success: morning(s.success), modal: null, fromMenu: false, back: [], plotSelected: false, roundsOpen: false, roundsTrial: false, roundsView: null, roundsDemo: null, trialsOpen: false, bizOpen: false, worldDemo: null, navSeq: s.navSeq + 1 };
     case 'selectPlot':
       return { ...s, plotSelected: a.on };
     case 'onboarded':
@@ -1160,6 +1255,7 @@ function play(s: GameState, a: Action): GameState {
       return {
         ...s,
         trialsOpen: a.open,
+        trialsTab: a.open ? (a.tab ?? 'farms') : undefined,
         roundsOpen: false,
         roundsTrial: false,
         // closed again after being opened from the main menu: back to the menu
@@ -1488,12 +1584,15 @@ function play(s: GameState, a: Action): GameState {
         // passing the first review completes onboarding, so it never repeats
         onboarded: s.onboarded || a.phase === 'walk2',
       };
-    case 'route':
-      return routeTo(s, a.path).reduce(play, s);
+    case 'route': {
+      const next = routeTo(s, a.path).reduce(play, s);
+      return next.modal && next.modal !== s.modal && !next.back?.length && parentOf(next.modal) ? { ...next, byAddress: true } : next;
+    }
     case 'biz':
       return {
         ...s,
         bizOpen: a.open,
+        bizTab: a.open ? (a.tab ?? (s.bizOpen ? s.bizTab : undefined) ?? 'today') : undefined,
         biz: bizOf(s.biz),
         roundsOpen: false,
         roundsTrial: false,
@@ -1651,6 +1750,10 @@ function play(s: GameState, a: Action): GameState {
       const r = doCare(s, a.id);
       return 'error' in r ? { ...s, toast: toast(r.error) } : { ...r.state, ...gainXp(s, 0.02), toast: toast(r.text) };
     }
+    case 'animalLarder': {
+      const r = sellLarder(s);
+      return 'error' in r ? { ...s, toast: toast(r.error) } : { ...r.state, ...gainXp(s, 0.02), toast: toast(r.text) };
+    }
     case 'animalFix': {
       const r = fixIssue(s, a.issue, a.fix);
       if ('error' in r) return { ...s, toast: toast(r.error) };
@@ -1668,7 +1771,9 @@ function play(s: GameState, a: Action): GameState {
     }
     case 'checkDone': {
       const r = checkDone(s, a.subject, a.checked, lifeOf(s.life).day);
-      return { ...r.state, toast: toast(r.text) };
+      // the fish checked all over is step 5 of the pond's training
+      const fishDone = a.subject === 'fish' && r.state.checks?.full?.fish === lifeOf(s.life).day;
+      return { ...r.state, ...(fishDone ? { fish: fishExamined(r.state.fish) } : {}), toast: toast(r.text) };
     }
     case 'animalPrevent': {
       const r = doPrevent(s, a.id);
@@ -1794,6 +1899,29 @@ function play(s: GameState, a: Action): GameState {
       if ('error' in r) return { ...s, toast: toast(r.error) };
       return { ...s, coins: s.coins + r.earned, produce: r.p, ...gainXp(s, 0.03), toast: toast(`Sold ${r.kg} kg at the stall · +${money(r.earned)} · profit ${money(r.earned - r.cost)}`) };
     }
+    case 'produceSellGrades': {
+      const day = lifeOf(s.life).day;
+      const r = sellGrades(s.produce, a.picks, day, achClock.today(), coldRoom(s));
+      if ('error' in r) return { ...s, toast: toast(r.error) };
+      return { ...s, coins: s.coins + r.earned, produce: r.p, ...gainXp(s, 0.03), toast: toast(`Sold ${r.kg} kg at the stall · +${money(r.earned)} · profit ${money(r.earned - r.cost)}`) };
+    }
+    case 'storageSet': {
+      const p = produceOf(s.produce);
+      const m = STORAGE[a.method];
+      if (!m || !isGraded(a.food) || !methodsFor(a.food).includes(a.method)) return { ...s, toast: toast(`${produceName(a.food)} can’t be kept that way`) };
+      const owned = p.owned ?? [];
+      const buy = m.buy && !owned.includes(a.method) ? m.buy : 0;
+      if (buy > s.coins) return { ...s, toast: toast(`${m.name} cost ${money(buy)}: not enough money`) };
+      const nextOwned = buy ? [...owned, a.method] : owned;
+      const ctx = { ...storeCtx(s), owned: nextOwned };
+      if (!canUse(a.method, ctx)) return { ...s, toast: toast(m.needs === 'coldRoom' ? 'The cold room needs the power system’s cooler switched on' : 'Crates in the shade come with the storehouse') };
+      const produce = { ...p, owned: nextOwned, storage: { ...(p.storage ?? {}), [a.food]: a.method } };
+      return { ...s, coins: s.coins - buy, produce, toast: toast(`${produceName(a.food)}: ${m.name.toLowerCase()}${buy ? ` · bought for ${money(buy)}` : ''}`) };
+    }
+    case 'produceRemind': {
+      const p = produceOf(s.produce);
+      return { ...s, produce: { ...p, remind: a.on }, toast: toast(a.on ? 'A reminder each morning to sell before prices drop' : 'Daily sell reminder off') };
+    }
     case 'produceAuto': {
       const p = produceOf(s.produce);
       return { ...s, produce: { ...p, auto: a.on }, toast: toast(a.on ? 'The stall sells what is left of the day’s 25 kg each evening' : 'Daily selling off: you choose what the stall sells') };
@@ -1877,6 +2005,77 @@ function play(s: GameState, a: Action): GameState {
         ...gainXp(s, 0.05),
         toast: toast(`${r.kg} kg of ${c.name.toLowerCase()} into the storehouse · ${harvestLine({ [c.produce]: r.kg })} · +${GREENHOUSE.harvestPoints} points${r.spent ? ` · the plants are spent: plant ${BED_NAMES[a.bed].toLowerCase()} again` : ''}`),
       };
+    }
+    case 'forestSell': {
+      const day = lifeOf(s.life).day;
+      const p = plantOf(a.id);
+      const c = s.climate;
+      const q = quoteSale(s.forest, a.id, a.kind, day, FACTORS.credit.value, payRate(c.level));
+      if (!q.ok) return { ...s, toast: toast(`${p.name}: ${q.why}`) };
+      const forest = sell(s.forest, q, day);
+      if (a.kind === 'crop')
+        return {
+          ...s,
+          forest,
+          coins: s.coins + q.coins,
+          points: s.points + FOREST.cropPoints,
+          ...gainXp(s, 0.02),
+          toast: toast(`${p.name}: ${p.crop.what} sold for ${money(q.coins)} · the plant lives on, no credits lost · +${FOREST.cropPoints} points`),
+        };
+      // felled: the wood's carbon goes back into the air and the credits for it are cancelled (a reversal)
+      const { c: logged } = record(c, `Mini forest · ${p.name} felled for ${p.fell!.what}`, 'land', { emit: { trees: q.co2 } });
+      const cancelled = Math.min(logged.credits, q.credits);
+      return {
+        ...s,
+        forest,
+        coins: s.coins + q.coins,
+        climate: { ...logged, credits: logged.credits - cancelled, seasonCredits: Math.max(0, logged.seasonCredits - cancelled) },
+        ledger: reverse(s.ledger, 'co2', cancelled, `Mini forest: ${p.name} felled`, payClock.today()),
+        ...gainXp(s, 0.02),
+        toast: toast(`${p.name} felled: +${money(q.coins)} · ${Math.round(q.co2)} kg CO₂ back in the air · ${cancelled.toFixed(1)} credits cancelled`),
+      };
+    }
+    case 'forestKeep': {
+      const day = lifeOf(s.life).day;
+      const p = plantOf(a.id);
+      if (keptToday(s.forest, a.id, day)) return { ...s, toast: toast(`${p.name} stays standing`) };
+      return { ...s, forest: keepStanding(s.forest, a.id, day), points: s.points + FOREST.keepPoints, toast: toast(`${p.name} stays standing: it keeps storing carbon · +${FOREST.keepPoints} points`) };
+    }
+    case 'forestPlant': {
+      const day = lifeOf(s.life).day;
+      const t = saplingOf(a.id);
+      const r = canPlant(s.forest, a.id, day);
+      if (!r.ok) return { ...s, toast: toast(`${t.name}: ${r.why}`) };
+      // the tree goes in the next hole: water credits at once, points, and more CO₂ credits each day as it grows
+      const coins = Math.round(t.water * CREDIT_TYPES.water.rate);
+      const today = payClock.today();
+      const n = plantedCount(s.forest) + 1;
+      const planted = addEntry(
+        { ...s, forest: plantTree(s.forest, a.id, day), coins: s.coins + coins, points: s.points + PLANTING.points, ledger: earn(s.ledger, 'water', t.water, coins, `Mini forest: ${t.name} planted`, today), ...gainXp(s, 0.03) },
+        'water',
+        `Water credits · ${t.name} planted in the mini forest`,
+        coins,
+        s.coins + coins,
+        { credits: t.water },
+      );
+      return {
+        ...planted,
+        toast: toast(`${t.name} planted (${n} of ${PLANTING.holes}) · +${t.water} water credits (${money(coins)}) · +${PLANTING.points} points · up to ${(grownRate(a.id) / FACTORS.credit.value).toFixed(2)} more CO₂ credits a day as it grows`),
+      };
+    }
+    case 'fishTask':
+    case 'fishCare': {
+      const day = lifeOf(s.life).day;
+      const r = a.type === 'fishTask' ? fishTask(s.fish, a.id, day, s.coins) : fishCare(s.fish, a.id, day, s.coins);
+      if ('error' in r) return { ...s, toast: toast(r.error) };
+      return { ...s, fish: r.f, coins: s.coins - r.cost, points: s.points + r.points, ...gainXp(s, 0.02), toast: toast(`${r.text} · +${r.points} points`) };
+    }
+    case 'fishHarvest': {
+      const day = lifeOf(s.life).day;
+      const r = fishHarvest(s.fish, day);
+      if ('error' in r) return { ...s, toast: toast(r.error) };
+      const sold = addEntry({ ...s, fish: r.f, coins: s.coins + r.coins, points: s.points + FISH.points.harvest, ...gainXp(s, 0.06) }, 'animals', `Fish pond: ${r.fish} tilapia, ${r.kg} kg`, r.coins, s.coins + r.coins);
+      return { ...sold, toast: toast(`${r.text} for ${money(r.coins)} · +${FISH.points.harvest} points · drain and lime the pond for the next cycle`) };
     }
     case 'storeMake': {
       const day = lifeOf(s.life).day;
@@ -2183,7 +2382,7 @@ function hubAction(s: GameState, a: Extract<Action, { type: 'tractorHub' }>): Ga
 /* ------------------------------------------------------------------ */
 
 const SAVE_KEY = 'lima-farming-game:v2';
-const TRANSIENT: (keyof GameState)[] = ['award', 'success', 'sfx', 'fromMenu', 'navSeq', 'rideReq', 'modal', 'plotSelected', 'toast', 'roundsOpen', 'roundsView', 'roundsDemo', 'worldDemo', 'trialsOpen', 'roundsTrial', 'bizOpen'];
+const TRANSIENT: (keyof GameState)[] = ['award', 'success', 'sfx', 'fromMenu', 'back', 'byAddress', 'trialsTab', 'bizTab', 'navSeq', 'rideReq', 'modal', 'plotSelected', 'toast', 'roundsOpen', 'roundsView', 'roundsDemo', 'worldDemo', 'trialsOpen', 'roundsTrial', 'bizOpen'];
 
 /** Design-review links (?review or ?screen) use a throwaway game so they never touch a player's save. */
 export const reviewing = () => {
@@ -2209,13 +2408,14 @@ function loadSaved(): GameState {
   try {
     const raw = window.localStorage.getItem(SAVE_KEY);
     if (!raw) return initialState;
-    const saved = JSON.parse(raw);
+    // every farm keeps cows: a game saved without them gets the starting cows once
+    const saved = giveCows(JSON.parse(raw));
     // Saves from before the farm had one owner may carry a reminder about neighbours.
     if (typeof saved.note === 'string' && /Achieng|neighbour/i.test(saved.note)) saved.note = 'Check every bed often: open Rounds.';
     // Saves from before the maize prices were real (a bag at KSh 240) take the new ones, unless the player typed their own.
     const p = saved.prices;
     if (p && p.farmgate === 12 && p.market === 24 && p.transport === 24 && p.storage === 24) saved.prices = DEFAULT_PRICES;
-    return { ...initialState, ...saved, fromMenu: false, navSeq: 0, rideReq: 0, modal: null, plotSelected: false, toast: null, success: null, sfx: null, award: null, ach: achOfSave(saved.ach), roundsOpen: false, roundsView: null, roundsDemo: null, worldDemo: null, trialsOpen: false, bizOpen: false, roundsTrial: false, rounds: { ...initialState.rounds, ...(saved.rounds ?? {}) }, settings: { ...DEFAULT_SETTINGS, ...(saved.settings ?? {}) }, climate: { ...initialClimate, ...(saved.climate ?? {}) } };
+    return { ...initialState, ...saved, fromMenu: false, navSeq: 0, rideReq: 0, modal: null, plotSelected: false, toast: null, success: null, sfx: null, award: null, ach: achOfSave(saved.ach), roundsOpen: false, roundsView: null, roundsDemo: null, worldDemo: null, trialsOpen: false, bizOpen: false, roundsTrial: false, rounds: { ...initialState.rounds, ...(saved.rounds ?? {}) }, settings: { ...DEFAULT_SETTINGS, ...(saved.settings ?? {}), volume: volumeSettings(saved.settings?.volume) }, climate: { ...initialClimate, ...(saved.climate ?? {}) } };
   } catch {
     return initialState;
   }
@@ -2267,7 +2467,13 @@ function syncToCloud(state: GameState) {
 /** The game's state, saved to the phone. Saving waits for a short pause (the farm world changes the state many times a
     second while the farmer works), and happens at once when the game is hidden or closed. */
 export function useGame() {
-  const [state, dispatch] = useReducer(reducer, undefined, load);
+  const [state, send] = useReducer(reducer, undefined, load);
+  // a reset replaces the whole game: partner tracking (src/partners/tracking.ts) does not count it as play
+  const dispatch = useCallback((a: Action) => {
+    if (a.type === 'reset') skipPartnerSignals();
+    send(a);
+  }, []);
+  usePartnerSignals(state);
   const latest = useRef(state);
   // the state as last saved (or loaded): only a change is written
   const saved = useRef(state);

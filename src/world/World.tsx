@@ -1,3 +1,6 @@
+import { ForestIcon } from '../forest/art';
+import { SAPLINGS, canPlant, forestOf, plantingGrown } from '../forest/model';
+import { fishOf } from '../fish/model';
 import { LoadGuard } from '../net/LoadGuard';
 import { Suspense, useEffect, useMemo, useRef, useState, type Dispatch, type PointerEvent as RPointerEvent } from 'react';
 import { KakumaPopup } from '../events/Kakuma';
@@ -44,7 +47,7 @@ import {
   type TreatJob,
   type SprayFor,
 } from './field';
-import { BILLBOARDS, FarmWorld, PLACES, STAGE_H, STAGE_W, TRACTOR_BOARD, type Fx } from './engine';
+import { BILLBOARDS, FarmWorld, PLACES, STAGE_H, STAGE_W, STOREHOUSE_WALK, TRACTOR_BOARD, type Fx } from './engine';
 import { slotBrand, type SlotId } from '../partners/data';
 import { useSlotView } from '../partners/track';
 import { BrandMark, openOffer } from '../partners/ui';
@@ -565,6 +568,20 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ghKey]);
+  // the mini forest's top half: the trees planted in its holes, and the next hole while a tree can go in today
+  const fo = forestOf(s.forest);
+  const foGrown = fo.holes.map(h => (h ? plantingGrown(h, farmDay) : -1));
+  const foNext = SAPLINGS.some(t => canPlant(fo, t.id, farmDay).ok) ? fo.holes.findIndex(h => !h) : null;
+  const foKey = `${foGrown.map(g => Math.round(g * 10)).join(',')}|${foNext}`;
+  useEffect(() => {
+    eng.current?.setForest(foGrown, foNext);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [foKey]);
+  // the fish pond's school: shown once stocked, bigger as they grow
+  const fi = fishOf(s.fish);
+  useEffect(() => {
+    eng.current?.setFish(fi.fish, fi.grams);
+  }, [fi.fish, fi.grams]);
   const store = produceOf(s.produce).store;
   const COLORS: Partial<Record<string, string>> = { tomatoes: '#e2382a', capsicum: '#3f9a3a', cucumber: '#2f7a32', strawberries: '#e0364a', chillies: '#d42a1e', sukuma: '#2f7d3a', sauce: '#b8281e', jam: '#c21f45', chillisauce: '#e0581e', pickles: '#8fae3a', flour: '#f3ead2' };
   const shelf = {
@@ -736,12 +753,19 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
     if (p === 'mission') return dispatch({ type: 'trials', open: true });
     // the cow pen and the chicken coop: the animals' page (a coop still to build opens on it)
     if (p === 'power') return dispatch({ type: 'open', modal: { kind: 'power', tab: powerOn(st) ? 'today' : 'build' } });
+    // the mini forest's sign: its trees, bushes and grasses (src/forest)
+    if (p === 'forest') return dispatch({ type: 'open', modal: { kind: 'forest', tab: 'tree' } });
+    // the planting holes in the forest's top half, or the plus over the next one: plant today's tree
+    if (p === 'planting') return dispatch({ type: 'open', modal: { kind: 'forest', tab: 'plant' } });
+    // the fish pond: today's care once the fish are in, the training steps until then (src/fish)
+    if (p === 'fishpond') return dispatch({ type: 'open', modal: { kind: 'fish', tab: fishOf(st.fish).stocked === null ? 'steps' : 'today' } });
     if (p === 'pen' || p === 'coop') {
       const l = lifeOf(st.life);
       // the coop is upgraded from day 1, the cow shed from day 3; the daily care starts on day 2
       if (p === 'coop' && coopOpen(st) && (!l.coop || !careOpen(st))) return dispatch({ type: 'open', modal: { kind: 'animals', tab: 'coop' } });
       if (p === 'pen' && shedOpen(st) && !l.shed) return dispatch({ type: 'open', modal: { kind: 'animals', tab: 'shed' } });
-      if (!careOpen(st)) return say(`The cows are in your care from day ${LIFE.startDay}: sleep at the farmhouse first`);
+      // before the care starts, the pen opens on the milk and eggs the farm started with, while they wait to be sold
+      if (!careOpen(st) && !l.larder) return say(`The cows are in your care from day ${LIFE.startDay}: sleep at the farmhouse first`);
       return dispatch({ type: 'open', modal: { kind: 'animals', tab: 'today' } });
     }
     if (p === 'hire') return setHub(hireInfo(st).ready ? 'hire' : 'yard');
@@ -758,7 +782,17 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
       const n = ghNeeds(st.greenhouse, day).statuses;
       const first = (['ready', 'thirsty', 'empty'] as const).map(k => n.indexOf(k)).find(i => i >= 0) ?? 0;
       if (p === 'greenhouse') return dispatch({ type: 'open', modal: { kind: 'greenhouse', bed: first } });
-      return dispatch({ type: 'open', modal: { kind: 'storehouse', tab: n.includes('ready') ? 'harvest' : 'store' } });
+      // the storehouse's square is out front, its door at the back on the lane: the farmer walks round to the door
+      // first, and the store opens there (unless the walk is stopped on the way, or another screen opened meanwhile)
+      const w = eng.current;
+      if (!w) return;
+      say('Walking round to the storehouse door');
+      return w.walkRoute(STOREHOUSE_WALK, () => {
+        const now = sRef.current;
+        if (now.modal) return;
+        const ready = ghNeeds(now.greenhouse, lifeOf(now.life).day).statuses.includes('ready');
+        dispatch({ type: 'open', modal: { kind: 'storehouse', tab: ready ? 'harvest' : 'store' } });
+      });
     }
     if (p === 'house') {
       const tk = nextTask(st.field, tr, dayNumber(), st.coins);
@@ -1424,7 +1458,7 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
       {!working && !tidying && !jobWork && !anchors.job && !anchors.plot && !anchors.riding && placeBtn && !overlay && !(s.roundsOpen || s.trialsOpen || s.bizOpen || s.modal) && (
         <div className="hud-place" style={{ left: Math.min(STAGE_W - 150, Math.max(150, anchors.farmer.x)), top: Math.min(STAGE_H - 60, anchors.farmer.y + 70) }}>
           <button type="button" data-pad-primary className={`hud-plot is-enter is-${anchors.place}`} onClick={enterPlace} aria-label={placeBtn.aria}>
-            {placeBtn.icon ? <TaskGlyph icon={placeBtn.icon} /> : <span className="hud-place-emoji" aria-hidden>{placeBtn.emoji}</span>}
+            {placeBtn.forest ? <span className="hud-place-emoji" aria-hidden><ForestIcon size={22} /></span> : placeBtn.icon ? <TaskGlyph icon={placeBtn.icon} /> : <span className="hud-place-emoji" aria-hidden>{placeBtn.emoji}</span>}
             <span>
               <b>{placeBtn.label}</b>
               <i>{placeSub ?? placeBtn.sub}</i>
@@ -1620,7 +1654,7 @@ function PlotTimer({ at, start, ms, verb, what }: { at: { x: number; y: number }
 /* ---------------- icons ---------------- */
 
 /** What the button on each place's white square says: the player taps it to start that activity. */
-function placeButton(p: Place, carry: GameState['field']['carry']): { label: string; sub: string; aria: string; icon?: TaskIcon; emoji?: string } {
+function placeButton(p: Place, carry: GameState['field']['carry']): { label: string; sub: string; aria: string; icon?: TaskIcon; emoji?: string; forest?: true } {
   const pick = (item: 'seeds' | 'fertilizer' | 'sprayer' | 'water', label: string, icon: TaskIcon) => {
     const held = carry === item;
     return { label, sub: held ? 'In your hands' : 'Tap to pick up', aria: `${label}${held ? ' (already carrying it)' : ''}`, icon };
@@ -1656,6 +1690,12 @@ function placeButton(p: Place, carry: GameState['field']['carry']): { label: str
       return { label: 'Open the storehouse', sub: 'Store, harvest, produce', aria: 'Open the storehouse', emoji: '📦' };
     case 'storage':
       return { label: 'Open the storage', sub: 'Freezer cold room', aria: 'Open the storage', emoji: '❄️' };
+    case 'forest':
+      return { label: 'Visit the mini forest', sub: 'Grown trees, and a tree to plant each day', aria: 'Visit the mini forest', forest: true };
+    case 'planting':
+      return { label: "Plant today's tree", sub: 'One native tree a day in the holes', aria: "Plant today's tree", emoji: '🌱' };
+    case 'fishpond':
+      return { label: 'See the fish pond', sub: 'Tilapia · aquaculture training', aria: 'See the fish pond', emoji: '🐟' };
   }
 }
 
@@ -1867,3 +1907,4 @@ function BillboardTag({ bill, dispatch }: { bill: NonNullable<Anchors['bill']>; 
     </button>
   );
 }
+

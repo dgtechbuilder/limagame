@@ -5,9 +5,10 @@
      completed flow (the story told, the first session done, a season sold, a harvest in, a tractor job or a day
      of the tractor business finished).
    The feel follows the reward sounds of mobile base-building games: short, punchy, major key, metallic shimmer.
-   Settings → Sound effects turns them off; they play at Settings → Sound's level (src/audio/volume.ts). */
+   The background score ducks under each one (src/audio/ambience.ts duck). Settings → Sound effects turns them off; they play at Settings → Sound's level (src/audio/volume.ts). */
 
 import { gainOf } from './audio/volume';
+import { duck } from './audio/ambience';
 
 export type SfxKind = 'action' | 'flow';
 
@@ -165,7 +166,7 @@ function render(kind: SfxKind, rate: number): Promise<AudioBuffer | null> {
 }
 
 let sleep: number | undefined;
-async function play(kind: SfxKind) {
+async function play(kind: SfxKind, delay = 0) {
   sfxLog.push(kind);
   if (sfxLog.length > 50) sfxLog.shift();
   if (!on || gainOf('effects') <= 0) return;
@@ -181,9 +182,12 @@ async function play(kind: SfxKind) {
     const level = ac.createGain();
     level.gain.value = gainOf('effects');
     src.connect(level).connect(ac.destination);
-    src.start();
+    src.start(ac.currentTime + delay);
+    // the score dips under the cue, so the reward is heard clearly over it (more for a fanfare than for a ding)
+    if (kind === 'flow') duck(0.4, 1.3);
+    else duck(0.7, 0.35);
     // the audio thread rests once the cue has played
-    sleep = window.setTimeout(() => void ac.suspend().catch(() => undefined), (buf.duration + 0.5) * 1000);
+    sleep = window.setTimeout(() => void ac.suspend().catch(() => undefined), (buf.duration + delay + 0.5) * 1000);
   } catch {
     /* no sound on this device: the game goes on */
   }
@@ -200,15 +204,16 @@ export function warmSfx() {
 /** A short gap between cues, so one tap that finishes both an action and its flow plays only the bigger one. */
 let lastAt = 0;
 let lastKind: SfxKind | null = null;
-function cue(kind: SfxKind) {
+function cue(kind: SfxKind, delay = 0) {
   const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
   if (now - lastAt < 250 && (lastKind === 'flow' || kind === lastKind)) return;
   lastAt = now;
   lastKind = kind;
-  void play(kind);
+  void play(kind, delay);
 }
 
+/** `delay` (seconds): wait that long, so the action's own sound (src/audio/actions.ts) is heard first */
 export const sfx = {
-  action: () => cue('action'),
-  flow: () => cue('flow'),
+  action: (delay = 0) => cue('action', delay),
+  flow: (delay = 0) => cue('flow', delay),
 };

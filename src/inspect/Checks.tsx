@@ -9,7 +9,7 @@ import { lifeOf } from '../livestock/model';
 import { money } from '../money';
 import type { Action, GameState } from '../state';
 import { checksOf, earlyToday, plannedOf } from './model';
-import { CHECK_ORDER, subjectOf } from './subjects';
+import { CHECK_ORDER, PLANTS, isPlant, subjectOf } from './subjects';
 import type { SubjectId } from './types';
 import { urgentOf } from './urgent';
 
@@ -18,9 +18,11 @@ import { urgentOf } from './urgent';
    opens its examination (src/livestock/Exam.tsx). Below, every job planned from a check, soonest first, to do now.
    Opened from the main menu (Farm checks), and from the Animals, Power and tractor pages for their own check. */
 
-export function ChecksPage({ s, dispatch, subject: first }: { s: GameState; dispatch: Dispatch<Action>; subject?: SubjectId }) {
-  const [open, setOpen] = useState<SubjectId | null>(first ?? null);
+export function ChecksPage({ s, dispatch, subject: open }: { s: GameState; dispatch: Dispatch<Action>; subject?: SubjectId }) {
   const close = () => dispatch({ type: 'close' });
+  // a check opens at its own address (/farm-checks/water); Back from it comes back to this list, or to the screen it
+  // was opened from (Animals)
+  const setOpen = (id: SubjectId) => dispatch({ type: 'open', modal: { kind: 'checks', subject: id } });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && dispatch({ type: 'close' });
     window.addEventListener('keydown', onKey);
@@ -83,7 +85,7 @@ export function ChecksPage({ s, dispatch, subject: first }: { s: GameState; disp
       <p className="set-title-bar">
         <span aria-hidden="true">🔍</span> <b>Farm checks</b>
       </p>
-      {open && <CheckExam s={s} dispatch={dispatch} subject={open} onClose={() => (first ? close() : setOpen(null))} />}
+      {open && <CheckExam s={s} dispatch={dispatch} subject={open} onClose={close} />}
     </div>
   );
 }
@@ -91,5 +93,27 @@ export function ChecksPage({ s, dispatch, subject: first }: { s: GameState; disp
 /** One check opened from here: an animal's with its problem showing as red parts, the rest with what is red now. */
 export function CheckExam({ s, dispatch, subject, onClose }: { s: GameState; dispatch: Dispatch<Action>; subject: SubjectId; onClose: () => void }) {
   if (subjectOf(subject).group) return <Routine s={s} dispatch={dispatch} subject={subject} onClose={onClose} />;
+  if (subject === 'farm' || isPlant(subject)) return <PlantsThenFarm s={s} dispatch={dispatch} subject={subject} onClose={onClose} />;
   return <Exam s={s} dispatch={dispatch} subject={subject} onClose={onClose} />;
+}
+
+/** Checking the farm is two steps: a plant up close first (maize, beans, kale or tomatoes, each drawn like the
+    animals), then the farm itself. A plant's own card opens the first step alone. */
+function PlantsThenFarm({ s, dispatch, subject, onClose }: { s: GameState; dispatch: Dispatch<Action>; subject: SubjectId; onClose: () => void }) {
+  const farm = subject === 'farm';
+  const [stage, setStage] = useState<'plant' | 'farm'>('plant');
+  const [crop, setCrop] = useState<SubjectId>(farm ? 'plant' : subject);
+  if (stage === 'farm') return <Exam key="farm" s={s} dispatch={dispatch} subject="farm" stepOf="step 2 of 2: the farm" onClose={onClose} />;
+  return (
+    <Exam
+      key={crop}
+      s={s}
+      dispatch={dispatch}
+      subject={crop}
+      crops={{ list: PLANTS, pick: setCrop }}
+      stepOf={farm ? 'step 1 of 2: the plants' : undefined}
+      then={farm ? { label: 'Step 2: examine the farm', go: () => setStage('farm') } : undefined}
+      onClose={onClose}
+    />
+  );
 }

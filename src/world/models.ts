@@ -346,11 +346,14 @@ function tallTree(scale = 1): Part[] {
     stand in straight rows with open lanes between them, so the farmer can run through; a few tall, skinny trees rise
     out of the rows. Grass tufts and small bushes grow at the foot of the trees. Placed the same way every time (no
     randomness). Returns the parts and where each trunk stands (the farmer walks round the trunks only). */
-export function forest(x0: number, z0: number, x1: number, z1: number): { parts: Part[]; floor: Part[]; trunks: { x: number; z: number; r: number }[] } {
+export function forest(x0: number, z0: number, x1: number, z1: number): { parts: Part[]; floor: Part[]; trunks: { x: number; z: number; r: number }[]; holes: { x: number; z: number }[] } {
   const floor: Part[] = [
     { geo: roundRect(x0 - 0.4, z0 - 0.4, x1 + 0.4, z1 + 0.4, 1.4), color: '#4c9a3c', m: at(0, 0.006, 0) },
     { geo: roundRect(x0, z0, x1, z1, 1.1), color: '#3d8434', m: at(0, 0.011, 0) },
   ];
+  // the forest is cut in half: the top rows (further from the camera) are the planting ground, holes dug in a
+  // lighter, open floor where the player plants a tree a day (src/forest); the lower rows are the grown forest
+  const holes: { x: number; z: number }[] = [];
   const parts: Part[] = [];
   const trunks: { x: number; z: number; r: number }[] = [];
   const jit = (i: number, k: number) => Math.sin(i * 12.9898 + k * 78.233) * 0.5;
@@ -362,10 +365,17 @@ export function forest(x0: number, z0: number, x1: number, z1: number): { parts:
   const rows = Math.floor((z1 - z0 - 2 * inset) / sz) + 1;
   const ox = (x0 + x1) / 2 - ((cols - 1) * sx) / 2;
   const oz = (z0 + z1) / 2 - ((rows - 1) * sz) / 2;
+  const top = Math.floor(rows / 2);
+  const split = oz + (top - 0.5) * sz;
+  floor.push({ geo: roundRect(x0 + 0.15, z0 + 0.15, x1 - 0.15, split, 0.9), color: '#62a844', m: at(0, 0.016, 0) });
+  // the holes: four across each of the top rows (closer than the grown trees: young trees need less room)
+  const hx = (x1 - x0 - 2 * inset) / 3;
+  for (let r = 0; r < top; r++) for (let c = 0; c < 4; c++) holes.push({ x: x0 + inset + c * hx, z: oz + r * sz });
   let i = 0;
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       i++;
+      if (r < top) continue;
       const tx = ox + c * sx + jit(i, 1) * 0.12;
       const tz = oz + r * sz + jit(i, 2) * 0.12;
       const tall = (r * 3 + c * 5) % 7 === 2;
@@ -392,7 +402,26 @@ export function forest(x0: number, z0: number, x1: number, z1: number): { parts:
       }
     }
   }
-  return { parts, floor, trunks };
+  return { parts, floor, trunks, holes };
+}
+
+/** The planting ground's holes (the forest's top half): a ring of dug soil round each, and in it nothing yet (a dark
+    hole), or a young tree tied to its stake, bigger as it grows (`grown` 0..1; below 0: an empty hole). */
+export function forestHoles(holes: { x: number; z: number }[], grown: number[]): Part[] {
+  const parts: Part[] = [];
+  holes.forEach((h, i) => {
+    const g = grown[i] ?? -1;
+    parts.push({ geo: G.disc, color: C.soilDry, m: at(h.x, 0.022, h.z, { sx: 1.15, sz: 0.95 }) });
+    if (g < 0) {
+      parts.push({ geo: G.disc, color: C.soilWet, m: at(h.x, 0.03, h.z, { sx: 0.6, sz: 0.48 }) });
+      parts.push({ geo: G.dodec, color: C.soilDark, m: at(h.x + 0.5, 0.05, h.z - 0.2, { s: 0.32, sy: 0.14 }) });
+      return;
+    }
+    parts.push({ geo: G.disc, color: C.mulch, m: at(h.x, 0.03, h.z, { sx: 0.75, sz: 0.62 }) });
+    if (g < 0.6) parts.push({ geo: G.cyl6, color: '#c9a36a', m: at(h.x + 0.16, 0.45, h.z, { sx: 0.04, sy: 0.9, sz: 0.04 }) });
+    parts.push(...place(farmTree(0.3 + 0.62 * g, i % 2), at(h.x, 0, h.z, { ry: i * 1.3 })));
+  });
+  return parts;
 }
 
 export function signTexture(n: number) {
@@ -872,38 +901,124 @@ export function flowers(): Part[] {
   return out;
 }
 
-export function house(): Part[] {
-  const roofL = new THREE.BoxGeometry(1, 1, 1);
-  return [
-    { geo: G.box, color: C.wall, m: at(0, 1.5, 0, { sx: 6.4, sy: 3, sz: 4.4 }) },
-    { geo: roofL, color: C.roof, m: at(0, 3.55, 1.15, { sx: 7.2, sy: 0.3, sz: 3.0, rx: -0.62 }) },
-    { geo: roofL, color: C.roofDark, m: at(0, 3.55, -1.15, { sx: 7.2, sy: 0.3, sz: 3.0, rx: 0.62 }) },
-    { geo: G.box, color: C.wall, m: at(-3.15, 3.45, 0, { sx: 0.1, sy: 1.2, sz: 3.6 }) },
-    { geo: G.box, color: C.wall, m: at(3.15, 3.45, 0, { sx: 0.1, sy: 1.2, sz: 3.6 }) },
-    { geo: G.box, color: '#a25a3c', m: at(2.0, 4.2, -0.6, { sx: 0.6, sy: 1.4, sz: 0.6 }) },
-    { geo: G.box, color: '#8b4f2e', m: at(0, 1.05, 2.22, { sx: 1.2, sy: 2.1, sz: 0.1 }) },
-    { geo: G.sphere, color: '#f2c230', m: at(0.4, 1.05, 2.3, { s: 0.12 }) },
-    { geo: G.box, color: C.white, m: at(-2.0, 1.7, 2.21, { sx: 1.3, sy: 1.1, sz: 0.08 }) },
-    { geo: G.box, color: C.window, m: at(-2.0, 1.7, 2.26, { sx: 1.05, sy: 0.85, sz: 0.06 }) },
-    { geo: G.box, color: C.white, m: at(2.0, 1.7, 2.21, { sx: 1.3, sy: 1.1, sz: 0.08 }) },
-    { geo: G.box, color: C.window, m: at(2.0, 1.7, 2.26, { sx: 1.05, sy: 0.85, sz: 0.06 }) },
-    { geo: G.box, color: C.woodPlank, m: at(0, 0.12, 2.75, { sx: 2.2, sy: 0.24, sz: 1.0 }) },
-    { geo: G.box, color: '#f3a65a', m: at(-2.0, 1.12, 2.4, { sx: 1.4, sy: 0.18, sz: 0.3 }) },
-    { geo: G.box, color: '#f3a65a', m: at(2.0, 1.12, 2.4, { sx: 1.4, sy: 0.18, sz: 0.3 }) },
-  ];
-}
+/* ---------------- walk-in buildings: the house, the tool shed and the tractor garage ----------------
+   Each is a glass house (glassHouse below) with solid walls to the waist, glass above, and a tinted see-through roof,
+   so the farmer stays in sight inside. Built at the origin, the front (+z) towards the camera. */
 
-export function shed(): Part[] {
+/** The farmhouse: w × d, its door in the middle of the front wall. */
+export const HOUSE = { w: 6.4, d: 4.4, h: 2.3, door: { side: 'z+' as const, at: 0, width: 1.2 } };
+export const houseShell = () => {
+  const s = glassHouse({ w: HOUSE.w, d: HOUSE.d, h: HOUSE.h, rise: 1.1, frame: C.white, glass: '#dceff3', door: HOUSE.door, plinth: { h: 1.0, color: C.wall }, roof: C.roof });
+  // the chimney and the porch step
+  s.frame.push(
+    { geo: G.box, color: '#a25a3c', m: at(2.0, 3.1, -0.9, { sx: 0.55, sy: 1.6, sz: 0.55 }) },
+    { geo: G.box, color: C.woodPlank, m: at(0, 0.12, HOUSE.d / 2 + 0.5, { sx: 2.2, sy: 0.24, sz: 1.0 }) },
+  );
+  return s;
+};
+/** Inside the house: a wooden floor, the bed (back left), a table and two chairs, the kitchen dresser (back right). */
+export function houseInside(): Part[] {
+  const { w, d } = HOUSE;
   return [
-    { geo: G.box, color: C.woodPlank, m: at(0, 1.4, -1.5, { sx: 5, sy: 2.8, sz: 0.25 }) },
-    { geo: G.box, color: C.woodPlank, m: at(-2.4, 1.4, 0, { sx: 0.25, sy: 2.8, sz: 3.2 }) },
-    { geo: G.box, color: C.woodPlank, m: at(2.4, 1.4, 0, { sx: 0.25, sy: 2.8, sz: 3.2 }) },
-    { geo: G.box, color: '#8b5a2b', m: at(0, 3.0, 0, { sx: 5.6, sy: 0.25, sz: 4.0, rx: 0.12 }) },
-    { geo: G.box, color: '#a8703a', m: at(-1.4, 0.45, -0.8, { sx: 0.9, sy: 0.9, sz: 0.9 }) },
-    { geo: G.box, color: '#a8703a', m: at(1.5, 0.35, -0.9, { sx: 0.7, sy: 0.7, sz: 0.7 }) },
-    { geo: G.box, color: '#7b4a22', m: at(0, 0.02, 0, { sx: 4.6, sy: 0.04, sz: 3.0 }) },
+    { geo: G.box, color: '#b98a55', m: at(0, 0.04, 0, { sx: w + 0.1, sy: 0.08, sz: d + 0.1 }) },
+    { geo: G.box, color: '#d9a46b', m: at(0, 0.085, 0, { sx: w - 0.1, sy: 0.02, sz: d - 0.1 }) },
+    // a woven rug
+    { geo: G.box, color: '#e8c867', m: at(-0.2, 0.1, 0.5, { sx: 2.2, sy: 0.01, sz: 1.4 }) },
+    { geo: G.box, color: '#d9573c', m: at(-0.2, 0.105, 0.5, { sx: 1.8, sy: 0.01, sz: 0.2 }) },
+    // the bed: a wooden frame, a red blanket, a white pillow
+    { geo: G.box, color: C.woodDark, m: at(-2.3, 0.3, -1.1, { sx: 1.4, sy: 0.4, sz: 2.0 }) },
+    { geo: G.box, color: '#d9573c', m: at(-2.3, 0.55, -0.9, { sx: 1.3, sy: 0.14, sz: 1.5 }) },
+    { geo: G.box, color: '#ffffff', m: at(-2.3, 0.58, -1.8, { sx: 1.1, sy: 0.16, sz: 0.4 }) },
+    { geo: G.box, color: C.woodDark, m: at(-2.3, 0.7, -2.08, { sx: 1.4, sy: 0.8, sz: 0.1 }) },
+    // the table, a bowl of fruit, two chairs
+    { geo: G.cyl, color: C.woodPlank, m: at(0.4, 0.72, -0.7, { sx: 1.1, sy: 0.06, sz: 1.1 }) },
+    { geo: G.cyl6, color: C.woodDark, m: at(0.4, 0.38, -0.7, { sx: 0.12, sy: 0.7, sz: 0.12 }) },
+    { geo: G.sphere, color: '#f2c230', m: at(0.35, 0.82, -0.7, { s: 0.14 }) },
+    { geo: G.sphere, color: '#e84a3a', m: at(0.5, 0.82, -0.62, { s: 0.12 }) },
+    { geo: G.box, color: C.wood, m: at(-0.35, 0.4, -0.7, { sx: 0.42, sy: 0.08, sz: 0.42 }) },
+    { geo: G.box, color: C.wood, m: at(-0.55, 0.7, -0.7, { sx: 0.06, sy: 0.6, sz: 0.42 }) },
+    { geo: G.box, color: C.wood, m: at(1.15, 0.4, -0.7, { sx: 0.42, sy: 0.08, sz: 0.42 }) },
+    { geo: G.box, color: C.wood, m: at(1.35, 0.7, -0.7, { sx: 0.06, sy: 0.6, sz: 0.42 }) },
+    // the dresser: plates and a pot on its shelves
+    { geo: G.box, color: C.woodDark, m: at(2.2, 0.75, -1.9, { sx: 1.6, sy: 1.4, sz: 0.45 }) },
+    { geo: G.box, color: C.woodPlank, m: at(2.2, 1.0, -1.65, { sx: 1.5, sy: 0.05, sz: 0.1 }) },
+    { geo: G.cyl, color: '#ffffff', m: at(1.8, 1.2, -1.75, { sx: 0.3, sy: 0.04, sz: 0.3, rx: Math.PI / 2 }) },
+    { geo: G.cyl, color: '#7cc8f0', m: at(2.2, 1.2, -1.75, { sx: 0.3, sy: 0.04, sz: 0.3, rx: Math.PI / 2 }) },
+    { geo: G.cyl, color: '#9aa3a8', m: at(2.65, 1.6, -1.9, { sx: 0.34, sy: 0.3, sz: 0.34 }) },
   ];
 }
+/** What the farmer walks round inside the house (local rects: x0, x1, z0, z1). */
+export const HOUSE_FURNITURE = [
+  [-3.0, -1.6, -2.1, -0.1],
+  [-0.15, 0.95, -1.25, -0.15],
+  [1.4, 3.0, -2.2, -1.65],
+] as const;
+
+/** The tool shed, where the seed sacks, the fertilizer and the sprayer are kept: wide open on its front (+x, the
+    yard side, where the pickups stand). w along x, d along z. */
+export const TOOL_SHED = { w: 3.6, d: 5.4, h: 2.1, door: { side: 'x+' as const, at: 0, width: 4.4 } };
+export const toolShedShell = () => glassHouse({ w: TOOL_SHED.w, d: TOOL_SHED.d, h: TOOL_SHED.h, rise: 0.7, frame: C.woodDark, glass: '#e3efe9', door: TOOL_SHED.door, plinth: { h: 1.0, color: C.woodPlank }, roof: '#a8703a' });
+export function toolShedInside(): Part[] {
+  const { w, d } = TOOL_SHED;
+  const back = -w / 2 + 0.35;
+  const out: Part[] = [
+    { geo: G.box, color: '#7b4a22', m: at(0, 0.02, 0, { sx: w, sy: 0.04, sz: d }) },
+    // a rack along the back wall: sacks on the low shelf, tins on the high one
+    { geo: G.box, color: C.woodDark, m: at(back, 0.55, 0, { sx: 0.5, sy: 0.06, sz: d - 0.6 }) },
+    { geo: G.box, color: C.woodDark, m: at(back, 1.25, 0, { sx: 0.5, sy: 0.06, sz: d - 0.6 }) },
+    { geo: G.box, color: '#a8703a', m: at(0.3, 0.45, -1.9, { sx: 0.9, sy: 0.9, sz: 0.9 }) },
+    { geo: G.box, color: '#a8703a', m: at(0.5, 0.35, 1.9, { sx: 0.7, sy: 0.7, sz: 0.7 }) },
+  ];
+  for (const z of [-2.2, -1.6, 2.2]) for (const y of [0.55, 1.25]) out.push({ geo: G.cyl6, color: C.woodDark, m: at(back, y / 2, z, { sx: 0.06, sy: y, sz: 0.06 }) });
+  for (let i = 0; i < 5; i++) out.push({ geo: G.sphere, color: i % 2 ? '#e8d9b0' : '#dcc58e', m: at(back, 0.8, -1.8 + i * 0.85, { sx: 0.4, sy: 0.45, sz: 0.36 }) });
+  for (let i = 0; i < 6; i++) out.push({ geo: G.cyl, color: ['#2f8a3a', '#e0362b', '#2a6fd6'][i % 3], m: at(back, 1.42, -1.9 + i * 0.75, { sx: 0.22, sy: 0.3, sz: 0.22 }) });
+  // a hoe and a rake against the side wall
+  out.push({ geo: G.cyl6, color: '#8b5a2b', m: at(-0.3, 0.8, -d / 2 + 0.2, { sx: 0.05, sy: 1.6, sz: 0.05, rx: 0.15 }) });
+  out.push({ geo: G.cyl6, color: '#8b5a2b', m: at(0.2, 0.8, -d / 2 + 0.2, { sx: 0.05, sy: 1.6, sz: 0.05, rx: 0.15 }) });
+  return out;
+}
+export const TOOL_SHED_FURNITURE = [
+  [-1.8, -1.25, -2.5, 2.5],
+  [-0.15, 0.75, -2.35, -1.45],
+  [0.15, 0.85, 1.55, 2.25],
+] as const;
+
+/** The tractor's garage, right behind where the tractor waits: its whole front (+x, towards the tractor) open, a
+    workbench and the spares inside. */
+export const GARAGE = { w: 2.9, d: 4.2, h: 2.2, door: { side: 'x+' as const, at: 0, width: 3.5 } };
+export const garageShell = () => glassHouse({ w: GARAGE.w, d: GARAGE.d, h: GARAGE.h, rise: 0.6, frame: C.roofDark, glass: '#dceff3', door: GARAGE.door, plinth: { h: 1.0, color: C.wall }, roof: C.roof });
+export function garageInside(): Part[] {
+  const { w, d } = GARAGE;
+  const back = -w / 2 + 0.3;
+  const out: Part[] = [
+    // a concrete floor with an oil stain, and two wheel ramps' worth of yellow lines
+    { geo: G.box, color: '#c8c6bf', m: at(0, 0.04, 0, { sx: w + 0.1, sy: 0.08, sz: d + 0.1 }) },
+    { geo: G.cyl, color: '#8f8c85', m: at(0.3, 0.085, 0.3, { sx: 0.9, sy: 0.01, sz: 0.6 }) },
+    { geo: G.box, color: '#f2c230', m: at(0.4, 0.086, -0.75, { sx: 1.8, sy: 0.01, sz: 0.08 }) },
+    { geo: G.box, color: '#f2c230', m: at(0.4, 0.086, 0.75, { sx: 1.8, sy: 0.01, sz: 0.08 }) },
+    // the workbench along the back wall, a vice, a toolbox
+    { geo: G.box, color: C.woodDark, m: at(back, 0.45, -0.3, { sx: 0.55, sy: 0.85, sz: 1.9 }) },
+    { geo: G.box, color: C.woodPlank, m: at(back, 0.9, -0.3, { sx: 0.6, sy: 0.06, sz: 2.0 }) },
+    { geo: G.box, color: '#3a3f44', m: at(back + 0.05, 1.0, -1.0, { sx: 0.2, sy: 0.14, sz: 0.24 }) },
+    { geo: G.box, color: '#e0362b', m: at(back, 1.03, 0.3, { sx: 0.3, sy: 0.2, sz: 0.55 }) },
+    // the tool board on the back wall over the bench: a spanner, a hammer, a saw
+    { geo: G.box, color: '#e9d8a6', m: at(-w / 2 + 0.08, 1.55, -0.3, { sx: 0.04, sy: 0.6, sz: 1.6 }) },
+    { geo: G.box, color: '#7d8489', m: at(-w / 2 + 0.11, 1.55, -0.8, { sx: 0.03, sy: 0.4, sz: 0.06 }) },
+    { geo: G.box, color: '#8b5a2b', m: at(-w / 2 + 0.11, 1.5, -0.3, { sx: 0.03, sy: 0.36, sz: 0.06 }) },
+    { geo: G.box, color: '#9aa3a8', m: at(-w / 2 + 0.11, 1.55, 0.2, { sx: 0.03, sy: 0.18, sz: 0.5 }) },
+    // an oil drum and a jerrycan in the far corner
+    { geo: G.cyl, color: '#2a6fd6', m: at(back + 0.05, 0.5, 1.5, { sx: 0.55, sy: 0.9, sz: 0.55 }) },
+    { geo: G.box, color: '#e0362b', m: at(back + 0.6, 0.25, 1.65, { sx: 0.3, sy: 0.45, sz: 0.18 }) },
+  ];
+  // spare tyres, stacked by the front corner
+  for (let i = 0; i < 3; i++) out.push({ geo: G.cyl, color: '#2a2a2a', m: at(0.6, 0.12 + i * 0.22, -1.6, { sx: 0.75, sy: 0.2, sz: 0.75 }) });
+  return out;
+}
+export const GARAGE_FURNITURE = [
+  [-1.45, -0.85, -1.3, 0.7],
+  [-1.45, -0.6, 1.15, 2.1],
+  [0.2, 1.0, -2.0, -1.2],
+] as const;
 
 export function stall(): Part[] {
   const out: Part[] = [
@@ -914,46 +1029,6 @@ export function stall(): Part[] {
   for (const x of [-2, 2]) out.push({ geo: G.cyl6, color: '#8b5a2b', m: at(x, 1.2, 0.55, { sx: 0.16, sy: 2.4, sz: 0.16 }) });
   for (let i = 0; i < 6; i++) out.push({ geo: G.box, color: i % 2 ? '#ffffff' : '#e84a3a', m: at(-1.875 + i * 0.75, 2.6, 0, { sx: 0.75, sy: 0.1, sz: 1.9, rx: 0.25 }) });
   for (let i = 0; i < 7; i++) out.push({ geo: G.cyl, color: C.cob, m: at(-1.5 + i * 0.5, 1.1, -0.1 + (i % 2) * 0.25, { sx: 0.18, sy: 0.45, sz: 0.18, rz: Math.PI / 2 }) });
-  return out;
-}
-
-/** The mini restaurant beside the market stall: a small kiosk with a green roof, a serving counter with a cooking pot
-    and plates, and a bench for customers in front. Centred at the origin, its counter toward +z. */
-export function restaurant(): Part[] {
-  const wood = '#8b5a2b';
-  const out: Part[] = [
-    // the floor and the back wall
-    { geo: G.box, color: '#c9a77a', m: at(0, 0.04, 0, { sx: 2.3, sy: 0.08, sz: 1.7 }) },
-    { geo: G.box, color: '#f2d29b', m: at(0, 1.1, -0.72, { sx: 2.2, sy: 2.2, sz: 0.12 }) },
-    { geo: G.box, color: '#f2d29b', m: at(-1.06, 1.1, -0.1, { sx: 0.1, sy: 2.2, sz: 1.3 }) },
-    { geo: G.box, color: '#f2d29b', m: at(1.06, 1.1, -0.1, { sx: 0.1, sy: 2.2, sz: 1.3 }) },
-    // the roof under a green and yellow striped awning, sloping to the front
-    // the counter
-    { geo: G.box, color: wood, m: at(0, 0.5, 0.55, { sx: 2.1, sy: 1.0, sz: 0.35 }) },
-    { geo: G.box, color: C.woodPlank, m: at(0, 1.03, 0.58, { sx: 2.25, sy: 0.08, sz: 0.5 }) },
-    // a cooking pot and plates on the counter
-    { geo: G.cyl, color: '#5a5f66', m: at(-0.6, 1.2, 0.55, { sx: 0.36, sy: 0.26, sz: 0.36 }) },
-    { geo: G.cyl, color: '#f4f1e8', m: at(-0.6, 1.34, 0.55, { sx: 0.3, sy: 0.02, sz: 0.3 }) },
-    // the menu board on the back wall
-    { geo: G.box, color: '#2b3a2f', m: at(0, 1.6, -0.64, { sx: 1.1, sy: 0.6, sz: 0.04 }) },
-    { geo: G.box, color: '#e9e3c9', m: at(0, 1.72, -0.61, { sx: 0.8, sy: 0.05, sz: 0.02 }) },
-    { geo: G.box, color: '#e9e3c9', m: at(-0.1, 1.56, -0.61, { sx: 0.6, sy: 0.05, sz: 0.02 }) },
-    { geo: G.box, color: '#e9e3c9', m: at(0.05, 1.42, -0.61, { sx: 0.7, sy: 0.05, sz: 0.02 }) },
-    // a bench in front for customers
-    { geo: G.box, color: C.woodPlank, m: at(0, 0.42, 1.3, { sx: 1.6, sy: 0.08, sz: 0.34 }) },
-  ];
-  for (const x of [0.15, 0.55]) {
-    out.push({ geo: G.cyl, color: '#ffffff', m: at(x, 1.09, 0.6, { sx: 0.3, sy: 0.03, sz: 0.3 }) });
-    out.push({ geo: G.sphere, color: x < 0.3 ? '#f3ead2' : '#3f8a2a', m: at(x, 1.13, 0.6, { sx: 0.16, sy: 0.07, sz: 0.16 }) });
-  }
-  for (const x of [-0.7, 0.7]) out.push({ geo: G.box, color: wood, m: at(x, 0.2, 1.3, { sx: 0.1, sy: 0.4, sz: 0.3 }) });
-  // corner posts holding the roof at the front
-  for (const x of [-1.2, 1.2]) out.push({ geo: G.cyl6, color: wood, m: at(x, 1.15, 0.85, { sx: 0.12, sy: 2.3, sz: 0.12 }) });
-  for (let i = 0; i < 5; i++) out.push({ geo: G.box, color: i % 2 ? '#ffd23f' : '#2f9a4a', m: at(-1.08 + i * 0.54, 2.35, 0.05, { sx: 0.54, sy: 0.12, sz: 2.1, rx: 0.16 }) });
-  // a round sign on the roof with a steaming bowl
-  out.push({ geo: G.cyl6, color: wood, m: at(0, 2.75, -0.5, { sx: 0.08, sy: 0.7, sz: 0.08 }) });
-  out.push({ geo: G.cyl, color: '#fff6dc', m: at(0, 3.25, -0.5, { sx: 0.7, sy: 0.08, sz: 0.7, rx: Math.PI / 2 }) });
-  out.push({ geo: G.sphere, color: '#d9432f', m: at(0, 3.18, -0.43, { sx: 0.26, sy: 0.14, sz: 0.06 }) });
   return out;
 }
 
@@ -980,6 +1055,51 @@ export function pond(): Part[] {
     out.push(...place(rock(0.7 + (i % 3) * 0.2), at(Math.cos(a) * 3.6, 0, Math.sin(a) * 2.75)));
   }
   return out;
+}
+
+/** The fish pond between the farmhouse and the coop (src/fish), centred on (0, 0): w by d. Pea-green water (a
+    fertilised pond) in a ring of packed earth and stones, a floating feed ring of bamboo, the screened inlet pipe at
+    the back, two lily pads and a low name post. The fish are separate (the engine swims them once the pond is stocked). */
+export function fishPond(w: number, d: number): Part[] {
+  const out: Part[] = [
+    { geo: G.disc, color: C.sand, m: at(0, 0.02, 0, { sx: w + 0.7, sz: d + 0.6 }) },
+    { geo: G.disc, color: '#3f9e86', m: at(0, 0.04, 0, { sx: w, sz: d }) },
+    { geo: G.disc, color: '#62bba0', m: at(-w * 0.12, 0.05, -d * 0.1, { sx: w * 0.55, sz: d * 0.45 }) },
+    // lily pads
+    { geo: G.disc, color: '#4cae3a', m: at(-w * 0.32, 0.06, d * 0.22, { s: 0.32 }) },
+    { geo: G.disc, color: '#4cae3a', m: at(-w * 0.22, 0.06, d * 0.3, { s: 0.22 }) },
+    { geo: G.disc, color: '#f4c6d0', m: at(-w * 0.3, 0.08, d * 0.2, { s: 0.09 }) },
+  ];
+  // the floating feed ring: four bamboo poles in a square
+  const fx = w * 0.2;
+  const fz = -d * 0.05;
+  for (const [x, z, sx, sz] of [
+    [fx, fz - 0.22, 0.5, 0.05],
+    [fx, fz + 0.22, 0.5, 0.05],
+    [fx - 0.22, fz, 0.05, 0.5],
+    [fx + 0.22, fz, 0.05, 0.5],
+  ] as const)
+    out.push({ geo: G.box, color: '#d9b65e', m: at(x, 0.07, z, { sx, sy: 0.05, sz }) });
+  // the inlet pipe from the back, with its mesh screen
+  out.push({ geo: G.cyl, color: '#9aa3a8', m: at(-w * 0.25, 0.12, -d / 2 - 0.15, { sx: 0.12, sy: 0.6, sz: 0.12, rx: Math.PI / 2 }) });
+  out.push({ geo: G.box, color: '#dfe6e8', m: at(-w * 0.25, 0.12, -d / 2 + 0.16, { sx: 0.2, sy: 0.2, sz: 0.03 }) });
+  // stones round the edge
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2 + 0.2;
+    out.push(...place(rock(0.42 + (i % 3) * 0.1), at((Math.cos(a) * (w + 0.35)) / 2, 0, (Math.sin(a) * (d + 0.3)) / 2)));
+  }
+  // the name post at the back right corner (its board is drawn by the engine)
+  out.push({ geo: G.cyl6, color: '#8b5a2b', m: at(w / 2 + 0.05, 0.45, -d / 2 - 0.05, { sx: 0.1, sy: 0.9, sz: 0.1 }) });
+  return out;
+}
+
+/** One fish of the pond's school, nose to +x: a small olive-grey tilapia, seen from above through the water. */
+export function pondFish(): Part[] {
+  return [
+    { geo: G.sphere, color: '#56634c', m: at(0, 0, 0, { sx: 0.32, sy: 0.07, sz: 0.13 }) },
+    { geo: G.sphere, color: '#8a9a7e', m: at(0.02, 0.02, 0, { sx: 0.2, sy: 0.05, sz: 0.06 }) },
+    { geo: G.box, color: '#c9785a', m: at(-0.2, 0, 0, { sx: 0.09, sy: 0.03, sz: 0.14 }) },
+  ];
 }
 
 /** The farm's water tank beside the pond: a green plastic tank up on a timber stand, with a pump pipe down to the
@@ -1605,11 +1725,69 @@ export function lampPole(): Part[] {
 
 /* ---------------- the cow shed (src/livestock) ---------------- */
 
+/** The cow sheds' roofs, drawn on their own and see-through (the farm sees the cows under them). */
+export const shedRoof = (kind: 'basic' | 'roofed' | 'zero'): Part[] =>
+  kind === 'basic'
+    ? [{ geo: G.box, color: '#c8553d', m: at(0, 2.05, 0, { sx: 4.0, sy: 0.1, sz: 2.9, rx: 0.14 }) }]
+    : kind === 'roofed' ? [{ geo: G.box, color: '#9aa3a8', m: at(0, 2.3, 0, { sx: 5.4, sy: 0.12, sz: 3.8, rx: 0.12 }) }] : [{ geo: G.box, color: C.roofDark, m: at(0, 2.9, 0, { sx: 6.0, sy: 0.14, sz: 4.4, rx: 0.12 }) }];
+
+/* The cow pen's own pieces below use the storybook palette's values (src/art/storybook.tsx SB: wood, stone, water). */
+
+/** The small shelter every pen has (before any upgrade): four posts, a low plank back, straw. Its roof is
+    shedRoof('basic'), see-through. Centred at the origin, about 3.6 × 2.6. */
+export function smallShed(): Part[] {
+  const out: Part[] = [];
+  for (const [x, z] of [[-1.7, -1.15], [1.7, -1.15], [-1.7, 1.15], [1.7, 1.15]]) out.push({ geo: G.cyl6, color: '#82573a', m: at(x, 1.0, z, { sx: 0.16, sy: 2.0, sz: 0.16 }) });
+  out.push({ geo: G.box, color: '#a8744a', m: at(0, 0.45, -1.15, { sx: 3.4, sy: 0.7, sz: 0.08 }) });
+  out.push({ geo: G.box, color: '#c8925f', m: at(0, 0.84, -1.15, { sx: 3.5, sy: 0.06, sz: 0.12 }) });
+  out.push({ geo: G.box, color: C.hay, m: at(0, 0.075, 0, { sx: 3.2, sy: 0.05, sz: 2.1 }) });
+  return out;
+}
+
+/** The cows' drinking trough: a long concrete basin on a low plinth, full of water. Centred at the origin, 1.6 along x. */
+export function waterTrough(): Part[] {
+  const out: Part[] = [{ geo: G.box, color: '#97917f', m: at(0, 0.08, 0, { sx: 1.7, sy: 0.16, sz: 0.7 }) }];
+  out.push({ geo: G.box, color: '#b9b4a4', m: at(0, 0.36, 0.27, { sx: 1.6, sy: 0.4, sz: 0.1 }) });
+  out.push({ geo: G.box, color: '#b9b4a4', m: at(0, 0.36, -0.27, { sx: 1.6, sy: 0.4, sz: 0.1 }) });
+  out.push({ geo: G.box, color: '#b9b4a4', m: at(-0.75, 0.36, 0, { sx: 0.1, sy: 0.4, sz: 0.62 }) });
+  out.push({ geo: G.box, color: '#b9b4a4', m: at(0.75, 0.36, 0, { sx: 0.1, sy: 0.4, sz: 0.62 }) });
+  out.push({ geo: G.box, color: '#6cc7b8', m: at(0, 0.48, 0, { sx: 1.42, sy: 0.04, sz: 0.46 }) });
+  out.push({ geo: G.box, color: '#a6e0d2', m: at(-0.3, 0.505, -0.05, { sx: 0.5, sy: 0.01, sz: 0.12 }) });
+  return out;
+}
+
+/** Grey cobblestones over a rectangle (the cow pen's floor): grey mortar, then rows of rounded stones in shades of
+    grey, every other row shifted half a stone. The same stones every time (no Math.random). */
+export function cobbles(x0: number, z0: number, x1: number, z1: number): Part[] {
+  const greys = ['#c6c7c1', '#b8bab4', '#d2d2cb', '#adb0aa', '#bfc0b8'];
+  const out: Part[] = [{ geo: G.box, color: '#9a9c97', m: at((x0 + x1) / 2, 0.01, (z0 + z1) / 2, { sx: x1 - x0, sy: 0.02, sz: z1 - z0 }) }];
+  const dx = 0.38;
+  const dz = 0.33;
+  let row = 0;
+  for (let z = z0 + dz / 2; z < z1 - 0.1; z += dz, row++) {
+    for (let x = x0 + (row % 2 ? dx : dx / 2); x < x1 - 0.12; x += dx) {
+      const h = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
+      out.push({ geo: G.cyl6, color: greys[Math.floor(h * greys.length)], m: at(x, 0.03, z, { sx: 0.33 + h * 0.04, sy: 0.05, sz: 0.28, ry: h * 1.2 }) });
+    }
+  }
+  return out;
+}
+
+/** A pile of cow manure: a few dark brown lumps heaped up. `s` sizes it. */
+export function manurePile(s = 1): Part[] {
+  const brown = ['#5a3b22', '#6b4729', '#4c311c'];
+  return [
+    { geo: G.sphere, color: brown[0], m: at(0, 0.05 * s, 0, { sx: 0.7 * s, sy: 0.18 * s, sz: 0.55 * s }) },
+    { geo: G.sphere, color: brown[1], m: at(0.12 * s, 0.14 * s, -0.05 * s, { sx: 0.42 * s, sy: 0.2 * s, sz: 0.36 * s }) },
+    { geo: G.sphere, color: brown[2], m: at(-0.16 * s, 0.11 * s, 0.1 * s, { sx: 0.3 * s, sy: 0.14 * s, sz: 0.26 * s }) },
+    { geo: G.sphere, color: brown[1], m: at(0.05 * s, 0.24 * s, 0, { sx: 0.2 * s, sy: 0.12 * s, sz: 0.18 * s }) },
+  ];
+}
+
 /** The roofed shed: timber posts, an iron-sheet roof, a feed trough. Centred at the origin (about 5 × 3.4). */
 export function roofedShed(): Part[] {
   const out: Part[] = [];
   for (const [x, z] of [[-2.4, -1.6], [2.4, -1.6], [-2.4, 1.6], [2.4, 1.6]]) out.push({ geo: G.cyl6, color: C.woodDark, m: at(x, 1.1, z, { sx: 0.18, sy: 2.2, sz: 0.18 }) });
-  out.push({ geo: G.box, color: '#9aa3a8', m: at(0, 2.3, 0, { sx: 5.4, sy: 0.12, sz: 3.8, rx: 0.12 }) });
   out.push({ geo: G.box, color: C.woodPlank, m: at(0, 0.35, -1.5, { sx: 4.4, sy: 0.5, sz: 0.5 }) });
   out.push({ geo: G.box, color: C.hay, m: at(0, 0.62, -1.5, { sx: 4.2, sy: 0.08, sz: 0.4 }) });
   out.push({ geo: G.box, color: '#c9a85c', m: at(0, 0.04, 0.3, { sx: 4.6, sy: 0.06, sz: 2.4 }) });
@@ -1622,7 +1800,6 @@ export function zeroGrazing(): Part[] {
   out.push({ geo: G.box, color: '#e3ddcf', m: at(-2.6, 0.6, 0, { sx: 0.2, sy: 1.0, sz: 3.8 }) });
   out.push({ geo: G.box, color: '#e3ddcf', m: at(2.6, 0.6, 0, { sx: 0.2, sy: 1.0, sz: 3.8 }) });
   for (const [x, z] of [[-2.6, -1.8], [2.6, -1.8], [-2.6, 1.8], [2.6, 1.8]]) out.push({ geo: G.box, color: C.woodDark, m: at(x, 1.4, z, { sx: 0.22, sy: 2.8, sz: 0.22 }) });
-  out.push({ geo: G.box, color: C.roofDark, m: at(0, 2.9, 0, { sx: 6.0, sy: 0.14, sz: 4.4, rx: 0.12 }) });
   out.push({ geo: G.box, color: '#9aa3a8', m: at(0, 2.55, 2.25, { sx: 6.0, sy: 0.14, sz: 0.2 }) });
   out.push({ geo: G.cyl, color: '#2a6fd6', m: at(3.3, 0.7, 2.0, { sx: 0.9, sy: 1.4, sz: 0.9 }) });
   out.push({ geo: G.box, color: '#8f9396', m: at(-1.0, 0.4, -1.4, { sx: 2.6, sy: 0.5, sz: 0.5 }) });
@@ -1664,15 +1841,33 @@ function gable(x: number, y: number, d: number, rise: number): THREE.BufferGeome
   return new THREE.ShapeGeometry(sh).rotateY(Math.PI / 2).translate(x, y, 0);
 }
 
+export type DoorSide = 'x+' | 'x-' | 'z+' | 'z-';
+export interface GlassHouseOpts {
+  w: number;
+  d: number;
+  h: number;
+  rise: number;
+  frame: string;
+  glass: string;
+  /** the wall with the door, where along it (its centre, from the middle of that wall) and how wide the gap is */
+  door: { side: DoorSide; at: number; width: number };
+  /** a low solid wall under the glass */
+  plinth?: { h: number; color: string };
+  /** a tinted roof: its panes (and the gable ends) in this colour, drawn as their own see-through mesh */
+  roof?: string;
+}
+
 /** A glass building's frame and panes, built at the origin: w along x, d along z, walls h high, a gable roof rising
-    `rise` along x. `door`: the wall with the door (+x or -z) and where along it, left open. `plinth`: a solid low wall. */
-export function glassHouse(o: { w: number; d: number; h: number; rise: number; frame: string; glass: string; door: { side: 'x+' | 'z-'; at: number; width: number }; plinth?: { h: number; color: string } }) {
+    `rise` along x. `door`: the wall with the door and where along it, left open. `plinth`: a solid low wall. With
+    `roof`, the roof's panes come back on their own (`roof`), so they can be tinted and a little less clear. */
+export function glassHouse(o: GlassHouseOpts) {
   const { w, d, h, rise } = o;
   const frame: Part[] = [];
   const glass: Part[] = [];
+  const roof: Part[] = [];
   const post = (x: number, z: number, hh = h) => frame.push({ geo: G.box, color: o.frame, m: at(x, hh / 2, z, { sx: 0.07, sy: hh, sz: 0.07 }) });
   const p0 = o.plinth?.h ?? 0;
-  const inDoor = (side: 'x+' | 'z-', t: number) => o.door.side === side && Math.abs(t - o.door.at) < o.door.width / 2;
+  const inDoor = (side: DoorSide, t: number) => o.door.side === side && Math.abs(t - o.door.at) < o.door.width / 2;
   // walls: a pane between each pair of posts (about 1.25 apart), the door's gap left open
   const along = (len: number) => {
     const n = Math.max(2, Math.round(len / 1.25));
@@ -1680,13 +1875,14 @@ export function glassHouse(o: { w: number; d: number; h: number; rise: number; f
   };
   const xs = along(w);
   const zs = along(d);
+  // a post in the door's gap would stand in the way
   for (const x of xs) {
-    post(x, -d / 2);
-    post(x, d / 2);
+    if (!inDoor('z-', x)) post(x, -d / 2);
+    if (!inDoor('z+', x)) post(x, d / 2);
   }
   for (const z of zs.slice(1, -1)) {
-    post(-w / 2, z);
-    post(w / 2, z);
+    if (!inDoor('x-', z)) post(-w / 2, z);
+    if (!inDoor('x+', z)) post(w / 2, z);
   }
   const wallY = p0 + (h - p0) / 2;
   const wallH = h - p0;
@@ -1695,44 +1891,65 @@ export function glassHouse(o: { w: number; d: number; h: number; rise: number; f
   for (let i = 0; i < xs.length - 1; i++) {
     const cx = (xs[i] + xs[i + 1]) / 2;
     const len = xs[i + 1] - xs[i];
-    pane(cx, d / 2, len, true);
-    if (inDoor('z-', cx)) continue;
-    pane(cx, -d / 2, len, true);
+    if (!inDoor('z+', cx)) pane(cx, d / 2, len, true);
+    if (!inDoor('z-', cx)) pane(cx, -d / 2, len, true);
   }
   for (let i = 0; i < zs.length - 1; i++) {
     const cz = (zs[i] + zs[i + 1]) / 2;
     const len = zs[i + 1] - zs[i];
-    pane(-w / 2, cz, len, false);
-    if (inDoor('x+', cz)) continue;
-    pane(w / 2, cz, len, false);
+    if (!inDoor('x-', cz)) pane(-w / 2, cz, len, false);
+    if (!inDoor('x+', cz)) pane(w / 2, cz, len, false);
   }
-  // the door: its frame, and the door itself swung open against the wall
+  // the door: its frame, a lintel over the gap, and the door itself swung open against the wall
   const dw = o.door.width;
-  if (o.door.side === 'x+') {
-    post(w / 2, o.door.at - dw / 2, h);
-    post(w / 2, o.door.at + dw / 2, h);
-    frame.push({ geo: G.box, color: o.frame, m: at(w / 2 + 0.35, h * 0.45, o.door.at + dw / 2 + 0.02, { sx: 0.7, sy: h * 0.9, sz: 0.04 }) });
-    glass.push({ geo: G.box, color: o.glass, m: at(w / 2 + 0.35, h * 0.45, o.door.at + dw / 2 + 0.05, { sx: 0.6, sy: h * 0.8, sz: 0.02 }) });
+  const side = o.door.side;
+  const onX = side === 'x+' || side === 'x-';
+  const sg = side === 'x+' || side === 'z+' ? 1 : -1;
+  const wallAt = onX ? (sg * w) / 2 : (sg * d) / 2;
+  // a point on the door's wall: t along it, n out from it
+  const P = (t: number, n: number) => (onX ? { x: wallAt + sg * n, z: t } : { x: t, z: wallAt + sg * n });
+  for (const t of [o.door.at - dw / 2, o.door.at + dw / 2]) {
+    const q = P(t, 0);
+    post(q.x, q.z, h);
+  }
+  {
+    const q = P(o.door.at, 0);
+    frame.push({ geo: G.box, color: o.frame, m: at(q.x, h - 0.05, q.z, onX ? { sx: 0.08, sy: 0.1, sz: dw } : { sx: dw, sy: 0.1, sz: 0.08 }) });
+  }
+  // a narrow door swings open against the wall outside; a wide one (a garage's) is rolled up under the lintel
+  if (dw <= 1.4) {
+    const q = P(o.door.at + dw / 2 + 0.02, 0.35);
+    frame.push({ geo: G.box, color: o.frame, m: at(q.x, h * 0.45, q.z, onX ? { sx: 0.7, sy: h * 0.9, sz: 0.04 } : { sx: 0.04, sy: h * 0.9, sz: 0.7 }) });
+    if (side === 'x+') glass.push({ geo: G.box, color: o.glass, m: at(w / 2 + 0.35, h * 0.45, o.door.at + dw / 2 + 0.05, { sx: 0.6, sy: h * 0.8, sz: 0.02 }) });
   } else {
-    post(o.door.at - dw / 2, -d / 2, h);
-    post(o.door.at + dw / 2, -d / 2, h);
-    frame.push({ geo: G.box, color: o.frame, m: at(o.door.at + dw / 2 + 0.02, h * 0.45, -d / 2 - 0.35, { sx: 0.04, sy: h * 0.9, sz: 0.7 }) });
+    const q = P(o.door.at, -0.05);
+    frame.push({ geo: G.cyl, color: o.frame, m: at(q.x, h - 0.2, q.z, onX ? { sx: 0.3, sy: dw, sz: 0.3, rx: Math.PI / 2 } : { sx: 0.3, sy: dw, sz: 0.3, rz: Math.PI / 2 }) });
   }
   // the plinth: a low solid wall, the door's gap left open
   if (o.plinth) {
     const pl = o.plinth;
-    const run = (x0: number, x1: number, z0: number, z1: number) => frame.push({ geo: G.box, color: pl.color, m: at((x0 + x1) / 2, pl.h / 2, (z0 + z1) / 2, { sx: Math.max(0.12, x1 - x0), sy: pl.h, sz: Math.max(0.12, z1 - z0) }) });
-    run(-w / 2, w / 2, d / 2, d / 2);
-    run(-w / 2, -w / 2, -d / 2, d / 2);
-    if (o.door.side === 'z-') {
-      run(-w / 2, o.door.at - dw / 2, -d / 2, -d / 2);
-      run(o.door.at + dw / 2, w / 2, -d / 2, -d / 2);
-      run(w / 2, w / 2, -d / 2, d / 2);
-    } else {
-      run(-w / 2, w / 2, -d / 2, -d / 2);
-      run(w / 2, w / 2, -d / 2, o.door.at - dw / 2);
-      run(w / 2, w / 2, o.door.at + dw / 2, d / 2);
-    }
+    const run = (x0: number, x1: number, z0: number, z1: number) => {
+      if (x1 - x0 < 0.01 && z1 - z0 < 0.01) return;
+      frame.push({ geo: G.box, color: pl.color, m: at((x0 + x1) / 2, pl.h / 2, (z0 + z1) / 2, { sx: Math.max(0.12, x1 - x0), sy: pl.h, sz: Math.max(0.12, z1 - z0) }) });
+    };
+    const a = o.door.at - dw / 2;
+    const b = o.door.at + dw / 2;
+    if (side === 'z+') {
+      run(-w / 2, a, d / 2, d / 2);
+      run(b, w / 2, d / 2, d / 2);
+    } else run(-w / 2, w / 2, d / 2, d / 2);
+    if (side === 'z-') {
+      run(-w / 2, a, -d / 2, -d / 2);
+      run(b, w / 2, -d / 2, -d / 2);
+    } else run(-w / 2, w / 2, -d / 2, -d / 2);
+    if (side === 'x-') {
+      run(-w / 2, -w / 2, -d / 2, a);
+      run(-w / 2, -w / 2, b, d / 2);
+    } else run(-w / 2, -w / 2, -d / 2, d / 2);
+    if (side === 'x+') {
+      run(w / 2, w / 2, -d / 2, a);
+      run(w / 2, w / 2, b, d / 2);
+    } else run(w / 2, w / 2, -d / 2, d / 2);
   }
   // the eaves along the long sides, and the rails over the ends
   frame.push({ geo: G.box, color: o.frame, m: at(0, h, -d / 2, { sx: w + 0.08, sy: 0.07, sz: 0.07 }) });
@@ -1748,11 +1965,39 @@ export function glassHouse(o: { w: number; d: number; h: number; rise: number; f
     frame.push({ geo: G.box, color: o.frame, m: at(x, h + rise / 2, -half / 2, { sx: 0.06, sy: 0.06, sz: slope, rx: tilt }) });
     frame.push({ geo: G.box, color: o.frame, m: at(x, h + rise / 2, half / 2, { sx: 0.06, sy: 0.06, sz: slope, rx: -tilt }) });
   }
-  glass.push({ geo: G.box, color: o.glass, m: at(0, h + rise / 2, -half / 2, { sx: w, sy: 0.02, sz: slope, rx: tilt }) });
-  glass.push({ geo: G.box, color: o.glass, m: at(0, h + rise / 2, half / 2, { sx: w, sy: 0.02, sz: slope, rx: -tilt }) });
-  glass.push({ geo: gable(-w / 2, h, d, rise), color: o.glass });
-  glass.push({ geo: gable(w / 2, h, d, rise), color: o.glass });
-  return { frame, glass };
+  const top = o.roof ? roof : glass;
+  const tint = o.roof ?? o.glass;
+  top.push({ geo: G.box, color: tint, m: at(0, h + rise / 2, -half / 2, { sx: w, sy: 0.02, sz: slope, rx: tilt }) });
+  top.push({ geo: G.box, color: tint, m: at(0, h + rise / 2, half / 2, { sx: w, sy: 0.02, sz: slope, rx: -tilt }) });
+  top.push({ geo: gable(-w / 2, h, d, rise), color: tint });
+  top.push({ geo: gable(w / 2, h, d, rise), color: tint });
+  return { frame, glass, roof };
+}
+
+/** What the farmer can't walk through in a walk-in building at (x, z): its four walls, the door's gap left open
+    (world rects, as the farm's `rects`). */
+export function wallRects(x: number, z: number, o: { w: number; d: number; door: { side: DoorSide; at: number; width: number } }) {
+  const { w, d } = o;
+  const t = 0.08;
+  const out: { x0: number; x1: number; z0: number; z1: number }[] = [];
+  const a = o.door.at - o.door.width / 2;
+  const b = o.door.at + o.door.width / 2;
+  // one wall as a run along it (u0..u1) at a fixed place across it (v)
+  const wall = (alongX: boolean, v: number, u0: number, u1: number) => {
+    if (u1 - u0 < 0.01) return;
+    out.push(alongX ? { x0: x + u0, x1: x + u1, z0: z + v - t, z1: z + v + t } : { x0: x + v - t, x1: x + v + t, z0: z + u0, z1: z + u1 });
+  };
+  const side = (s: DoorSide, alongX: boolean, v: number, len: number) => {
+    if (o.door.side === s) {
+      wall(alongX, v, -len / 2, Math.max(-len / 2, a));
+      wall(alongX, v, Math.min(len / 2, b), len / 2);
+    } else wall(alongX, v, -len / 2, len / 2);
+  };
+  side('z-', true, -d / 2, w);
+  side('z+', true, d / 2, w);
+  side('x-', false, -w / 2, d);
+  side('x+', false, w / 2, d);
+  return out;
 }
 
 /** The storage annex beside the storehouse, built at the origin like a big upright freezer: w along x, d along z, h
