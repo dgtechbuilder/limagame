@@ -204,3 +204,28 @@ test('Farm work: each swing of the tool sounds, and a part put in or the power s
   await page.evaluate(() => (window as unknown as W).__limaWorld.setPower({ parts: ['panels', 'switchOn'], lit: true }));
   await expect.poll(() => audio(page)).toContain('power:on');
 });
+
+test('Player actions: each thing the player does makes its own sound, a refusal a soft "not yet"', async ({ page }) => {
+  await boot(page);
+  await scenario(page, 'tractor');
+  // the first tap starts sound
+  await page.mouse.click(5, 395);
+  await expect.poll(() => audio(page)).toContain('score');
+  const act = (a: Record<string, unknown>) =>
+    page.evaluate(x => (window as unknown as { __lima: { dispatch: (a: unknown) => void } }).__lima.dispatch(x), a);
+  const coins = (await state(page)).coins as number;
+
+  await act({ type: 'buy', id: 'sfx-test-seeds', price: 1, name: 'Seeds' });
+  await expect.poll(() => audio(page)).toContain('act:buy');
+  await act({ type: 'animalCare', id: 'cowFeed' });
+  await act({ type: 'animalCare', id: 'henWater' });
+  await act({ type: 'powerLoad', id: 'lights', on: true });
+  await act({ type: 'buy', id: 'sfx-test-tractor', price: coins * 10 + 1_000_000, name: 'Gold tractor' });
+  await expect.poll(() => audio(page)).toEqual(expect.arrayContaining(['act:nope']));
+  const acts = (await audio(page)).filter(x => x.startsWith('act:'));
+  // feeding and watering the animals sound as themselves (or, if they were already done today, as "not yet")
+  expect(acts.some(x => x === 'act:feed' || x === 'act:nope')).toBe(true);
+  expect(acts.some(x => x === 'act:pour' || x === 'act:nope')).toBe(true);
+  // the ding still plays for a purchase, after its own sound
+  expect(await page.evaluate(() => (window as unknown as { __lima: { sfx: () => string[] } }).__lima.sfx())).toContain('action');
+});

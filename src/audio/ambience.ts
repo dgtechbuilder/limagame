@@ -23,13 +23,15 @@ export type Ground = 'grass' | 'soil';
 export const audioLog: string[] = [];
 export const log = (what: string) => {
   audioLog.push(what);
-  if (audioLog.length > 80) audioLog.shift();
+  if (audioLog.length > 200) audioLog.shift();
 };
 
 /* each kind of sound's own trim, under its Settings level: the music sits under everything else */
-type Bus = Exclude<VolumeChannel, 'effects'>;
-const BUSES: Bus[] = ['music', 'steps', 'animals', 'work', 'ambience'];
-const TRIM: Record<Bus, number> = { music: 0.42, steps: 1, animals: 0.8, work: 0.75, ambience: 0.6 };
+/* (the effects bus carries the player's action sounds, src/audio/actions.ts; the reward cues in src/sfx.ts keep their
+   own context) */
+type Bus = VolumeChannel;
+const BUSES: Bus[] = ['music', 'steps', 'animals', 'work', 'ambience', 'effects'];
+const TRIM: Record<Bus, number> = { music: 0.42, steps: 1, animals: 0.8, work: 0.75, ambience: 0.6, effects: 0.8 };
 
 let ac: AudioContext | null = null;
 let noise: AudioBuffer | null = null;

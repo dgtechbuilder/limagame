@@ -89,6 +89,7 @@ import type { SectionId } from './learn/glossary';
 import { bookingRef, courseDate, courseOf, dayText, type TrainingBooking } from './training/data';
 import { GIFT_POINTS, KG_PER_MEAL, STORE_GIFT_KG, addGift, giftOf, kakumaOf, kakumaPhase, produceName, type KakumaState } from './events/model';
 import type { SfxKind } from './sfx';
+import { cueOf, type ActCue } from './audio/actions';
 import { money } from './money';
 import { clearPiece, tidyFor, TIDY_TOTAL, type TidyState } from './tidy/model';
 import { finishRun, soilCare, type CsaState } from './csa/model';
@@ -308,7 +309,8 @@ export type RoundsView = 'map' | 'look' | 'judge' | 'right' | 'wrong' | 'summary
 export interface GameState {
   settings: Settings;
   /** the sound effect the last action earned (App plays it once): a completed action, or a completed flow */
-  sfx: { id: number; kind: SfxKind } | null;
+  /** kind: the reward cue (none for an action that only makes its own sound); act: the action's own sound (src/audio/actions.ts) */
+  sfx: { id: number; kind: SfxKind | null; act?: ActCue | null } | null;
   /** climate tracking: emissions, carbon stored, water, pollution, soil, credits (src/climate/model.ts) */
   climate: ClimateState;
   /** achievements: badges won, the daily streak, certificates (src/achievements/model.ts); missing in older saves */
@@ -861,9 +863,11 @@ export function reducer(s: GameState, a: Action): GameState {
   // a screen that something else opened or closed (a sale, a job taken on) starts a fresh way back
   if (a.type !== 'open' && a.type !== 'close' && a.type !== 'route' && next.back?.length && next.modal?.kind !== s.modal?.kind) next = { ...next, back: [] };
   const kind = soundOf(s, next, a);
+  // and the sound of the action itself: seed into soil, coins counted, a page turned …
+  const act = cueOf(a, s, next, changedState(s, next));
   // an action that finished something counts today as a day played (the streak)
   const tracked = trackFinance(s, trackWallet(s, trackSystems(s, trackEvidence(s, trackAchievements(s, trackLife(s, trackCsa(s, trackWater(s, trackClimate(s, next, a), a), a), a), a, kind !== null), a), a), a));
-  return kind ? { ...tracked, sfx: { id: ++sfxId, kind } } : tracked;
+  return kind || act ? { ...tracked, sfx: { id: ++sfxId, kind, act } } : tracked;
 }
 
 let sfxId = 0;
@@ -889,7 +893,7 @@ function trackFinance(prev: GameState, next: GameState): GameState {
 /** Flows: finishing one of these ends a whole piece of play. */
 const FLOWS = new Set<Action['type']>(['checkDone', 'achClaimAll', 'completeSale', 'trialHarvest', 'bizRun', 'bizHireOut', 'bizContract', 'bizGraduate', 'tractorDone']);
 /** Actions: finishing one of these is one thing done. Some only count when they earned something (their message). */
-const ACTIONS = new Set<Action['type']>(['achClaim', 'achDaily', 'levelClaim', 'partnerSave', 'buy', 'sell', 'bookTraining', 'task', 'finishStep', 'water', 'harvest', 'redeem', 'collect', 'newSeason', 'trialNew', 'trialPlant', 'trialNextDay', 'trialRecipe', 'plotSet', 'bizPartner', 'bizBuy', 'bizDemo', 'tidyClear', 'csaDone', 'animalCare', 'animalLarder', 'animalPrevent', 'checkFix', 'coopBuild', 'shedBuild', 'herdBuy', 'securityBuy', 'powerInstall', 'powerFuel', 'tractorHub', 'produceSell', 'produceSellGrades', 'storageSet', 'restaurantCook', 'shopSell', 'shopMeal', 'ghPlant', 'ghWater', 'ghHarvest', 'storeMake', 'shedChoose', 'kakumaGive', 'kakumaGiveStore', 'give']);
+const ACTIONS = new Set<Action['type']>(['achClaim', 'achDaily', 'levelClaim', 'partnerSave', 'buy', 'sell', 'bookTraining', 'task', 'finishStep', 'water', 'harvest', 'redeem', 'collect', 'newSeason', 'trialNew', 'trialPlant', 'trialNextDay', 'trialRecipe', 'plotSet', 'bizPartner', 'bizBuy', 'bizDemo', 'tidyClear', 'csaDone', 'animalCare', 'animalLarder', 'animalPrevent', 'checkFix', 'coopBuild', 'shedBuild', 'herdBuy', 'securityBuy', 'powerInstall', 'powerFuel', 'tractorHub', 'produceSell', 'produceSellGrades', 'storageSet', 'restaurantCook', 'shopSell', 'shopMeal', 'ghPlant', 'ghWater', 'ghHarvest', 'forestPlant', 'forestSell', 'storeMake', 'shedChoose', 'kakumaGive', 'kakumaGiveStore', 'give']);
 const EARNED = new Set<Action['type']>(['roundResult', 'trialCheck', 'fieldMark']);
 const FS_ORDER: FsPhase[] = ['create', 'story', 'walk1', 'update', 'review1', 'walkRetry', 'retry', 'walk2', 'review2', 'done'];
 
