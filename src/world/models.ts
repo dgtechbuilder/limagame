@@ -1061,6 +1061,51 @@ export function pond(): Part[] {
   return out;
 }
 
+/** The fish pond between the farmhouse and the coop (src/fish), centred on (0, 0): w by d. Pea-green water (a
+    fertilised pond) in a ring of packed earth and stones, a floating feed ring of bamboo, the screened inlet pipe at
+    the back, two lily pads and a low name post. The fish are separate (the engine swims them once the pond is stocked). */
+export function fishPond(w: number, d: number): Part[] {
+  const out: Part[] = [
+    { geo: G.disc, color: C.sand, m: at(0, 0.02, 0, { sx: w + 0.7, sz: d + 0.6 }) },
+    { geo: G.disc, color: '#3f9e86', m: at(0, 0.04, 0, { sx: w, sz: d }) },
+    { geo: G.disc, color: '#62bba0', m: at(-w * 0.12, 0.05, -d * 0.1, { sx: w * 0.55, sz: d * 0.45 }) },
+    // lily pads
+    { geo: G.disc, color: '#4cae3a', m: at(-w * 0.32, 0.06, d * 0.22, { s: 0.32 }) },
+    { geo: G.disc, color: '#4cae3a', m: at(-w * 0.22, 0.06, d * 0.3, { s: 0.22 }) },
+    { geo: G.disc, color: '#f4c6d0', m: at(-w * 0.3, 0.08, d * 0.2, { s: 0.09 }) },
+  ];
+  // the floating feed ring: four bamboo poles in a square
+  const fx = w * 0.2;
+  const fz = -d * 0.05;
+  for (const [x, z, sx, sz] of [
+    [fx, fz - 0.22, 0.5, 0.05],
+    [fx, fz + 0.22, 0.5, 0.05],
+    [fx - 0.22, fz, 0.05, 0.5],
+    [fx + 0.22, fz, 0.05, 0.5],
+  ] as const)
+    out.push({ geo: G.box, color: '#d9b65e', m: at(x, 0.07, z, { sx, sy: 0.05, sz }) });
+  // the inlet pipe from the back, with its mesh screen
+  out.push({ geo: G.cyl, color: '#9aa3a8', m: at(-w * 0.25, 0.12, -d / 2 - 0.15, { sx: 0.12, sy: 0.6, sz: 0.12, rx: Math.PI / 2 }) });
+  out.push({ geo: G.box, color: '#dfe6e8', m: at(-w * 0.25, 0.12, -d / 2 + 0.16, { sx: 0.2, sy: 0.2, sz: 0.03 }) });
+  // stones round the edge
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2 + 0.2;
+    out.push(...place(rock(0.42 + (i % 3) * 0.1), at((Math.cos(a) * (w + 0.35)) / 2, 0, (Math.sin(a) * (d + 0.3)) / 2)));
+  }
+  // the name post at the back right corner (its board is drawn by the engine)
+  out.push({ geo: G.cyl6, color: '#8b5a2b', m: at(w / 2 + 0.05, 0.45, -d / 2 - 0.05, { sx: 0.1, sy: 0.9, sz: 0.1 }) });
+  return out;
+}
+
+/** One fish of the pond's school, nose to +x: a small olive-grey tilapia, seen from above through the water. */
+export function pondFish(): Part[] {
+  return [
+    { geo: G.sphere, color: '#56634c', m: at(0, 0, 0, { sx: 0.32, sy: 0.07, sz: 0.13 }) },
+    { geo: G.sphere, color: '#8a9a7e', m: at(0.02, 0.02, 0, { sx: 0.2, sy: 0.05, sz: 0.06 }) },
+    { geo: G.box, color: '#c9785a', m: at(-0.2, 0, 0, { sx: 0.09, sy: 0.03, sz: 0.14 }) },
+  ];
+}
+
 /** The farm's water tank beside the pond: a green plastic tank up on a timber stand, with a pump pipe down to the
     water and a tap underneath (the tank the Water page tracks, src/water). Centred at the origin; the pipe runs
     toward -z for `pipe` units to reach the pond's edge. */

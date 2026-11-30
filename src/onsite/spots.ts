@@ -39,7 +39,8 @@ export const COW_WATER = { x: WATER_TROUGH.x - 1.25, z: WATER_TROUGH.z };
 
 /** The chicken coop, its run and its feed bin. */
 export const COOP = {
-  feed: at(6.0, -14.0, 6.0, -15.4),
+  // in front of the coop's left end, to the right of the fish pond (world/field.ts FISH_POND_AT)
+  feed: at(7.6, -14.3, 7.6, -15.3),
   drinker: at(10.6, -14.0, 10.6, -15.4),
   nest: at(10.2, -18.4, 9.4, -18.4),
   door: at(7.4, -16.9, 7.5, -17.6),
@@ -47,7 +48,14 @@ export const COOP = {
   feedBin: at(4.4, -17.6, 4.4, -18.6),
 };
 /** Where the hens gather when fed. */
-export const HEN_FEED = { x: 6.0, z: -15.6 };
+export const HEN_FEED = { x: 7.6, z: -15.4 };
+/** The fish pond (src/fish): the feeding spot at its right end, its front edge (the Secchi disc, the fingerlings in),
+    and its left end by the inlet (between the pond and the farmhouse). */
+export const FISH = {
+  feed: at(7.0, -16.3, 6.2, -16.1),
+  front: at(4.6, -14.6, 4.6, -15.8),
+  left: at(3.9, -15.3, 4.6, -16.0),
+};
 
 /** The power yard (src/power): beside each part, outside the fence's blocked ground. */
 export const POWER_SPOTS = {

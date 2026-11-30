@@ -34,6 +34,7 @@ const MarketPage = lazyPage(() => import('./produce/Market'), m => m.MarketPage,
 const ShopFloor = lazyPage(() => import('./shop/Shop'), m => m.ShopFloor, 1);
 const EventsPage = lazyPage(() => import('./events/Events'), m => m.EventsPage, 1);
 const ForestPage = lazyPage(() => import('./forest/Forest'), m => m.ForestPage, 1);
+const FishPondPage = lazyPage(() => import('./fish/FishPond'), m => m.FishPondPage, 1);
 const GreenhousePage = lazyPage(() => import('./greenhouse/Greenhouse'), m => m.GreenhousePage, 1);
 const StorehousePage = lazyPage(() => import('./storehouse/Storehouse'), m => m.StorehousePage, 1);
 const KakumaPage = lazyPage(() => import('./events/Kakuma'), m => m.KakumaPage, 1);
@@ -440,6 +441,11 @@ export default function App() {
         {m?.kind === 'forest' && (
           <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening the mini forest…" />}>
             <ForestPage s={s} dispatch={dispatch} tab={m.tab ?? 'tree'} plant={m.plant} tree={m.tree} />
+          </Suspense></LoadGuard>
+        )}
+        {m?.kind === 'fish' && (
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening the fish pond…" />}>
+            <FishPondPage s={s} dispatch={dispatch} tab={m.tab} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'storehouse' && (

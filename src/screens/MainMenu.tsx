@@ -50,7 +50,8 @@ export function MainMenu({ s, dispatch }: { s: GameState; dispatch: Dispatch<Act
         { label: 'Mini forest', note: 'Native trees, bushes, grass and their climate impact', run: () => open({ kind: 'forest', tab: 'tree' }) },
         { label: 'Storehouse', note: 'Store your harvest, make sauce, jam, flour', run: () => open({ kind: 'storehouse', tab: 'store' }) },
         { label: 'Animals', note: 'Cows, hens, the coop and the cow shed', run: () => open({ kind: 'animals' }) },
-        { label: 'Farm checks', note: 'Examine the cow, chicken, plant, tractor, farm, water and power', run: () => open({ kind: 'checks' }) },
+        { label: 'Fish pond', note: 'Tilapia, and fish farming step by step', run: () => open({ kind: 'fish' }) },
+        { label: 'Farm checks', note: 'Examine the cow, chicken, plant, tractor, farm, water, power and fish', run: () => open({ kind: 'checks' }) },
         { label: 'Security', note: 'Keep thieves off the farm', run: () => open({ kind: 'security' }) },
         { label: 'Shop', note: 'Seeds, fertilizer, tools', run: () => open({ kind: 'shop', tab: 'food' }) },
         {

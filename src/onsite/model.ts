@@ -6,7 +6,7 @@ import { careDoneToday, careDue, careOpen, countOf, lifeOf } from '../livestock/
 import { POWER_STEPS } from '../power/config';
 import { measureOf } from '../security/config';
 import { SHOP_TABS } from '../data';
-import { COOP, COW_MILK, COW_TROUGH, COW_WATER, DELIVERY, FENCE_SPOTS, GREENHOUSE_SPOTS, HEN_FEED, KENNEL, LAMP_SPOTS, PEN, POWER_SPOTS, STORE, TANK_SITE, TRACTOR_SPOTS, type Spot } from './spots';
+import { COOP, COW_MILK, COW_TROUGH, COW_WATER, DELIVERY, FISH, FENCE_SPOTS, GREENHOUSE_SPOTS, HEN_FEED, KENNEL, LAMP_SPOTS, PEN, POWER_SPOTS, STORE, TANK_SITE, TRACTOR_SPOTS, type Spot } from './spots';
 
 /* Jobs done on the farm (the walk and the work by hand). A button on a page (buy the inverter, feed the cows, repair
    the tractor) no longer changes the farm by itself in the 3D farm: the page closes, the farmer walks to the spot (or
@@ -200,11 +200,45 @@ export function jobFor(s: GameState, a: Action): JobSpec | null {
         points: JOB_POINTS,
       };
     }
+    case 'fishTask':
+    case 'fishCare':
+      return fishJob(a.id);
+    case 'fishHarvest':
+      return {
+        key: 'fish:harvest',
+        title: 'Harvest the fish',
+        where: 'the fish pond',
+        icon: '🧺',
+        stops: [stop(FISH.left, 'Pull the seine net', 'Drawing the net across the pond', 'water', 'basket', 3), stop(FISH.front, 'Sort and weigh', 'Sorting the fish into crates on ice', 'harvest', 'basket', 2.5)],
+        points: JOB_POINTS * 2,
+      };
     case 'buy':
       return shopJob(a.id, a.name);
     default:
       return null;
   }
+}
+
+/* ---------------- the fish pond ---------------- */
+
+/** The fish pond's jobs by hand (src/fish): each training job and each day's care at its spot round the pond. */
+function fishJob(id: string): JobSpec | null {
+  const F = FISH;
+  const jobs: Record<string, { title: string; icon: string; stops: JobStop[]; crate?: boolean }> = {
+    drain: { title: 'Drain and dry the pond', icon: '🪣', stops: [stop(F.front, 'Open the outlet', 'Letting the old water out', 'water', 'bucket', 2), stop(F.left, 'Rake the bottom', 'Raking the mud to dry in the sun', 'dig', 'hoe')] },
+    lime: { title: 'Lime the pond', icon: '🪣', crate: true, stops: [stop(F.left, 'Spread the lime', 'Throwing lime over the dry bottom', 'seed', 'bucket'), stop(F.feed, 'Lime the far end', 'Liming the far end and the banks', 'seed', 'bucket')] },
+    fill: { title: 'Fill the pond and add manure', icon: '💧', stops: [stop(F.left, 'Open the inlet', 'Filling a metre deep through the mesh', 'water', null, 2.5), stop(F.front, 'Add the manure', 'Hanging a bag of chicken manure in the water', 'mulch', 'bucket')] },
+    screen: { title: 'Screen the inlet', icon: '🕸', crate: true, stops: [stop(F.left, 'Fit the mesh', 'Tying fine mesh over the inlet pipe', 'stone', 'hammer'), stop(F.feed, 'Screen the outlet', 'Fitting the outlet screen', 'stone', 'hammer')] },
+    buy: { title: 'Bring the fingerlings home', icon: '🐟', crate: true, stops: [stop(F.front, 'Set the bags down', 'Setting the oxygen bags in the shade', 'clear', null)] },
+    float: { title: 'Float the fingerling bags', icon: '🐟', stops: [stop(F.front, 'Float the bags', 'Bags floating: the water warms slowly', 'water', null, 2.5)] },
+    release: { title: 'Release the fingerlings', icon: '🐟', stops: [stop(F.front, 'Tip them in gently', 'Letting the fingerlings swim out', 'water', null, 2.5)] },
+    dawn: { title: 'Watch the pond at dawn', icon: '🌅', stops: [stop(F.front, 'Watch the surface', 'Looking for fish gulping air', 'clear', null, 2)] },
+    feedAm: { title: 'Feed the fish (morning)', icon: '🌾', stops: [stop(F.feed, 'Scatter the pellets', 'Pellets on the feeding ring: watch them go', 'seed', 'bucket', 2.5)] },
+    feedPm: { title: 'Feed the fish (evening)', icon: '🌾', stops: [stop(F.feed, 'Scatter the pellets', 'Pellets on the feeding ring: watch them go', 'seed', 'bucket', 2.5)] },
+    water: { title: 'Check the pond water', icon: '💧', stops: [stop(F.front, 'Lower the Secchi disc', 'Lowering the disc until it vanishes', 'water', null, 2), stop(F.left, 'Top up', 'Letting fresh water in', 'water', null, 1.5)] },
+  };
+  const j = jobs[id];
+  return j ? { key: `fish:${id}`, title: j.title, where: 'the fish pond', icon: j.icon, stops: j.stops, crate: j.crate, points: JOB_POINTS } : null;
 }
 
 function powerJob(id: (typeof POWER_STEPS)[number]['id']): JobSpec {

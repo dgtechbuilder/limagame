@@ -47,6 +47,7 @@ import {
   STORAGE_AT,
   ghBedCenter,
   HOUSE_AT,
+  FISH_POND_AT,
   TOOL_SHED_AT,
   GARAGE_AT,
   followUpLeft,
@@ -94,6 +95,8 @@ import {
   mulchTile,
   place,
   pond,
+  fishPond,
+  pondFish,
   waterTank,
   puddleTile,
   rock,
@@ -221,14 +224,16 @@ export const LAMPS: { x: number; z: number }[] = [
 ];
 export const TRACTOR_BOARD = { x: -17.4, z: 8.6 };
 
-/** The partner billboards across the farm (src/partners/data.ts sets the brand on each): two in the yard either side of
-    the farmhouse path, one by the seed shed and one on the bottom-right corner of the mini forest, against the fence, where
-    it hides only the edge of the trees and none of the farm. Each stands on one steel pole
-    and is turned a little (ry) toward the path the farmer walks. */
+/** The partner billboards (src/partners/data.ts sets the brand on each), one in each corner of the farm so none of
+    them stands in front of the fields, the yard or a building. The two at the top stand against the back fence (behind
+    the cow pen, and above the power yard): the camera looks down from the south, so a board there hides only the
+    fence behind it. The two at the bottom stand against the front fence, either side of the restaurant and the mini
+    forest, where they hide only a corner's edge. Each stands on one steel pole and is turned a little (ry) toward the
+    middle of the farm; the farmer can still walk right under each one for its offer tag. */
 export const BILLBOARDS: { slot: SlotId; x: number; z: number; ry: number }[] = [
-  { slot: 'world-billboard-west', x: -7.6, z: -14.9, ry: 0.14 },
-  { slot: 'world-billboard-east', x: 12.6, z: -14.6, ry: -0.14 },
-  { slot: 'world-billboard-shed', x: -19.0, z: -7.8, ry: 0.2 },
+  { slot: 'world-billboard-west', x: -19.4, z: -20.8, ry: 0.35 },
+  { slot: 'world-billboard-east', x: 19.4, z: -20.8, ry: -0.35 },
+  { slot: 'world-billboard-shed', x: -21.9, z: 17.0, ry: -0.6 },
   { slot: 'world-billboard-forest', x: 20.6, z: 16.5, ry: -0.35 },
 ];
 /** How often a sweep of light crosses a billboard (seconds), and how long it takes. */
@@ -275,6 +280,9 @@ export const PLACES: Record<Place, { x: number; z: number; r: number }> = {
   forest: { x: 14.5, z: 3.3, r: 1.0 },
   /** on the grass at the left of the mini forest's top half, beside its planting holes: plant today's tree (src/forest) */
   planting: { x: 13.9, z: 8.0, r: 1.0 },
+  /** in front of the fish pond's right end, clear of the mission board (which would hide a square straight in front
+      of the pond from the camera) and of the coop's feeding spot: the Fish pond page (src/fish) */
+  fishpond: { x: FISH_POND_AT.x + 1.3, z: FISH_POND_AT.z + 2.5, r: 0.8 },
 };
 
 /** The storehouse's door, in its back wall on the lane. */
@@ -817,6 +825,10 @@ export class FarmWorld {
     }
     whenBrandFontReady(() => this.billboards.forEach(b => b.tex.redraw()));
     smooth.push(...place(pond(), at(18.4, 0, 0)));
+    // the fish pond between the farmhouse and the chicken coop (src/fish), and its name board on the post
+    smooth.push(...place(fishPond(FISH_POND_AT.w, FISH_POND_AT.d), at(FISH_POND_AT.x, 0, FISH_POND_AT.z)));
+    this.addBoard(FISH_POND_AT.x + FISH_POND_AT.w / 2 + 0.05, 1.05, FISH_POND_AT.z - FISH_POND_AT.d / 2 + 0.02, 'FISH POND', 'tilapia · training', '#2f7d6e');
+    this.buildFish();
     // the water tank on its stand at the pond's lower-right edge, above the mini forest, its pump pipe running down into the pond
     smooth.push(...place(waterTank(1.6), at(WATER_TANK.x, 0, WATER_TANK.z)));
     // the cow feeder sits on the pen's front fence, in the open bay (fence(..., 3)): poured from outside, eaten from inside
@@ -927,6 +939,8 @@ export class FarmWorld {
       { x0: -21.6, x1: -11.7, z0: -20.6, z1: -11.15 },
       { x0: 6.9, x1: 9.5, z0: -19.4, z1: -17.4 },
     );
+    // the fish pond: two round stops the farmer slides round (a box would catch a walk past its corner)
+    for (const dx of [-0.45, 0.45]) this.obstacles.push({ x: FISH_POND_AT.x + dx, z: FISH_POND_AT.z, r: 0.55 });
     this.obstacles.push({ x: WATER_TANK.x, z: WATER_TANK.z, r: 1.1 });
     this.obstacles.push({ x: 18.4, z: 0, r: 3.2 }, { x: 4.4, z: -12.4, r: 0.6 });
 
@@ -1015,6 +1029,20 @@ export class FarmWorld {
         g.fillRect(-34, 18, 8, 26);
         g.fillRect(14, 18, 8, 26);
       },
+      fish: g => {
+        g.fillStyle = '#fff';
+        g.beginPath();
+        g.ellipse(-6, 0, 30, 17, 0, 0, Math.PI * 2);
+        g.moveTo(20, 0);
+        g.lineTo(44, -18);
+        g.lineTo(44, 18);
+        g.closePath();
+        g.fill();
+        g.fillStyle = '#2f7d6e';
+        g.beginPath();
+        g.arc(-24, -4, 4, 0, Math.PI * 2);
+        g.fill();
+      },
       hen: g => {
         g.fillStyle = '#fff';
         g.beginPath();
@@ -1100,6 +1128,7 @@ export class FarmWorld {
       ['storage', 'Storage', 'snow', 1.5],
       ['forest', 'Forest', 'tree', 1.7],
       ['planting', 'Plant', 'sprout', 1.5],
+      ['fishpond', 'Fish', 'fish', 1.5],
     ];
     for (const [p, label, glyph, size] of zones) {
       const mat = sharpText(new THREE.MeshBasicMaterial({ map: zoneTexture(label, glyphs[glyph]), transparent: true, depthWrite: false }));
@@ -1520,6 +1549,48 @@ export class FarmWorld {
     this.dirty = true;
   }
 
+  /** The fish pond's school (src/fish): as many shown as the pond has (one for every 30 fish), circling under the
+      water, and their size grows with the fish. */
+  private fish: THREE.Mesh[] = [];
+  private fishShown = 0;
+  private fishSize = 1;
+  private buildFish() {
+    const geo = merge(pondFish());
+    for (let i = 0; i < 10; i++) {
+      const m = new THREE.Mesh(geo, vcMaterial());
+      m.visible = false;
+      this.scene.add(m);
+      this.fish.push(m);
+    }
+  }
+  /** `n`: fish in the pond; `grams`: an average fish's weight. */
+  setFish(n: number, grams: number) {
+    this.fishShown = Math.min(this.fish.length, Math.ceil(n / 30));
+    this.fishSize = 0.7 + Math.min(1, grams / 250) * 0.6;
+    this.fish.forEach((m, i) => (m.visible = i < this.fishShown));
+    this.dirty = true;
+  }
+  /** How many fish the pond shows (the play-tests read it). */
+  fishInPond() {
+    return this.fishShown;
+  }
+  private animateFish(time: number) {
+    if (!this.fishShown) return;
+    const p = FISH_POND_AT;
+    this.fish.forEach((m, i) => {
+      if (i >= this.fishShown) return;
+      // each swims its own loop round the pond, some one way and some the other, bobbing a little
+      const dir = i % 2 ? 1 : -1;
+      const a = dir * time * (0.35 + (i % 3) * 0.08) + i * 1.9;
+      const rx = (p.w / 2) * (0.35 + (i % 4) * 0.12);
+      const rz = (p.d / 2) * (0.3 + ((i + 1) % 3) * 0.15);
+      m.position.set(p.x + Math.cos(a) * rx, 0.06, p.z + Math.sin(a) * rz);
+      // facing along the loop
+      m.rotation.y = -Math.atan2(Math.cos(a) * rz * dir, -Math.sin(a) * rx * dir);
+      m.scale.setScalar(this.fishSize * (0.85 + (i % 3) * 0.1));
+    });
+  }
+
   /** The mini forest's top half: where its planting holes are, what grows in each, and a badge over the next hole
       while a tree can be planted today (src/forest). */
   private forestSpots: { x: number; z: number }[] = [];
@@ -1709,7 +1780,7 @@ export class FarmWorld {
     this.buildCoops();
     for (let i = 0; i < 12; i++) {
       const m = makeChicken();
-      const x = 5.0 + (i % 5) * 1.2;
+      const x = 7.0 + (i % 4) * 1.0;
       const z = -16 + (i % 2) * 1.1 + Math.floor(i / 5) * 0.4;
       m.root.position.set(x, 0, z);
       this.scene.add(m.root);
@@ -2540,6 +2611,7 @@ export class FarmWorld {
     this.dinerCrowd?.update(dt, time);
     this.animateHire(dt);
     this.animateParticles(dt);
+    this.animateFish(time);
     this.sweepBillboards(time);
     if (this.dirty) {
       this.dirty = false;
@@ -2864,7 +2936,7 @@ export class FarmWorld {
       c.m.legs.forEach((l, i) => (l.rotation.x = moving ? Math.sin(time * 6 + i * Math.PI) * 0.4 : 0));
     }
     for (const h of this.hens) {
-      const moving = wander(h, { x0: 4.6, x1: 10.6, z0: -17.0, z1: -14.6 }, 0.9);
+      const moving = wander(h, { x0: 6.8, x1: 10.8, z0: -17.0, z1: -14.4 }, 0.9);
       h.m.head.rotation.x = moving ? 0 : Math.max(0, Math.sin(time * 6 + h.at.x * 3)) * 0.9;
     }
     // the goat: wanders on its farm until chased off

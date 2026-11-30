@@ -1,5 +1,6 @@
 import { ForestIcon } from '../forest/art';
 import { SAPLINGS, canPlant, forestOf, plantingGrown } from '../forest/model';
+import { fishOf } from '../fish/model';
 import { LoadGuard } from '../net/LoadGuard';
 import { Suspense, useEffect, useMemo, useRef, useState, type Dispatch, type PointerEvent as RPointerEvent } from 'react';
 import { KakumaPopup } from '../events/Kakuma';
@@ -576,6 +577,11 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
     eng.current?.setForest(foGrown, foNext);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [foKey]);
+  // the fish pond's school: shown once stocked, bigger as they grow
+  const fi = fishOf(s.fish);
+  useEffect(() => {
+    eng.current?.setFish(fi.fish, fi.grams);
+  }, [fi.fish, fi.grams]);
   const store = produceOf(s.produce).store;
   const COLORS: Partial<Record<string, string>> = { tomatoes: '#e2382a', capsicum: '#3f9a3a', cucumber: '#2f7a32', strawberries: '#e0364a', chillies: '#d42a1e', sukuma: '#2f7d3a', sauce: '#b8281e', jam: '#c21f45', chillisauce: '#e0581e', pickles: '#8fae3a', flour: '#f3ead2' };
   const shelf = {
@@ -751,6 +757,8 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
     if (p === 'forest') return dispatch({ type: 'open', modal: { kind: 'forest', tab: 'tree' } });
     // the planting holes in the forest's top half, or the plus over the next one: plant today's tree
     if (p === 'planting') return dispatch({ type: 'open', modal: { kind: 'forest', tab: 'plant' } });
+    // the fish pond: today's care once the fish are in, the training steps until then (src/fish)
+    if (p === 'fishpond') return dispatch({ type: 'open', modal: { kind: 'fish', tab: fishOf(st.fish).stocked === null ? 'steps' : 'today' } });
     if (p === 'pen' || p === 'coop') {
       const l = lifeOf(st.life);
       // the coop is upgraded from day 1, the cow shed from day 3; the daily care starts on day 2
@@ -1686,6 +1694,8 @@ function placeButton(p: Place, carry: GameState['field']['carry']): { label: str
       return { label: 'Visit the mini forest', sub: 'Grown trees, and a tree to plant each day', aria: 'Visit the mini forest', forest: true };
     case 'planting':
       return { label: "Plant today's tree", sub: 'One native tree a day in the holes', aria: "Plant today's tree", emoji: '🌱' };
+    case 'fishpond':
+      return { label: 'See the fish pond', sub: 'Tilapia · aquaculture training', aria: 'See the fish pond', emoji: '🐟' };
   }
 }
 

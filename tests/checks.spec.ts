@@ -49,7 +49,7 @@ async function tapTheRest(exam: Locator, fixFirst: boolean, fixAll = false) {
 }
 
 test('every part of every check is in exactly one section, in the order they are checked; every early sign is on a part', () => {
-  expect(CHECK_ORDER).toEqual(['cow', 'hen', 'plant', 'tractor', 'farm', 'water', 'power']);
+  expect(CHECK_ORDER).toEqual(['cow', 'hen', 'plant', 'tractor', 'farm', 'water', 'power', 'fish']);
   for (const id of CHECK_ORDER) {
     const def = subjectOf(id);
     const listed = def.sections.flatMap(s => s.parts);
@@ -200,7 +200,7 @@ test('Farm checks: a card for each check; the tractor’s red parts first, the r
   });
   await page.getByRole('button', { name: 'Farm checks', exact: true }).click();
   const hub = page.getByRole('dialog', { name: 'Farm checks' });
-  await expect(hub.locator('.ck-card')).toHaveCount(7);
+  await expect(hub.locator('.ck-card')).toHaveCount(8);
   await expect(hub.locator('.ck-card').nth(3)).toContainText('2 red');
   await hub.getByRole('button', { name: /Examine the tractor/ }).click();
   const exam = page.getByRole('dialog', { name: 'Examine the tractor' });
