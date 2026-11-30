@@ -27,7 +27,7 @@ const TABS: { id: SecurityTab; label: string; icon: string }[] = [
 ];
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
-const SHORT: Record<Target, string> = { crops: 'crops', hens: 'hens', predators: 'predators', cows: 'cows', tools: 'tools', store: 'store', cash: 'cash', water: 'water', diesel: 'diesel' };
+const SHORT: Record<Target, string> = { crops: 'crops', hens: 'hens', predators: 'predators', cows: 'cows', fish: 'fish', birds: 'birds', tools: 'tools', store: 'store', cash: 'cash', water: 'water', diesel: 'diesel' };
 
 export function SecurityPage({ s, dispatch, tab: startTab }: Props) {
   const tab: SecurityTab = startTab ?? 'protect';
@@ -79,7 +79,7 @@ export function SecurityPage({ s, dispatch, tab: startTab }: Props) {
 }
 
 /** A small picture for each thing a measure protects, on its card's chips. */
-const ICON: Record<Target, string> = { crops: '🌽', hens: '🐔', predators: '🦅', cows: '🐄', tools: '🔧', store: '🌾', cash: '💵', water: '💧', diesel: '⛽' };
+const ICON: Record<Target, string> = { crops: '🌽', hens: '🐔', predators: '🦅', cows: '🐄', fish: '🐟', birds: '🐦', tools: '🔧', store: '🌾', cash: '💵', water: '💧', diesel: '⛽' };
 
 /* Protect: one card per measure, three to a row, each with a real photo of what is being bought, what it guards
    (a chip per thing, with how much it cuts the chance of losing it), and its price on the button. */

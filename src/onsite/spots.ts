@@ -3,6 +3,8 @@
    coop door, the power gate, the Train spot, the house, the market: world/engine.ts PLACES), so doing a job never
    opens one by mistake. `face` is what the farmer turns to while working. */
 
+import { COOP_AT, FISH_POND_AT, HOUSE_AT } from '../world/field';
+
 export interface Spot {
   x: number;
   z: number;
@@ -37,24 +39,33 @@ export const COW_TROUGH = { x: FEEDER.x, z: -12.3 };
 /** Where a cow stands to drink, her head over the water trough. */
 export const COW_WATER = { x: WATER_TROUGH.x - 1.25, z: WATER_TROUGH.z };
 
-/** The chicken coop, its run and its feed bin. */
+/** The chicken coop, its run and its feed bin: the coop stands right of the cow pen (world/field.ts COOP_AT), its run in
+    front of it, its nest boxes along its right-hand wall, its feed bin behind it on the right. */
+const CX = COOP_AT.x;
+const CZ = COOP_AT.z;
+const CFRONT = CZ + COOP_AT.d / 2;
 export const COOP = {
-  // in front of the coop's left end, to the right of the fish pond (world/field.ts FISH_POND_AT)
-  feed: at(7.6, -14.3, 7.6, -15.3),
-  drinker: at(10.6, -14.0, 10.6, -15.4),
-  nest: at(10.2, -18.4, 9.4, -18.4),
-  door: at(7.4, -16.9, 7.5, -17.6),
-  west: at(6.3, -18.4, 7.0, -18.4),
-  feedBin: at(4.4, -17.6, 4.4, -18.6),
+  // in the run, in front of the coop's left half
+  feed: at(CX - 0.6, CFRONT + 2.9, CX - 0.6, CFRONT + 1.8),
+  drinker: at(CX + 1.4, CFRONT + 3.0, CX + 1.4, CFRONT + 1.8),
+  nest: at(CX + COOP_AT.w / 2 + 0.75, CZ, CX + COOP_AT.w / 2 - 0.2, CZ),
+  door: at(CX - 0.7, CFRONT + 0.9, CX - 0.7, CFRONT),
+  west: at(CX - COOP_AT.w / 2 - 0.55, CZ, CX - COOP_AT.w / 2 + 0.2, CZ),
+  feedBin: at(CX + COOP_AT.w / 2 + 0.9, CZ - 0.75, CX + COOP_AT.w / 2 + 0.9, CZ - 1.5),
 };
+/** The coop's feed bin, behind the coop on its right (the farmer scoops from it at COOP.feedBin). */
+export const COOP_BIN = { x: CX + COOP_AT.w / 2 + 0.9, z: CZ - 1.5 };
 /** Where the hens gather when fed. */
-export const HEN_FEED = { x: 7.6, z: -15.4 };
-/** The fish pond (src/fish): the feeding spot at its right end, its front edge (the Secchi disc, the fingerlings in),
-    and its left end by the inlet (between the pond and the farmhouse). */
+export const HEN_FEED = { x: CX - 0.6, z: CFRONT + 1.8 };
+/** The fish pond (src/fish, world/field.ts FISH_POND_AT): the feeding spot at its right end (between the pond and the
+    farmhouse), its front edge (the Secchi disc, the fingerlings in), its left end by the inlet (between the pond and the
+    coop), and its back edge, where the bird net is checked and mended. */
+const P = FISH_POND_AT;
 export const FISH = {
-  feed: at(7.0, -16.3, 6.2, -16.1),
-  front: at(4.6, -14.6, 4.6, -15.8),
-  left: at(3.9, -15.3, 4.6, -16.0),
+  feed: at(P.x + P.w / 2 + 0.75, P.z, P.x + P.w / 2 - 0.2, P.z),
+  front: at(P.x - 0.6, P.z + P.d / 2 + 0.95, P.x - 0.6, P.z + P.d / 2 - 0.2),
+  left: at(P.x - P.w / 2 - 0.75, P.z + 0.3, P.x - P.w / 2 + 0.2, P.z + 0.3),
+  net: at(P.x + 0.6, P.z - P.d / 2 - 0.95, P.x + 0.6, P.z - P.d / 2 + 0.2),
 };
 
 /** The power yard (src/power): beside each part, outside the fence's blocked ground. */
@@ -89,7 +100,7 @@ export const STORE = at(-16.0, -3.6, -17.0, -2.8);
 export const DELIVERY = at(3.4, 15.6, 3.4, 17.0);
 /** beside the water tank on its stand by the pond (world/engine.ts WATER_TANK at 19.8, 3.9) */
 export const TANK_SITE = at(18.0, 4.3, 19.8, 3.9);
-export const KENNEL = at(-4.8, -15.0, -4.8, -16.2);
+export const KENNEL = at(HOUSE_AT.x - 4.4, HOUSE_AT.z + 3.0, HOUSE_AT.x - 4.4, HOUSE_AT.z + 1.8);
 export const FENCE_SPOTS: Spot[] = [at(-3.2, 16.4, -3.2, 17.6), at(3.2, 16.4, 3.2, 17.6), at(21.0, -2.0, 22.4, -2.0)];
 
 /** The greenhouse (src/greenhouse, world/field.ts GREENHOUSE_AT at -7.4, 13): its walls are solid, so the beds are

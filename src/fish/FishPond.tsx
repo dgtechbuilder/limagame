@@ -24,6 +24,7 @@ import {
   taskOf,
   valueNow,
   waterOverdue,
+  netTorn,
   type FishState,
   type FishStep,
   type FishTab,
@@ -92,10 +93,17 @@ export function FishPondPage({ s, dispatch, tab: startTab }: Props) {
       <p className="set-title-bar">
         <span aria-hidden="true">🐟</span> Fish pond · <b>{TABS.find(t => t.id === tab)!.label}</b>
       </p>
-      {waterOverdue(f, day) && tab !== 'health' && (
+      {netTorn(f, day) && tab !== 'health' ? (
         <p className="fp-alarm" role="alert">
-          The fish are gasping at dawn: check the water today.
+          The bird net is torn: birds are taking fish, and thieves eye the animals. Mend it today.
         </p>
+      ) : (
+        waterOverdue(f, day) &&
+        tab !== 'health' && (
+          <p className="fp-alarm" role="alert">
+            The fish are gasping at dawn: check the water today.
+          </p>
+        )
       )}
     </div>
   );
@@ -150,13 +158,17 @@ function TaskRow({ s, dispatch, t, step }: { s: GameState; dispatch: Dispatch<Ac
     if (f.stocked === null) right = <span className="lv-done is-later">After stocking</span>;
     else if (careDone(f, id, day)) right = <span className="lv-done" aria-label={`${t.label}: done today`}>✓ Done today</span>;
     else if (jobWaiting(s, `fish:${id}`)) right = <span className="lv-done is-later" aria-label={`${t.label}: on your jobs list`}>🚶 On your list</span>;
-    else
+    else {
+      // a torn net is mended, for twine and a patch
+      const mend = id === 'net' && netTorn(f, day);
+      const cost = mend ? FISH.mendCost : t.cost;
       right = (
-        <Btn tone="go" disabled={s.coins < t.cost} onClick={() => act(s, dispatch, { type: 'fishCare', id })} label={`${t.label}${t.cost ? ` for ${money(t.cost)}` : ''}`}>
-          {id === 'water' ? 'Check' : 'Feed'}
-          {t.cost ? ` · ${money(t.cost)}` : ''}
+        <Btn tone="go" disabled={s.coins < cost} onClick={() => act(s, dispatch, { type: 'fishCare', id })} label={`${mend ? 'Mend the torn bird net' : t.label}${cost ? ` for ${money(cost)}` : ''}`}>
+          {mend ? 'Mend' : id === 'water' || id === 'net' ? 'Check' : 'Feed'}
+          {cost ? ` · ${money(cost)}` : ''}
         </Btn>
       );
+    }
   } else if (t.kind === 'exam') {
     if (done) right = <span className="lv-done" aria-label={`${t.label}: done`}>✓ Done</span>;
     else if (!open || f.stocked === null) right = <span className="lv-done is-later">Not yet</span>;

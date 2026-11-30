@@ -236,6 +236,7 @@ function fishJob(id: string): JobSpec | null {
     feedAm: { title: 'Feed the fish (morning)', icon: '🌾', stops: [stop(F.feed, 'Scatter the pellets', 'Pellets on the feeding ring: watch them go', 'seed', 'bucket', 2.5)] },
     feedPm: { title: 'Feed the fish (evening)', icon: '🌾', stops: [stop(F.feed, 'Scatter the pellets', 'Pellets on the feeding ring: watch them go', 'seed', 'bucket', 2.5)] },
     water: { title: 'Check the pond water', icon: '💧', stops: [stop(F.front, 'Lower the Secchi disc', 'Lowering the disc until it vanishes', 'water', null, 2), stop(F.left, 'Top up', 'Letting fresh water in', 'water', null, 1.5)] },
+    net: { title: 'Check the bird net', icon: '🕸', stops: [stop(F.front, 'Walk the net', 'Looking along the net for tears', 'clear', null, 1.5), stop(F.net, 'Tie up the tears', 'Tying the tears up with twine', 'stone', 'hammer', 2)] },
   };
   const j = jobs[id];
   return j ? { key: `fish:${id}`, title: j.title, where: 'the fish pond', icon: j.icon, stops: j.stops, crate: j.crate, points: JOB_POINTS } : null;

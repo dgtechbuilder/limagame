@@ -49,7 +49,7 @@ export interface LifeEvent {
 }
 
 /** What the morning dialog can show happening: who got in, what was taken, which animal is unwell. */
-export type NightSceneId = 'mongoose' | 'henThief' | 'cowThief' | 'crops' | 'shed' | 'house' | 'water' | 'diesel' | 'sickCow' | 'sickHen' | 'deadCow' | 'deadHen' | 'thirst';
+export type NightSceneId = 'mongoose' | 'henThief' | 'cowThief' | 'fishThief' | 'pondBirds' | 'crops' | 'shed' | 'house' | 'water' | 'diesel' | 'sickCow' | 'sickHen' | 'deadCow' | 'deadHen' | 'thirst';
 
 /** The full farming period, in farm days: the HUD counts the day out of this (Day 5/30). */
 export const FARM_PERIOD_DAYS = 30;

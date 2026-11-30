@@ -1,11 +1,17 @@
-/* The fish pond between the farmhouse and the chicken coop: a small lined pond of Nile tilapia, and the aquaculture
-   training that runs it, step by step, like the crops' farming steps and the animals' daily care.
+/* The fish pond in the animal section, beside the chicken coop: a lined pond of Nile tilapia under a bird net, and the
+   aquaculture training that runs it, step by step, like the crops' farming steps and the animals' daily care.
 
    The training is six steps, in order (STEPS): prepare the pond, stock the fingerlings, feed them, keep the water
    right, check the fish, harvest and sell. The first two are one-off jobs done on the farm (each teaches one thing);
-   from stocking on, the fish need their daily care (a morning feed, an evening feed and a water check), a tap-on-the-
+   from stocking on, the fish need their daily care (a morning feed, an evening feed, a water check and a walk round
+   the bird net), a tap-on-the-
    body check (src/inspect, subject 'fish'), and at plate size they are netted and sold. Then the pond is drained and
-   the next cycle starts at step 1 again. No screens here (FishPond.tsx shows it; the reducer is in src/state.ts).
+   the next cycle starts at step 1 again.
+
+   The bird net: checked and its small tears tied up, it keeps herons, kingfishers and fish eagles off the fish. Left
+   unchecked for FISH.netOpen days in a row it tears open: birds dive through and fly off with fish each night, and the
+   whole animal section looks unwatched, so thieves and predators come for the fish, the hens and the cows too
+   (src/security). Mending a torn net costs twine and a patch. No screens here (FishPond.tsx shows it; the reducer is in src/state.ts).
 
    Numbers are estimates for learning, not advice. A 100 m² pond of 300 all-male tilapia fingerlings (3 a m², the
    usual stocking rate for a fertilised and fed pond in Kenya) grows them from about 10 g to plate size (250 g) in
@@ -14,7 +20,7 @@
 
 export type FishStepId = 'pond' | 'stock' | 'feed' | 'water' | 'health' | 'harvest';
 export type FishTaskId = 'drain' | 'lime' | 'fill' | 'screen' | 'buy' | 'float' | 'release' | 'dawn';
-export type FishCareId = 'feedAm' | 'feedPm' | 'water';
+export type FishCareId = 'feedAm' | 'feedPm' | 'water' | 'net';
 export type FishTab = 'today' | 'steps' | 'health' | 'harvest';
 
 /** One thing to do in a training step. `once`: a job done once a cycle; `care`: the daily care (done once a day);
@@ -58,6 +64,10 @@ export const FISH = {
   waterEvery: 2,
   /** the share of the fish lost on such a dawn */
   gaspLoss: 0.06,
+  /** the bird net tears open after this many days in a row without a check (src/security: birds and thieves then) */
+  netOpen: 4,
+  /** stored money: twine and a patch of net to mend a torn net (KSh 250) */
+  mendCost: 25,
   /** stored money: a feed of floating pellets (about 7 kg at KSh 130), and a kilo of fish at the farm gate (KSh 380) */
   feedCost: 90,
   pricePerKg: 38,
@@ -105,11 +115,12 @@ export const STEPS: FishStep[] = [
   {
     id: 'water',
     n: 4,
-    label: 'Keep the water right',
-    purpose: 'Fish breathe the water: watch its colour and oxygen',
+    label: 'Mind the water and the net',
+    purpose: 'Fish breathe the water, and birds and thieves want them',
     icon: '💧',
     tasks: [
       { id: 'water', kind: 'care', label: 'Check the water', does: 'Lower a Secchi disc; top up with fresh water.', tip: 'Losing sight of the disc at 30 to 40 cm means good green water.', cost: 0, term: 'secchi' },
+      { id: 'net', kind: 'care', label: 'Check the bird net', does: 'Walk round the net over the pond; tie up any tears.', tip: `A hole lets herons and kingfishers in. Left ${FISH.netOpen} days, the net tears open.`, cost: 0, term: 'birdNet' },
       { id: 'dawn', kind: 'once', label: 'Look for gasping at dawn', does: 'At first light, watch the surface for gulping fish.', tip: 'Fish gulping air at dawn are short of oxygen: stop feeding, let fresh water in.', cost: 0 },
     ],
   },
@@ -131,7 +142,7 @@ export const STEPS: FishStep[] = [
   },
 ];
 
-export const CARE_IDS: FishCareId[] = ['feedAm', 'feedPm', 'water'];
+export const CARE_IDS: FishCareId[] = ['feedAm', 'feedPm', 'water', 'net'];
 export const ONCE_IDS: FishTaskId[] = ['drain', 'lime', 'fill', 'screen', 'buy', 'float', 'release', 'dawn'];
 
 export const taskOf = (id: FishTask['id']) => STEPS.flatMap(s => s.tasks).find(t => t.id === id)!;
@@ -192,6 +203,11 @@ export const careDone = (f: FishState, id: FishCareId, day: number) => f.care[id
 /** The water has gone unchecked too long: the fish gasp at dawn. */
 export const waterOverdue = (f: FishState, day: number) => f.stocked !== null && day - (f.care.water ?? f.stocked) >= FISH.waterEvery;
 
+/** Days since the bird net was last checked (counted from stocking until the first check); 0 with no fish in. */
+export const netDays = (f: FishState, day: number) => (f.stocked === null ? 0 : day - (f.care.net ?? f.stocked));
+/** The net has gone unchecked FISH.netOpen days in a row: it is torn open and birds get in. */
+export const netTorn = (f: FishState, day: number) => f.stocked !== null && netDays(f, day) >= FISH.netOpen;
+
 const learn = (f: FishState, id: string): FishState => ({ ...f, done: f.done.includes(id) ? f.done : [...f.done, id], learned: f.learned.includes(id) ? f.learned : [...f.learned, id] });
 
 type Result = { f: FishState; cost: number; points: number; text: string } | { error: string };
@@ -219,8 +235,14 @@ export function doCare(f0: Partial<FishState> | undefined, id: FishCareId, day: 
   const t = taskOf(id);
   if (f.stocked === null) return { error: 'No fish in the pond yet: stock the fingerlings first (step 2)' };
   if (careDone(f, id, day)) return { error: `${t.label}: done today` };
-  if (coins < t.cost) return { error: `You need ${t.cost - coins} more for the pellets` };
+  const torn = id === 'net' && netTorn(f, day);
+  const cost = torn ? FISH.mendCost : t.cost;
+  if (coins < cost) return { error: `You need ${cost - coins} more for ${torn ? 'twine and a patch' : 'the pellets'}` };
   let next = learn({ ...f, care: { ...f.care, [id]: day } }, id);
+  if (id === 'net')
+    return torn
+      ? { f: next, cost, points: FISH.points.care, text: `Net mended: it had gone ${netDays(f, day)} days unchecked and torn open. Patched with twine: birds are kept out again` }
+      : { f: next, cost: 0, points: FISH.points.care, text: 'Bird net checked: a small tear tied up before anything got in' };
   if (id === 'water') return { f: next, cost: 0, points: FISH.points.care, text: `Water checked: the disc goes out of sight at 35 cm, good green water · topped up` };
   let text = `${t.label}: pellets gone in 5 minutes`;
   if (waterOverdue(f, day)) {
@@ -236,6 +258,13 @@ export function doCare(f0: Partial<FishState> | undefined, id: FishCareId, day: 
 export function examined(f0: Partial<FishState> | undefined): FishState {
   const f = fishOf(f0);
   return f.stocked === null ? f : learn(f, 'exam');
+}
+
+/** Fish taken out of the pond (by birds through a torn net, or thieves at night: src/security). */
+export function takeFish(f0: Partial<FishState> | undefined, n: number): FishState {
+  const f = fishOf(f0);
+  const k = Math.min(f.fish, Math.max(0, n));
+  return { ...f, fish: f.fish - k, lost: f.lost + k };
 }
 
 /** Net and sell the fish at plate size; the pond is drained and the next cycle starts at step 1. */

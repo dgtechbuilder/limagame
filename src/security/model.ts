@@ -13,7 +13,8 @@ import { lightsLit } from '../power/model';
 import { lifeOf, type LifeEvent, type LifeState, type NightSceneId } from '../livestock/model';
 import { roll, rollInt } from '../livestock/rand';
 import { isOpen, type UnlockHost } from '../unlock/model';
-import { LATE_HARVEST, MAX_CUT, MEASURES, STORE_THEFT, TAKES, TARGETS, measureOf, type MeasureId, type Target } from './config';
+import { FISH, fishOf, netDays, netTorn, takeFish, type FishState } from '../fish/model';
+import { LATE_HARVEST, MAX_CUT, MEASURES, SECTION_OPEN, STORE_THEFT, TAKES, TARGETS, measureOf, type MeasureId, type Target } from './config';
 
 export interface NightReport {
   /** the farm day the night ended */
@@ -49,6 +50,8 @@ export interface SecurityHost {
   security?: Partial<SecurityState>;
   life?: Partial<LifeState>;
   tank?: Partial<TankState>;
+  /** the fish pond and its bird net (src/fish) */
+  fish?: Partial<FishState>;
   trial: Trial | null;
   biz?: Biz;
   inventory: string[];
@@ -125,6 +128,11 @@ export function exposure(s: SecurityHost, cycleDay: CycleDay, off: MeasureId[] =
   const herd = tank.herd;
   const coop = coopOption(life.coop);
   const shut = !!coop && life.done.closeCoop === life.day;
+  // the pond's bird net torn open: birds get at the fish, and the whole animal section looks unwatched
+  const fish = fishOf(s.fish);
+  const torn = netTorn(fish, life.day);
+  const open = torn ? SECTION_OPEN : 1;
+  const openWhy = torn ? [`the pond’s bird net has been torn ${netDays(fish, life.day)} days: the animal section looks unwatched`] : [];
   const rows: Exposure[] = [];
   const row = (target: Target, at: string | null, mult: number, why: string[], extraCut = 0) => {
     const base = Math.min(0.9, TARGETS[target].base * mult);
@@ -135,10 +143,13 @@ export function exposure(s: SecurityHost, cycleDay: CycleDay, off: MeasureId[] =
   const ripe = !!t && t.phase === 'growing' && cycleDay >= 5;
   row('crops', ripe ? `${t!.plans.length} farm${t!.plans.length === 1 ? '' : 's'} of ripening maize` : null, cycleDay > CHECK_DAYS ? LATE_HARVEST : 1, cycleDay > CHECK_DAYS ? ['ripe and not yet harvested'] : []);
   const henWhy = coop ? (shut ? [`in the ${coop.name.toLowerCase()}, door shut`] : ['the coop door is open']) : ['no coop: they roost in the trees'];
-  row('hens', herd.hens > 0 ? `${herd.hens} hens` : null, coop ? 1 : 1.8, henWhy, shut ? coop!.theft : 0);
-  row('predators', herd.hens > 0 ? `${herd.hens} hens` : null, coop ? 1 : 1.5, henWhy, shut ? coop!.predators : 0);
+  row('hens', herd.hens > 0 ? `${herd.hens} hens` : null, (coop ? 1 : 1.8) * open, [...henWhy, ...openWhy], shut ? coop!.theft : 0);
+  row('predators', herd.hens > 0 ? `${herd.hens} hens` : null, (coop ? 1 : 1.5) * open, [...henWhy, ...openWhy], shut ? coop!.predators : 0);
   const shed = shedOption(life.shed);
-  row('cows', herd.cows > 0 ? `${herd.cows} cow${herd.cows === 1 ? '' : 's'}` : null, 1, shed ? [`in the ${shed.name.toLowerCase()}`] : [], shed?.theft ?? 0);
+  row('cows', herd.cows > 0 ? `${herd.cows} cow${herd.cows === 1 ? '' : 's'}` : null, open, [...(shed ? [`in the ${shed.name.toLowerCase()}`] : []), ...openWhy], shed?.theft ?? 0);
+  const fishIn = fish.stocked !== null && fish.fish > 0 ? `${fish.fish} tilapia in the pond` : null;
+  row('fish', fishIn, open * (fish.grams >= FISH.harvestG / 2 ? 1.5 : 1), [...(fish.grams >= FISH.harvestG / 2 ? ['the fish are big enough to sell'] : []), ...openWhy]);
+  row('birds', torn ? fishIn : null, 1, torn ? [`a hole in the net: ${netDays(fish, life.day)} days unchecked`] : []);
   const tools = toolsIn(s);
   row('tools', tools.length ? `${tools.length} tool${tools.length === 1 ? '' : 's'} in the shed` : null, 1, []);
   const stored = s.stage === 6 && !!s.harvested;
@@ -160,6 +171,9 @@ export function bestAgainst(s: SecurityHost, target: Target, off: MeasureId[] = 
     if (!l.coop) return 'Build a coop and shut its door every night (Animals › Coop).';
     if (l.done.closeCoop !== l.day) return 'Shut the coop door every night (Animals › Today).';
   }
+  if (target === 'birds') return 'Mend the bird net over the pond, then check it every day (Fish pond › Today).';
+  if ((target === 'fish' || target === 'hens' || target === 'predators' || target === 'cows') && netTorn(fishOf(s.fish), lifeOf(s.life).day))
+    return `Mend the pond’s bird net: the torn net leaves the whole animal section open (Fish pond › Today)${best ? `. A ${best.name.toLowerCase()} helps too` : ''}.`;
   if (target === 'crops') return `Harvest on time${best ? `, and a ${best.name.toLowerCase()} cuts the risk by ${Math.round((best.cut.crops ?? 0) * 100)}%` : ''}.`;
   if (target === 'store') return 'Store the harvest in the co-op warehouse, and lock the store.';
   return best ? `${best.name} cuts this risk by ${Math.round((best.cut[target] ?? 0) * 100)}%.` : undefined;
@@ -178,7 +192,7 @@ export const cropsTaken = (s: SecurityHost, cycle: number): number[] => {
 const WATER_PER_L = WATER.transported.price / WATER.transported.litres;
 
 /** The picture the morning dialog shows for a theft of each kind. */
-const SCENE: Partial<Record<Target, NightSceneId>> = { crops: 'crops', hens: 'henThief', predators: 'mongoose', cows: 'cowThief', tools: 'shed', cash: 'house', water: 'water', diesel: 'diesel' };
+const SCENE: Partial<Record<Target, NightSceneId>> = { crops: 'crops', hens: 'henThief', predators: 'mongoose', cows: 'cowThief', fish: 'fishThief', birds: 'pondBirds', tools: 'shed', cash: 'house', water: 'water', diesel: 'diesel' };
 
 /** One night's thefts (and predators). Pays the night's watch first. */
 export function theftNight<S extends SecurityHost>(s: S, seed: string, cycleDay: CycleDay, date: string): { state: S; events: LifeEvent[]; paid: number } {
@@ -218,7 +232,7 @@ export function theftNight<S extends SecurityHost>(s: S, seed: string, cycleDay:
     if (!x.at || x.chance <= 0 || x.target === 'store') continue;
     if (roll(`${seed}:theft:${x.target}`) >= x.chance) continue;
     const tip = bestAgainst(next, x.target, off);
-    const back = x.target !== 'predators' && x.target !== 'cash' && x.target !== 'water' && roll(`${seed}:back:${x.target}`) < recoverFor(x.target, ids);
+    const back = x.target !== 'predators' && x.target !== 'birds' && x.target !== 'cash' && x.target !== 'water' && x.target !== 'fish' && roll(`${seed}:back:${x.target}`) < recoverFor(x.target, ids);
     const take = (n: readonly [number, number]) => rollInt(`${seed}:take:${x.target}`, n[0], n[1]);
     let text = '';
     let value = 0;
@@ -247,6 +261,18 @@ export function theftNight<S extends SecurityHost>(s: S, seed: string, cycleDay:
         if (!back) herd.cows -= 1;
         value = LIFE.price.cow;
         text = 'A cow was led away from the pen in the night.';
+        break;
+      }
+      case 'fish':
+      case 'birds': {
+        const f = fishOf(next.fish);
+        const n = Math.min(f.fish, take(x.target === 'fish' ? TAKES.fish : TAKES.birds));
+        next = { ...next, fish: takeFish(f, n) };
+        value = Math.round(((n * f.grams) / 1000) * FISH.pricePerKg);
+        text =
+          x.target === 'fish'
+            ? `Thieves dragged a net through the fish pond in the night: ${n} tilapia gone.`
+            : `Birds got in through the torn net: a heron and the kingfishers flew off with ${n} fish.`;
         break;
       }
       case 'tools': {
@@ -289,7 +315,7 @@ export function theftNight<S extends SecurityHost>(s: S, seed: string, cycleDay:
       events.push({ kind: 'recovered', text: `${text} ${(finder && FOUND[finder]) ?? 'It was found again: it is back.'}`, scene: SCENE[x.target] });
     } else {
       lost += value;
-      events.push({ kind: x.target === 'predators' ? 'predator' : 'theft', text, value: value || undefined, tip, scene: SCENE[x.target] });
+      events.push({ kind: x.target === 'predators' || x.target === 'birds' ? 'predator' : 'theft', text, value: value || undefined, tip, scene: SCENE[x.target] });
     }
   }
   const t = next.trial;

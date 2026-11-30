@@ -3184,6 +3184,10 @@ a.ach-claim.pj-mail { display: inline-flex; align-items: center; text-decoration
 .ns-tear { animation: nstear 1.6s ease-in infinite; }
 @keyframes nstear { 0% { transform: none; opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
 .ns-fade { animation: nsfade 4s ease-in-out infinite alternate; }
+.ns-fly-off { animation: nsflyoff 4s ease-in infinite; }
+@keyframes nsflyoff { 0% { transform: translate(0, 28px); opacity: 0; } 12% { opacity: 1; } 30% { transform: translate(0, 26px); } 92% { opacity: 1; } 100% { transform: translate(90px, -60px); opacity: 0; } }
+.ns-flap { animation: nsflap 0.35s ease-in-out infinite alternate; transform-origin: -4px 0; }
+@keyframes nsflap { from { transform: rotate(-18deg); } to { transform: rotate(22deg); } }
 @keyframes nsfade { to { opacity: 0.6; } }
 .ns-hot { animation: nshot 1s ease-in-out infinite alternate; }
 @keyframes nshot { to { transform: scale(1.12); } }

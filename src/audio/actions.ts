@@ -98,7 +98,7 @@ export function cueOf(a: Action, s: GameState, next: GameState, changed: boolean
       return 'rustle';
     // the fish pond
     case 'fishCare':
-      return a.id === 'water' ? 'pour' : 'splash';
+      return a.id === 'water' ? 'pour' : a.id === 'net' ? 'rustle' : 'splash';
     case 'fishTask':
       return a.id === 'lime' ? 'sprinkle' : a.id === 'drain' ? 'dig' : a.id === 'screen' ? 'ratchet' : a.id === 'buy' ? 'buy' : a.id === 'dawn' ? 'page' : 'splash';
     case 'fishHarvest':
