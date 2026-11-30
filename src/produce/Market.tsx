@@ -40,7 +40,7 @@ export function MarketPage({ s, dispatch }: { s: GameState; dispatch: Dispatch<A
         { id: 'sell' as MarketTab, label: 'Sell today', icon: '🧺' },
         { id: 'restaurant' as MarketTab, label: 'Restaurant', icon: '🍲' },
         { id: 'nutrition' as MarketTab, label: 'Nutrition', icon: '🥗' },
-        { id: 'sales' as MarketTab, label: 'Sales', icon: '≡' },
+        { id: 'sales' as MarketTab, label: 'Sales', icon: '🧾' },
       ]}
       tab={tab}
       onTab={setTab}

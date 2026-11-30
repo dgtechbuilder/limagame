@@ -11,9 +11,9 @@ import { dayText } from '../training/data';
    main menu, or Climate › Land & pay. */
 
 const TABS: { id: WalletTab; label: string; icon: string }[] = [
-  { id: 'history', label: 'History', icon: '≡' },
+  { id: 'history', label: 'History', icon: '🧾' },
   { id: 'climate', label: 'Climate payments', icon: '🌍' },
-  { id: 'summary', label: 'Summary', icon: '◎' },
+  { id: 'summary', label: 'Summary', icon: '📊' },
 ];
 
 const signed = (n: number) => `${n >= 0 ? '+' : '−'}${money(Math.abs(n))}`;

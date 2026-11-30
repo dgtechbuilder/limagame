@@ -1,3 +1,4 @@
+import { SettingsIcon } from './Icons';
 import { createContext, useContext, type CSSProperties } from 'react';
 
 /* Navigation that every screen shares: Back (one step), Menu (the main menu), Farm (all the way home).
@@ -56,7 +57,9 @@ export function NavBar({
       )}
       {showSettings && (
         <button type="button" className="nav-btn" onClick={nav.settings} aria-label="Settings">
-          <i aria-hidden="true">⚙</i>
+          <i aria-hidden="true">
+            <SettingsIcon size={12} color="currentColor" />
+          </i>
           <span>Settings</span>
         </button>
       )}

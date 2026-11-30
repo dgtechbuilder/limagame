@@ -22,8 +22,8 @@ type Props = { s: GameState; dispatch: Dispatch<Action>; tab?: SecurityTab };
 
 const TABS: { id: SecurityTab; label: string; icon: string }[] = [
   { id: 'protect', label: 'Protect', icon: '🛡' },
-  { id: 'risk', label: 'Risks tonight', icon: '⚠' },
-  { id: 'reports', label: 'Night reports', icon: '☾' },
+  { id: 'risk', label: 'Risks tonight', icon: '⚠️' },
+  { id: 'reports', label: 'Night reports', icon: '🌙' },
 ];
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;

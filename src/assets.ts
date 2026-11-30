@@ -4,6 +4,8 @@
 const BASE: string = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? './';
 
 export const asset = (file: string) => `${BASE}assets/${file}`;
+/** A Twemoji picture from public/assets/icons (scripts/twemoji-icons.mjs). */
+export const icon = (name: string) => asset(`icons/${name}.svg`);
 
 export const img = {
   // farm scene + HUD
@@ -14,24 +16,26 @@ export const img = {
   bgWorld: asset('bg-world.webp'),
   bgWorld2x: asset('bg-world@2x.webp'),
   avatar: asset('avatar.png'),
-  star: asset('star.png'),
-  coin: asset('coin.png'),
-  coin20: asset('coin-20.png'),
-  coinBig: asset('coin-big.png'),
-  drop: asset('drop.png'),
-  sack: asset('sack.png'),
-  cart: asset('cart.png'),
-  infoBtn: asset('info-btn.png'),
-  sprout: asset('sprout.png'),
-  milk: asset('milk.png'),
-  egg: asset('egg.png'),
+  // icons: Twemoji, the game's one icon pack (scripts/twemoji-icons.mjs writes public/assets/icons; the icon font in
+  // src/fonts/twemoji.css draws the same pictures for emoji in text)
+  star: icon('star'),
+  coin: icon('coin'),
+  coin20: icon('coin'),
+  coinBig: icon('coin'),
+  drop: icon('drop'),
+  sack: icon('gift'),
+  cart: icon('cart'),
+  infoBtn: icon('info'),
+  sprout: icon('sprout'),
+  milk: icon('milk'),
+  egg: icon('egg'),
   plank: asset('title-plank.png'),
   plotHighlight: asset('plot-highlight.webp'),
   arrows: [asset('arrow-1.png'), asset('arrow-2.png'), asset('arrow-3.png'), asset('arrow-4.png')],
-  farmInfo: asset('fa-info.png'),
-  farmFarm: asset('fa-farm.png'),
-  farmUpgrade: asset('fa-upgrade.png'),
-  farmHarvest: asset('fa-harvest.png'),
+  farmInfo: icon('info'),
+  farmFarm: icon('sprout'),
+  farmUpgrade: icon('hammer'),
+  farmHarvest: icon('basket'),
 
   // modal chrome
   modalShop: asset('modal-shop.webp'),
@@ -42,22 +46,22 @@ export const img = {
   tipBubble: asset('tip-bubble.webp'),
   shopkeeper: asset('shopkeeper.webp'),
   guide: asset('guide.webp'),
-  partner: asset('partner.png'),
-  cash: asset('cash.png'),
-  idea: asset('idea.png'),
+  partner: icon('handshake'),
+  cash: icon('cash'),
+  idea: icon('idea'),
 
   // produce + misc
   corn: asset('corn.webp'),
   cornPreview: asset('corn-preview.webp'),
-  maizeMini: asset('maize-mini.png'),
+  maizeMini: icon('corn'),
   timingMaize: asset('timing-maize.png'),
-  yieldIcon: asset('yield.png'),
-  aiBot: asset('ai-bot.png'),
+  yieldIcon: icon('rice'),
+  aiBot: icon('robot'),
   farmPhoto: asset('farm-photo.webp'),
-  clock: asset('clock.png'),
-  coupon: asset('coupon.png'),
+  clock: icon('clock'),
+  coupon: icon('ticket'),
   rewardAvatar: asset('reward-avatar.png'),
-  waterInput: asset('water-input.png'),
+  waterInput: icon('drop'),
 } as const;
 
 export type ImageKey = keyof typeof img;

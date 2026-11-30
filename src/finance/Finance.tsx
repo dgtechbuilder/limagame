@@ -28,7 +28,7 @@ import {
    part of the farm's money in, money out and profit, all time and day by day). The numbers live in model.ts. */
 
 const TABS: { id: FinanceTab; label: string; icon: string }[] = [
-  { id: 'overview', label: 'Overview', icon: '◎' },
+  { id: 'overview', label: 'Overview', icon: '💰' },
   { id: 'savings', label: 'Savings', icon: '🏦' },
   { id: 'invest', label: 'Investments', icon: '📈' },
   { id: 'profit', label: 'Profit', icon: '📊' },

@@ -39,9 +39,9 @@ import {
 type Props = { s: GameState; dispatch: Dispatch<Action>; tab?: FishTab };
 
 const TABS: { id: FishTab; label: string; icon: string }[] = [
-  { id: 'today', label: 'Today', icon: '☀' },
+  { id: 'today', label: 'Today', icon: '☀️' },
   { id: 'steps', label: 'Training', icon: '📘' },
-  { id: 'health', label: 'Health', icon: '✚' },
+  { id: 'health', label: 'Health', icon: '🩺' },
   { id: 'harvest', label: 'Harvest', icon: '🧺' },
 ];
 

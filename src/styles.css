@@ -24,7 +24,7 @@
   --sidebar-line: rgba(253, 172, 101, 0.4);
   --scrim: rgba(0, 0, 0, 0.7);
 
-  --font: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: 'Poppins', 'TemoLima Icons', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --button-shadow: 2.08px 0 3.119px rgba(0, 0, 0, 0.35), 0 2.08px 2.08px rgba(0, 0, 0, 0.24),
     0 2.08px 1.04px rgba(0, 0, 0, 0.22), 0 2.08px 2.08px rgba(0, 0, 0, 0.2);
   --gold-inset: inset 0 -2px 2px rgba(0, 0, 0, 0.2), inset 0 2px 4px rgba(255, 255, 255, 0.5);
@@ -295,6 +295,15 @@ p { margin: 0; }
   transition: transform 0.12s ease;
 }
 .side-item:hover { transform: scale(1.05); }
+/* a picture from the icon pack never squashes in a flex row */
+.pack-icon { flex-shrink: 0; object-fit: contain; }
+
+/* every icon sits in the same 36px tile, so the column lines up; the open tab's tile gets the gold edge */
+.side-ico {
+  position: relative; width: 36px; height: 36px; border-radius: 8px;
+  display: grid; place-items: center; flex-shrink: 0;
+}
+.side-ico.is-on { background: rgba(255, 237, 212, 0.18); box-shadow: inset 0 0 0 2px var(--select-ring); }
 .side-sep { width: 100%; height: 1px; background: rgba(255, 255, 255, 0.35); flex-shrink: 0; }
 .side-check {
   position: absolute; right: -4px; top: -4px;
@@ -474,15 +483,16 @@ button.card:active { transform: scale(0.98); }
 .look-btn.is-on { border-color: var(--gold); background: #fff2cf; }
 .create-farmer { animation: bob 2.4s ease-in-out infinite; }
 /* the country step: where the player farms sets the currency money is shown in (src/money.ts) */
-.countries { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.countries { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 8px; }
 .country-btn {
-  display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; border-radius: 9px;
+  display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border-radius: 9px;
   background: #fff3dc; border: 1.5px solid var(--brown-20); font-size: 9px; font-weight: 600; text-align: left;
 }
 .country-btn.is-on { background: var(--gold); border-color: var(--gold-edge); color: var(--ink-on-gold); }
-.country-flag { font-size: 12px; line-height: 1; flex-shrink: 0; }
+.country-flag { font-size: 13px; line-height: 1; flex-shrink: 0; }
 .country-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.country-note { margin-top: 10px; font-size: 9px; line-height: 1.4; }
+/* the note sits above the Back / Twende row, never under it */
+.country-note { margin-top: 8px; font-size: 9px; line-height: 1.4; }
 .create-actions { position: absolute; left: 30px; right: 30px; bottom: 20px; display: flex; gap: 10px; align-items: center; }
 .create-back {
   height: 40px; padding: 0 16px; border-radius: 10px; border: 1.5px solid var(--brown-20); background: var(--tile);
@@ -1037,6 +1047,8 @@ button.card:active { transform: scale(0.98); }
   background: radial-gradient(circle at 50% 35%, #f6a64b, #d9731f); box-shadow: 0 0 0 2.5px #fff3d6, 0 3px 6px rgba(0, 0, 0, 0.3);
 }
 .hud-round:active > svg, .hud-round:active > img { transform: scale(0.94); }
+/* a picture from the icon pack (Twemoji) sits on the cream disc; the white control glyphs keep the orange one */
+.hud-round > img { padding: 7px; background: radial-gradient(circle at 50% 35%, #fff8e6, #f0dcb4); }
 /* the label: a tight line, so buttons stacked 60px apart keep a clear gap between one's label and the next circle */
 .hud-round > span:not([class]) { line-height: 12px; margin-top: 2px; }
 .hud-mission { right: 12px; top: 72px; }
@@ -1049,7 +1061,7 @@ button.card:active { transform: scale(0.98); }
   position: relative; display: flex; align-items: center; gap: 4px; height: 24px; min-width: 96px; padding: 0 2px 0 26px;
   border-radius: 7px; background: rgba(40, 30, 20, 0.58); color: #fff; font-size: 10px; font-weight: 800;
 }
-.hud-pill img { position: absolute; left: -8px; top: 50%; transform: translateY(-50%); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3)); }
+.hud-pill img { position: absolute; left: -6px; top: 50%; width: 22px; height: 22px; transform: translateY(-50%); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3)); }
 .hud-pill b { flex: 1; text-align: right; padding-right: 4px; }
 .hud-pill button {
   width: 20px; height: 20px; border-radius: 5px; background: #fff; color: #4d8f1f; font-size: 12.5px; font-weight: 900; line-height: 18px;
@@ -1326,6 +1338,7 @@ button.card:active { transform: scale(0.98); }
   box-shadow: 0 0 0 1.5px rgba(255, 243, 214, 0.9), 0 2px 5px rgba(0, 0, 0, 0.3);
 }
 .nav-btn i { font-style: normal; font-size: 12px; line-height: 1; width: 14px; text-align: center; }
+.nav-btn i > svg { display: block; margin: 0 auto; width: 1em; height: 1em; }
 .navbar.is-row { gap: 4px; }
 .navbar.is-row .nav-btn { min-width: 0; height: 26px; gap: 3px; padding: 0 8px 0 6px; font-size: 8px; }
 .navbar.is-row .nav-btn i { font-size: 9.5px; width: 12px; }
@@ -1477,7 +1490,11 @@ button.card:active { transform: scale(0.98); }
   border-radius: 10px; border: 1.5px solid transparent; background: transparent;
   color: var(--brown); font: inherit; font-size: 10px; font-weight: 600; text-align: left;
 }
-.set-tab i { font-style: normal; width: 18px; text-align: center; font-size: 11px; opacity: 0.8; }
+/* the tab's icon: one size in a fixed box, full colour (the icon pack, src/fonts/twemoji.css) */
+.set-tab > i:first-child {
+  font-style: normal; flex-shrink: 0; width: 18px; height: 18px; display: grid; place-items: center;
+  font-family: 'TemoLima Icons', var(--font); font-size: 13px; line-height: 1;
+}
 .set-tab:hover { background: rgba(255, 255, 255, 0.45); }
 .set-tab.is-on { background: var(--tile); border-color: var(--gold); box-shadow: 0 2px 0 rgba(200, 137, 0, 0.35); }
 .set-foot { margin: auto 0 0 6px; font-size: var(--text-caption); line-height: 1.4; color: var(--ink-3); }
@@ -2949,10 +2966,10 @@ a.ach-claim.pj-mail { display: inline-flex; align-items: center; text-decoration
 /* ---------------- the animals and security (src/livestock, src/security) ---------------- */
 .hud-animals { right: 72px; top: 264px; }
 .hud-animals > svg { background: radial-gradient(circle at 50% 35%, #ffd36b, #e59b1c); }
-.hud-animals.is-sick > svg { background: radial-gradient(circle at 50% 35%, #ff9b84, #d9473a); }
+.hud-animals.is-sick > svg, .hud-animals.is-sick > img { background: radial-gradient(circle at 50% 35%, #ff9b84, #d9473a); }
 .hud-security { right: 12px; top: 264px; }
 .hud-security > svg { background: radial-gradient(circle at 50% 35%, #8cc7e6, #2f6f93); }
-.hud-security.is-alert > svg { animation: risk-pulse 2.4s ease-in-out infinite; }
+.hud-security.is-alert > svg, .hud-security.is-alert > img { animation: risk-pulse 2.4s ease-in-out infinite; }
 .hud-badge.is-alert { background: #d9473a; color: #fff; }
 .lv-count { margin-left: auto; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 100px; background: #d9473a; color: #fff; font-size: 7px; display: grid; place-items: center; }
 .lv-locked { margin: 0 0 8px; padding: 6px 10px; border-radius: 10px; background: #fff1d6; border: 1px dashed #d9a24a; font-size: 8px; line-height: 1.45; }
@@ -3947,7 +3964,9 @@ button.pp-card:hover { background: rgba(107, 64, 43, 0.09); }
 button.pp-card:active { transform: scale(0.98); }
 .pp-card.is-on { border: 1.5px solid var(--select-ring); background: rgba(255, 176, 5, 0.1); }
 .pp-card.is-partner { box-shadow: 0 0 0 1.5px var(--brand); }
-.pp-card .partner-ribbon { top: 0; left: auto; right: var(--space-1); translate: 0 0; font-size: var(--text-label); max-width: 100px; border-radius: 0 0 4px 4px; }
+.pp-card .partner-ribbon { top: 0; left: var(--space-1); right: auto; translate: 0 0; font-size: var(--text-label); max-width: calc(100% - 28px); border-radius: 0 0 4px 4px; }
+/* the name and picture keep clear of the ⓘ / 🔒 in the top-right corner */
+.pp-card > .pp-row { padding-right: 14px; }
 .pp-row { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .pp-name { font-size: var(--text-body-sm); font-weight: 700; line-height: 1.25; color: var(--ink); }
 .pp-facts { display: flex; flex-direction: column; }
@@ -3991,12 +4010,14 @@ button.pp-card:active { transform: scale(0.98); }
 .ach-farm { display: flex; gap: 6px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--brown-20); }
 .ach-farm + .set-foot { margin-top: 6px; }
 .ach-farm-btn {
-  position: relative; flex: 1; display: flex; align-items: center; gap: 5px; height: 32px; padding: 0 6px;
+  position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 4px; height: 32px; padding: 0 5px;
   border-radius: 9px; border: 1.5px solid var(--brown-20); background: rgba(255, 248, 234, 0.7);
   color: var(--brown); font: inherit; font-size: 9px; font-weight: 700;
 }
 .ach-farm-btn:hover { background: var(--tile); }
 .ach-farm-btn > svg { width: 22px; height: 22px; flex-shrink: 0; padding: 2px; border-radius: 50%; }
+.ach-farm-btn > img { width: 20px; height: 20px; }
+.ach-farm-btn.is-animals.is-sick > img { border-radius: 50%; box-shadow: 0 0 0 2px #d9473a; }
 .ach-farm-btn.is-animals > svg { background: radial-gradient(circle at 50% 35%, #ffd36b, #e59b1c); }
 .ach-farm-btn.is-animals.is-sick > svg { background: radial-gradient(circle at 50% 35%, #ff9b84, #d9473a); }
 .ach-farm-btn.is-security > svg { background: radial-gradient(circle at 50% 35%, #8cc7e6, #2f6f93); }

@@ -5,7 +5,11 @@ import { initMixpanel } from './analytics/mixpanel';
 import { CrashGuard } from './net/LoadGuard';
 import { registerServiceWorker } from './net/offline';
 import './fonts/poppins.css';
+import './fonts/twemoji.css';
 import './styles.css';
+
+// the icon font (src/fonts/twemoji.css) starts loading at once, so the first emoji on screen is already the pack's
+document.fonts?.load('16px "TemoLima Icons"', '🌱').catch(() => {});
 
 // Mixpanel starts on boot (src/analytics/mixpanel.ts): the SDK is fetched alongside the first screen
 initMixpanel();

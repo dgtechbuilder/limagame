@@ -40,16 +40,16 @@ import { practiceOf, type CsaId } from '../csa/data';
 type Props = { s: GameState; dispatch: Dispatch<Action>; tab?: ClimateTab; practice?: CsaId; daily?: boolean };
 
 const TABS: { id: ClimateTab; label: string; icon: string }[] = [
-  { id: 'overview', label: 'Overview', icon: '◎' },
+  { id: 'overview', label: 'Overview', icon: '📊' },
   { id: 'csa', label: 'Climate Smart Agriculture', icon: '🌿' },
   { id: 'land', label: 'Land & pay', icon: '🌱' },
   { id: 'areas', label: 'Farm areas', icon: '🗺' },
-  { id: 'emissions', label: 'Emissions', icon: '☁' },
-  { id: 'tank', label: 'Water', icon: '🛢' },
-  { id: 'credits', label: 'Credits', icon: '★' },
+  { id: 'emissions', label: 'Emissions', icon: '🏭' },
+  { id: 'tank', label: 'Water', icon: '🚰' },
+  { id: 'credits', label: 'Credits', icon: '🪙' },
   { id: 'water', label: 'Water & soil', icon: '💧' },
   { id: 'shocks', label: 'Climate shocks', icon: '⚡' },
-  { id: 'activity', label: 'Activity', icon: '≡' },
+  { id: 'activity', label: 'Activity', icon: '🧾' },
 ];
 
 /* ---------------- formatting ---------------- */

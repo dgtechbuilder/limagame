@@ -123,7 +123,7 @@ export function FarmScene({ s, dispatch }: { s: GameState; dispatch: Dispatch<Ac
       </div>
       <div className="abs" style={{ left: 100, top: 26, width: 30, height: 30, display: 'grid', placeItems: 'center' }}>
         <Img src={img.star} w={30} h={30} style={{ position: 'absolute', inset: 0 }} />
-        <span style={{ position: 'relative', fontSize: 7, fontWeight: 600, color: '#fff', marginTop: 1 }} aria-label={`Level ${s.level}`}>
+        <span style={{ position: 'relative', fontSize: 8, fontWeight: 800, color: 'var(--brown)', marginTop: 2 }} aria-label={`Level ${s.level}`}>
           {s.level}
         </span>
       </div>
@@ -146,7 +146,7 @@ export function FarmScene({ s, dispatch }: { s: GameState; dispatch: Dispatch<Ac
       </div>
       <Img src={img.drop} w={14} h={14} style={{ position: 'absolute', left: 758, top: 50 }} />
 
-      <ProgressButton s={s} dispatch={dispatch} />
+      {!busy && <ProgressButton s={s} dispatch={dispatch} />}
       <button type="button" className="peach-btn abs" style={{ left: 779, top: 24, width: 56, height: 48.66 }} aria-label="Rewards and discounts" onClick={() => open({ kind: 'rewards' })}>
         <Img src={img.sack} w={32} h={32} />
       </button>
@@ -328,7 +328,8 @@ export function FarmScene({ s, dispatch }: { s: GameState; dispatch: Dispatch<Ac
 
       {/* First-run pointer to the first task */}
       {showHint && (
-        <button type="button" className="speech" style={{ left: 31, top: 229, width: 131, height: 86 }} onClick={() => open(now.modal)}>
+        // beside the Learn button, not over it, and under the task it points at
+        <button type="button" className="speech" style={{ left: 102, top: 222, width: 131, height: 80 }} onClick={() => open(now.modal)}>
           <img src={img.tipBubble} alt="" style={{ transform: 'scaleX(-1)' }} />
           <span style={{ width: 104, padding: '10px 0 0' }}>
             Start here: tap <b>Now : {now.label}</b> to begin your season
