@@ -20,7 +20,7 @@ import { dayText } from '../training/data';
 import { money } from '../money';
 import { practiceOf } from '../csa/data';
 import { REST } from '../soil/model';
-import { PAY, areasDelta, areasOf, coinsFor, landOf, landWords, payRate } from './land';
+import { PAY, areasDelta, areasOf, coinsFor, landOf, landWords, payRate, todayRating } from './land';
 import {
   creditsOf,
   payOf,
@@ -68,6 +68,8 @@ export function settleDays(land: GameState, s: GameState, today = payClock.today
   const areas = areasOf(land);
   const when = farmDay ? `Farm day ${farmDay}` : days > 1 ? `${dayText(pay.day)} + ${days - 1} more day${days > 2 ? 's' : ''}` : dayText(pay.day);
   const d = areasDelta(areas, days);
+  // the day that ends keeps its climate rating (the land as it stood, and the work done that day)
+  const ended = { label: farmDay ? `Farm day ${farmDay}` : dayText(pay.day), date: pay.day, score: todayRating(land, pay.day).score };
   const { c: c1, levelUp } = record(c, `Farm areas · ${when}: six farms ${landWords(l)} plots, forest, animals, pond, home`, 'land', d);
   const credits = Math.max(0, c1.credits - pay.creditsAt);
   const landCredits = creditsOf(d);
@@ -105,7 +107,7 @@ export function settleDays(land: GameState, s: GameState, today = payClock.today
   };
   // each stand of the mini forest is credited with its share (src/forest): felling it cancels those credits
   const forest = creditForest(s.forest, lifeOf(land.life).day, days);
-  let next: GameState = { ...s, forest, climate: { ...c1, pay: pay1 }, coins: s.coins + coins, ledger: coins > 0 ? earn(s.ledger, 'co2', credits, coins, when, today) : s.ledger };
+  let next: GameState = { ...s, forest, climate: { ...c1, pay: pay1, daily: [ended, ...(c1.daily ?? [])].slice(0, 14) }, coins: s.coins + coins, ledger: coins > 0 ? earn(s.ledger, 'co2', credits, coins, when, today) : s.ledger };
   // into the farmer's wallet, with its own words (src/wallet)
   if (coins > 0) next = addEntry(next, 'climate', `Climate payment · ${when}`, coins, next.coins, { credits: Math.round(credits * 100) / 100 });
   if (levelUp) next = { ...next, points: next.points + levelUp.points, toast: toast(`Climate level up: ${levelUp.name} · +${levelUp.points} points`) };

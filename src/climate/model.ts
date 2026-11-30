@@ -78,6 +78,8 @@ export interface ClimateEntry {
   co2: number;
   d: Delta;
   credits: number;
+  /** when it was recorded (ms); missing in older saves */
+  at?: number;
 }
 
 export interface CycleRecord {
@@ -107,6 +109,16 @@ export interface ClimateState {
   level: number;
   /** land under farming vs idle, and the daily payments for credits (land.ts); missing in older saves */
   pay?: PayState;
+  /** the daily climate rating of each day that ended, newest first (missing in older saves) */
+  daily?: DayRating[];
+}
+
+/** One day's climate rating, kept when the day ends. */
+export interface DayRating {
+  /** the calendar day (YYYY-MM-DD), or "Farm day 2" on the fast clock of the first cycle */
+  label: string;
+  date: string;
+  score: number;
 }
 
 /** One day's payment (or a few days', after time away): the credits earned and the coins paid for them. */
@@ -418,7 +430,7 @@ export function record(c: ClimateState, label: string, where: Where, d: Delta): 
     credits: total,
     seasonCredits: c.seasonCredits + credits,
     level: Math.max(c.level, level),
-    log: [{ id: Date.now() + ++entryId, label, where, co2, d, credits }, ...c.log].slice(0, 40),
+    log: [{ id: Date.now() + ++entryId, label, where, co2, d, credits, at: Date.now() }, ...c.log].slice(0, 40),
   };
   return { c: next, levelUp: level > c.level ? LEVELS[level] : null };
 }
@@ -461,6 +473,45 @@ export function rating(f: Footprint): { grade: 'A' | 'B' | 'C' | 'D' | 'E'; scor
   score = Math.round(Math.max(0, Math.min(100, score)));
   const grade = score >= 85 ? 'A' : score >= 70 ? 'B' : score >= 55 ? 'C' : score >= 40 ? 'D' : 'E';
   return { grade, score };
+}
+
+/** Adds a change to a footprint. */
+export const addDelta = add;
+
+export type Grade = 'A' | 'B' | 'C' | 'D' | 'E';
+export const gradeOf = (score: number): Grade => (score >= 85 ? 'A' : score >= 70 ? 'B' : score >= 55 ? 'C' : score >= 40 ? 'D' : 'E');
+
+/** What a day's rating is made of: points earned out of the most each part can give. */
+export interface DayParts {
+  carbon: number;
+  pollution: number;
+  water: number;
+  soil: number;
+  food: number;
+}
+export const DAY_MAX: DayParts = { carbon: 40, pollution: 20, water: 15, soil: 15, food: 10 };
+
+/** Litres a day the whole farm can draw, on top of the rain, before the water part of the rating drops (estimate). */
+export const DAY_WATER = 1500;
+
+/** A day's climate rating as a percentage, from that day's footprint: the carbon stored against the carbon emitted,
+    the pollution, the water drawn, the soil built or worn, and the food lost. Every day has one, from day one. */
+export function dayRating(f: Footprint): { score: number; grade: Grade; parts: DayParts } {
+  const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+  const both = f.stored + f.co2;
+  const parts: DayParts = {
+    // the share of the day's carbon kept in the soil and the trees rather than sent into the air
+    carbon: DAY_MAX.carbon * (both > 0 ? clamp(f.stored / both, 0, 1) : 0.5),
+    // 4 pollution points in a day (a chemical spray) takes it all
+    pollution: DAY_MAX.pollution * clamp(1 - f.pollution / 4, 0, 1),
+    water: DAY_MAX.water * clamp(DAY_WATER / Math.max(1, f.water), 0, 1),
+    // half for soil kept as it is; a point built in a day fills it, a point lost empties it
+    soil: DAY_MAX.soil * clamp(0.5 + f.soil / 2, 0, 1),
+    // a quarter of the harvest lost takes it all
+    food: DAY_MAX.food * (f.yieldKg + f.foodLoss > 0 ? clamp(1 - (4 * f.foodLoss) / (f.yieldKg + f.foodLoss), 0, 1) : 1),
+  };
+  const score = Math.round(clamp(parts.carbon + parts.pollution + parts.water + parts.soil + parts.food, 0, 100));
+  return { score, grade: gradeOf(score), parts };
 }
 
 /** The biggest source of emissions so far, with what to change. */

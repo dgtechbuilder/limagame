@@ -2,22 +2,23 @@ import { useEffect, type Dispatch, type ReactNode } from 'react';
 import { NavBar } from '../components/Nav';
 import { CloseX } from '../components/Success';
 import {
+  DAY_MAX,
   FACTORS,
   LEVELS,
   SOURCES,
   biggestSource,
   net,
   perBag,
-  rating,
   waterProductivity,
   type ClimateEntry,
+  type DayParts,
   type Footprint,
   type Where,
 } from '../climate/model';
-import { hasSolar } from '../climate/track';
+import { hasSolar, payClock } from '../climate/track';
 import { TANK_LITRES } from '../data';
 import { SponsorLine } from '../partners/ui';
-import { LAND_FACTORS, LAND_PLOTS, PAY, areasOf, coinsFor, farmedShare, landOf, payRate, type AreaNow, type LandUse } from '../climate/land';
+import { LAND_FACTORS, LAND_PLOTS, PAY, areasOf, coinsFor, farmedShare, landOf, payRate, todayRating, type AreaNow, type LandUse } from '../climate/land';
 import { FARM_ACRES, FARM_SCALE } from '../farmSize';
 import { payOf } from '../climate/model';
 import { COLS } from '../world/field';
@@ -60,6 +61,7 @@ export const kg = (n: number) => `${num(n, Math.abs(n) < 10 ? 1 : 0)} kg`;
 export const litres = (n: number) => (n >= 10000 ? `${num(n / 1000, n >= 100000 ? 0 : 1)}k L` : `${num(n)} L`);
 const signed = (n: number, dp = 1) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${num(Math.abs(n), dp)}`;
 
+const DAY_PART_NAME: Record<keyof DayParts, string> = { carbon: 'carbon emitted', pollution: 'pollution', water: 'water used', soil: 'soil', food: 'food lost' };
 const GRADE_INK: Record<string, string> = { A: '#2e8b47', B: '#6aa336', C: '#c9921c', D: '#d9752b', E: '#c0432f' };
 
 /* ---------------- pieces ---------------- */
@@ -163,7 +165,11 @@ export function ClimatePage({ s, dispatch, tab: startTab, practice, daily }: Pro
 function Overview({ s, go }: { s: GameState; go: (t: ClimateTab) => void }) {
   const c = s.climate;
   const t = c.total;
-  const r = rating(t);
+  const r = todayRating(s, payClock.today());
+  const before = (c.daily ?? [])[0];
+  const low = (Object.keys(DAY_MAX) as (keyof DayParts)[])
+    .map(k => ({ name: DAY_PART_NAME[k], got: r.parts[k], max: DAY_MAX[k], share: r.parts[k] / DAY_MAX[k] }))
+    .sort((a, b) => a.share - b.share)[0];
   const lvl = LEVELS[c.level];
   const nextL = LEVELS[c.level + 1];
   const into = nextL ? (c.credits - lvl.credits) / (nextL.credits - lvl.credits) : 1;
@@ -174,11 +180,23 @@ function Overview({ s, go }: { s: GameState; go: (t: ClimateTab) => void }) {
   return (
     <div className="cl-overview">
       <div className="cl-head">
-        <div className="cl-grade" aria-label={r ? `Climate rating ${r.grade}, ${r.score} out of 100` : 'Climate rating: after your first harvest'}>
-          <span className="cl-grade-letter" style={{ background: r ? GRADE_INK[r.grade] : '#b9a58c' }}>{r ? r.grade : '–'}</span>
+        <div className="cl-grade" aria-label={`Climate rating today: ${r.score}%${before ? `, ${before.label}: ${before.score}%` : ''}`}>
+          <span className="cl-grade-letter is-pct" style={{ background: GRADE_INK[r.grade] }}>
+            {r.score}%
+          </span>
           <span>
-            <b>Climate rating</b>
-            <small>{r ? `${r.score}/100 · emissions, pollution, food lost and soil, per bag grown` : 'Shows after your first harvest'}</small>
+            <b>Climate rating · today</b>
+            <small>Carbon stored vs emitted, water, pollution, soil and food lost today</small>
+            {low && low.share < 0.6 && (
+              <small>
+                Pulling it down: {low.name} ({Math.round(low.got)}/{low.max})
+              </small>
+            )}
+            {before && (
+              <small>
+                {before.label}: {before.score}%
+              </small>
+            )}
           </span>
         </div>
         <div className="cl-level">
