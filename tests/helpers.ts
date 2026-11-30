@@ -93,6 +93,19 @@ export async function tapTask(page: Page, title: RegExp | string) {
   const card = page.locator('.hud-task');
   await expect(card).toContainText(title);
   await card.click();
+  if (typeof title === 'string' && title.startsWith('Check Farm')) await pastThePlant(page);
+}
+
+const PLANT_EXAMS: Record<string, string> = { 'Examine the plant': 'plant', 'Examine the beans': 'beans', 'Examine the kale': 'kale', 'Examine the tomatoes': 'tomato' };
+/** A farm's first check of the day opens on one of its plants up close (step 1): mark that plant checked today, so
+    its link to step 2 shows, and go on to the farm. (tests/checks.spec.ts plays the plant step itself.) */
+export async function pastThePlant(page: Page) {
+  const exam = page.locator('.ex[role="dialog"]');
+  await exam.waitFor({ timeout: 30_000 });
+  const subject = PLANT_EXAMS[(await exam.getAttribute('aria-label')) ?? ''] ?? 'plant';
+  await page.evaluate(sub => (window as unknown as Win).__lima.dispatch({ type: 'checkDone', subject: sub, checked: 99 }), subject);
+  await exam.locator('.ex-then-link').click();
+  await expect(exam).toHaveCount(0);
 }
 
 /** At a place's white square (a shed, the pond, the Train spot…): nothing opens by walking in, so press its button. */

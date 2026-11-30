@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { boot, scenario, state } from './helpers';
+import { boot, pastThePlant, scenario, state } from './helpers';
 import { initialState, reducer, type GameState } from '../src/state';
 import { fromLocal, money, moneyCompact, setCountry } from '../src/money';
 import { CHECK_DAYS, DAMAGE, COMMON_PLAN, canTreat, checkKey, harvestFarm, hazardFor, newTrial, setChoice, type Trial } from '../src/trials/model';
@@ -171,6 +171,8 @@ test('the button on the farm, its list (biggest first, never the cause), and a t
   const farm = (await unchecked.locator('.risk-farm b').innerText()).trim();
   await unchecked.click();
   await expect(sheet).toBeHidden();
+  // the check starts with one of its plants up close, then the farm
+  await pastThePlant(page);
   await expect(page.locator('.world-check .rr-roundtag').first()).toContainText(`${farm} of ${s.trial.plans.length}`);
   await expect(page.locator('.world-check .stake')).toContainText('Will cost you about');
   expect(day).toBeGreaterThan(0);

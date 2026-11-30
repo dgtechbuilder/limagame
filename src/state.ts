@@ -751,7 +751,7 @@ export type Action =
   /** a full check: an early sign dealt with now, planned for a day, or the check finished (`checked` parts of it) */
   | { type: 'checkFix'; subject: SubjectId; id: string }
   | { type: 'checkPlan'; subject: SubjectId; id: string; day: number }
-  | { type: 'checkDone'; subject: SubjectId; checked: number }
+  | { type: 'checkDone'; subject: SubjectId; checked: number; /** the parts in this check (a young maize plant has fewer) */ of?: number }
   | { type: 'coopBuild'; id: CoopId }
   | { type: 'herdBuy'; group: Group; n: number }
   /** theft (src/security): buy a measure; switch a nightly one (the watchman) on or off */
@@ -1770,7 +1770,7 @@ function play(s: GameState, a: Action): GameState {
       return 'error' in r ? { ...s, toast: toast(r.error) } : { ...r.state, toast: toast(r.text) };
     }
     case 'checkDone': {
-      const r = checkDone(s, a.subject, a.checked, lifeOf(s.life).day);
+      const r = checkDone(s, a.subject, a.checked, lifeOf(s.life).day, a.of);
       // the fish checked all over is step 5 of the pond's training
       const fishDone = a.subject === 'fish' && r.state.checks?.full?.fish === lifeOf(s.life).day;
       return { ...r.state, ...(fishDone ? { fish: fishExamined(r.state.fish) } : {}), toast: toast(r.text) };

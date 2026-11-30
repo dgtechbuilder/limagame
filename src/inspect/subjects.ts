@@ -2,6 +2,7 @@ import { PARTS } from '../livestock/exam';
 import { COW_EARLY, HEN_EARLY } from './early';
 import { BEANS_EARLY, FARM_EARLY, FISH_EARLY, KALE_EARLY, PLANT_EARLY, POWER_EARLY, TOMATO_EARLY, TRACTOR_EARLY, WATER_EARLY } from './earlyFarm';
 import type { Part } from './types';
+import { maizeDef, type MaizeStage } from './maize';
 import type { SubjectDef, SubjectId } from './types';
 
 /* Everything a full check covers: its parts (where the camera looks, what healthy looks like), the sections they are
@@ -55,28 +56,32 @@ export const SUBJECTS: Partial<Record<SubjectId, SubjectDef>> = {
     id: 'plant',
     name: 'maize plant',
     title: 'Examine the plant',
-    rail: 'Check the plant',
+    rail: 'Check the maize',
     whole: 'Whole plant',
-    ground: '#cfe8f0',
+    ground: '#efdab5',
     parts: [
-      { id: 'tassel', label: 'Tassel', at: { x: 240, y: 24, z: 2.2 }, normal: 'Upright, shedding yellow pollen in the morning once the plant is full height.' },
-      { id: 'whorl', label: 'Top & whorl', at: { x: 240, y: 62, z: 2.4 }, normal: 'The rolled young leaves at the top are clean and whole: no holes, no droppings.' },
-      { id: 'upper', label: 'Upper leaves', at: { x: 288, y: 92, z: 2.0 }, normal: 'Wide, dark green and flat, even at midday.' },
-      { id: 'lower', label: 'Lower leaves', at: { x: 182, y: 182, z: 2.0 }, normal: 'Green to the tip. The oldest leaves yellow first when the plant is hungry.' },
-      { id: 'under', label: 'Leaf undersides', at: { x: 164, y: 120, z: 2.6 }, normal: 'Turn a leaf over: clean, no insects, no sticky shine.' },
-      { id: 'cob', label: 'Cob & silk', at: { x: 262, y: 136, z: 2.3 }, normal: 'One firm cob with long, fresh silks catching the pollen.' },
-      { id: 'stem', label: 'Stem', at: { x: 241, y: 178, z: 2.3 }, normal: 'Firm and straight, no holes, no rot at the joints.' },
-      { id: 'base', label: 'Roots', at: { x: 240, y: 238, z: 2.1 }, normal: 'Brace roots gripping the soil; white, branching roots below.' },
-      { id: 'soil', label: 'Soil', at: { x: 110, y: 244, z: 2.0 }, normal: 'Moist a finger deep, covered with mulch, not cracked.' },
-      { id: 'weeds', label: 'Weeds round it', at: { x: 306, y: 214, z: 2.2 }, normal: 'Bare of weeds in a hand’s width round the stem.' },
-      { id: 'drip', label: 'Drip line', at: { x: 198, y: 230, z: 2.4 }, normal: 'A wet patch round every emitter while the line runs.' },
-      { id: 'rows', label: 'Next plants', at: { x: 400, y: 150, z: 1.6 }, normal: 'The plants beside it look the same: problems spread down a row.' },
+      { id: 'tassel', label: 'Tassel', at: { x: 249, y: 30, z: 2.4 }, normal: 'Upright and open, shedding yellow pollen in the morning once the plant is full height.' },
+      { id: 'whorl', label: 'Top leaves', at: { x: 253, y: 60, z: 2.6 }, normal: 'The young leaves at the top are clean and whole: no holes, no sawdust-like droppings.' },
+      { id: 'silk', label: 'Silk', at: { x: 257, y: 113, z: 2.8 }, normal: 'Long, fresh silks out of the husk tip: each strand is one grain, waiting for pollen.' },
+      { id: 'cob', label: 'Cob', at: { x: 238, y: 88, z: 2.6 }, normal: 'Husks tight and green, the cob filling out to the tip.' },
+      { id: 'upper', label: 'Leaf colour', at: { x: 222, y: 55, z: 2.2 }, normal: 'Deep, even green from the top down, and flat even at midday.' },
+      { id: 'under', label: 'Leaf undersides', at: { x: 226, y: 124, z: 2.6 }, normal: 'Turn a leaf over: clean, no insects, no sticky shine.' },
+      { id: 'lower', label: 'Lower leaves', at: { x: 222, y: 158, z: 2.4 }, normal: 'Green to the tip. The oldest leaves yellow first when the plant is hungry.' },
+      { id: 'stem', label: 'Stem', at: { x: 250, y: 178, z: 2.6 }, normal: 'Firm and straight, no holes, no rot at the joints.' },
+      { id: 'brace', label: 'Brace roots', at: { x: 250, y: 206, z: 2.8 }, normal: 'Brace roots growing down from the lowest joints into the soil, holding the plant upright.' },
+      { id: 'base', label: 'Roots', at: { x: 262, y: 234, z: 2.3 }, normal: 'Pale, branching roots spreading wide; the soil round them crumbly, with worms in it.' },
+      { id: 'moisture', label: 'Soil moisture', at: { x: 150, y: 186, z: 2.6 }, normal: 'The probe reads moist, and soil from a finger deep holds together when you squeeze it.' },
+      { id: 'soil', label: 'Soil cover', at: { x: 342, y: 202, z: 2.4 }, normal: 'Covered with mulch between the plants, not bare or cracked.' },
+      { id: 'weeds', label: 'Weeds', at: { x: 300, y: 200, z: 2.6 }, normal: 'Bare of weeds in a hand’s width round the stem.' },
+      { id: 'drip', label: 'Drip line', at: { x: 190, y: 209, z: 2.8 }, normal: 'A wet patch round every emitter while the line runs.' },
+      { id: 'trap', label: 'Pest trap', at: { x: 440, y: 154, z: 2.6 }, normal: 'The pheromone trap catches one or two moths a week: few moths, few eggs.' },
+      { id: 'rows', label: 'Next plants', at: { x: 388, y: 119, z: 1.9 }, normal: 'The plants beside it look the same: problems spread down a row.' },
     ],
     sections: [
-      { label: 'The top', parts: ['tassel', 'whorl', 'upper'] },
-      { label: 'Leaves & cob', parts: ['lower', 'under', 'cob'] },
-      { label: 'Stem & roots', parts: ['stem', 'base', 'soil'] },
-      { label: 'Round it', parts: ['weeds', 'drip', 'rows'] },
+      { label: 'Top & cob', parts: ['tassel', 'whorl', 'silk', 'cob'] },
+      { label: 'Leaves & stem', parts: ['upper', 'under', 'lower', 'stem'] },
+      { label: 'Roots & soil', parts: ['brace', 'base', 'moisture', 'soil'] },
+      { label: 'Round it', parts: ['weeds', 'drip', 'trap', 'rows'] },
     ],
     early: PLANT_EARLY,
   },
@@ -300,6 +305,9 @@ export const SUBJECTS: Partial<Record<SubjectId, SubjectDef>> = {
 };
 
 /** The checks in the order the Farm checks page lists them. */
+/** A check's parts as they are now: the maize plant at its stage of growth (src/inspect/maize.ts), anything else as it is. */
+export const defOf = (id: SubjectId, stage?: MaizeStage | null): SubjectDef => (id === 'plant' && stage ? maizeDef(subjectOf('plant'), stage) : subjectOf(id));
+
 export const CHECK_ORDER: SubjectId[] = ['cow', 'hen', 'plant', 'tractor', 'farm', 'water', 'power', 'fish'];
 
 export const subjectOf = (id: SubjectId) => SUBJECTS[id]!;

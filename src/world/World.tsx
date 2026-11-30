@@ -2,6 +2,9 @@ import { ForestIcon } from '../forest/art';
 import { SAPLINGS, canPlant, forestOf, plantingGrown } from '../forest/model';
 import { fishOf, netTorn } from '../fish/model';
 import { LoadGuard } from '../net/LoadGuard';
+import { stageOfDay as maizeStageOfDay } from '../inspect/maize';
+import { checksOf } from '../inspect/model';
+import type { SubjectId } from '../inspect/types';
 import { Suspense, useEffect, useMemo, useRef, useState, type Dispatch, type PointerEvent as RPointerEvent } from 'react';
 import { KakumaPopup } from '../events/Kakuma';
 import { kakumaOf, kakumaPhase } from '../events/model';
@@ -91,6 +94,10 @@ const Tractor = lazyPage(() => import('../tractor/Tractor'), m => m.Tractor, 0);
 const PlotScreen = lazyPage(() => import('../plots/PlotBoard'), m => m.PlotScreen, 0);
 const TractorPick = lazyPage(() => import('../plots/TractorPick'), m => m.TractorPick, 0);
 const TractorHub = lazyPage(() => import('../tractor/TractorHub'), m => m.TractorHub, 0);
+// a farm's check starts with one of its plants up close (src/livestock/Exam.tsx), then the whole farm
+const Exam = lazyPage(() => import('../livestock/Exam'), m => m.Exam, 0);
+/** the plant examined on a farm of each crop (src/inspect/subjects.ts) */
+const PLANT_OF: Record<string, SubjectId> = { maize: 'plant', beans: 'beans', kale: 'kale', tomato: 'tomato' };
 
 /** Design review (?review=1): the farm world opens straight into one of these (GameState.worldDemo). */
 export type WorldDemo = 'check' | 'prescribe' | 'spray' | 'tractor' | 'tractor-summary' | 'rig' | 'board';
@@ -158,7 +165,8 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
   const [today, setToday] = useState(dayNumber());
   const [hint, setHint] = useState<{ text: string; id: number } | null>(null);
   const [atSign, setAtSign] = useState(-1);
-  const [checking, setChecking] = useState<{ farm: number; day: number; second: boolean } | null>(null);
+  /** a farm being checked: step 1, one of its plants up close (`plant`), then step 2, the whole farm */
+  const [checking, setChecking] = useState<{ farm: number; day: number; second: boolean; plant?: boolean } | null>(null);
   const [checkedAt, setCheckedAt] = useState<Record<string, number>>({});
   const checkedRef = useRef(checkedAt);
   checkedRef.current = checkedAt;
@@ -862,7 +870,8 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
     const key = `${farm}:${d}`;
     const waited = (Date.now() - (checkedRef.current[key] ?? 0)) / 1000;
     if (rec && waited < CHECK_WAIT_S) return say(`Look again in ${Math.ceil(CHECK_WAIT_S - waited)} seconds`);
-    setChecking({ farm, day: d, second: !!rec });
+    // the first look of the day starts with a plant up close; a second look goes straight to the farm
+    setChecking({ farm, day: d, second: !!rec, plant: !rec });
   }
 
   /* ---------------- from Wakala Agent: care, the kit, the tractor ---------------- */
@@ -910,7 +919,7 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
     if (!demo || !tr) return;
     const d = fieldDay(tr, dayNumber());
     const f = st.field.cycle === tr.cycle ? st.field : { ...st.field, marks: {} };
-    if (demo === 'check') setChecking({ farm: 0, day: d, second: false });
+    if (demo === 'check') setChecking({ farm: 0, day: d, second: false, plant: true });
     if (demo === 'prescribe') {
       const farm = tr.plans.findIndex((_, i) => fixLeft(tr, i, d));
       if (farm >= 0) setCare({ kind: 'fix', farm, day: d });
@@ -1526,7 +1535,27 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
         </div>
       )}
 
-      {checking && check && t && (
+      {checking?.plant && check && t && (
+        <div className="abs world-check" style={{ inset: 0 }}>
+          <LoadGuard onBack={() => setChecking(null)}>
+            <Suspense fallback={<ActivityLoading label="Walking up to a plant…" />}>
+              <Exam
+                key={`plant-${checking.farm}-${checking.day}`}
+                s={s}
+                dispatch={dispatch}
+                subject={PLANT_OF[check.r.crop] ?? 'plant'}
+                stage={check.r.crop === 'maize' ? maizeStageOfDay(checking.day) : null}
+                when={`Day ${checking.day} of ${CHECK_DAYS}`}
+                stepOf={`step 1 of 2: a plant in ${farmName(checking.farm)}`}
+                then={{ label: `Step 2: look over all of ${farmName(checking.farm)}`, go: () => setChecking(c => (c ? { ...c, plant: false } : c)) }}
+                thenEarly={checksOf(s.checks).full[PLANT_OF[check.r.crop] ?? 'plant'] === lifeOf(s.life).day}
+                onClose={() => setChecking(null)}
+              />
+            </Suspense>
+          </LoadGuard>
+        </div>
+      )}
+      {checking && !checking.plant && check && t && (
         <div className="abs world-check" style={{ inset: 0 }}>
           <Inspect
             key={`${checking.farm}-${checking.day}-${checking.second}`}

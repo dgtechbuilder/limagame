@@ -124,9 +124,10 @@ export function checkPlan<S extends CheckHost>(s: S, subject: SubjectId, id: str
 }
 
 /** A check is finished: every part looked at (points, once a day), or only some. */
-export function checkDone<S extends CheckHost>(s: S, subject: SubjectId, checked: number, day: number): { state: S; text: string } {
+export function checkDone<S extends CheckHost>(s: S, subject: SubjectId, checked: number, day: number, of?: number): { state: S; text: string } {
   const def = subjectOf(subject);
-  const total = def.parts.length;
+  // the parts there are to check: fewer on a young maize plant (src/inspect/maize.ts)
+  const total = Math.min(def.parts.length, of ?? def.parts.length);
   const ch = checksOf(s.checks);
   if (checked < total) return { state: s, text: `Checked ${checked} of ${total} parts of the ${def.name}` };
   const first = ch.full[subject] !== day;

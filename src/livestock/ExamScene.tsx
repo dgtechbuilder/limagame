@@ -2,7 +2,8 @@ import { useId, type ReactElement } from 'react';
 import { INK } from '../art/anime';
 import cowUrl from './art/cow.webp';
 import henUrl from './art/hen.webp';
-import { subjectOf } from '../inspect/subjects';
+import { defOf } from '../inspect/subjects';
+import type { MaizeStage } from '../inspect/maize';
 import type { SubjectId } from '../inspect/types';
 import type { Mark } from './exam';
 import { FarmScene } from '../inspect/scenes/Farm';
@@ -14,7 +15,7 @@ import { TractorScene } from '../inspect/scenes/Tractor';
 import { WaterScene } from '../inspect/scenes/Water';
 
 /** The drawings of the farm's machines and places: early signs `e`, and the red marks `r`. */
-const SCENES: Partial<Record<SubjectId, (p: { uid: string; e: Set<string>; r: Set<string> }) => ReactElement>> = {
+const SCENES: Partial<Record<SubjectId, (p: { uid: string; e: Set<string>; r: Set<string>; stage?: MaizeStage }) => ReactElement>> = {
   plant: PlantScene,
   beans: BeanScene,
   kale: KaleScene,
@@ -61,18 +62,20 @@ export interface SceneProps {
   /** tap a part */
   onPart?: (id: string) => void;
   className?: string;
+  /** the maize plant's stage of growth (src/inspect/maize.ts) */
+  stage?: MaizeStage | null;
 }
 
-export function ExamScene({ subject, marks, early = [], rings = [], amber = [], todo = [], pins = [], focus, hint = null, spots = {}, onPart, className }: SceneProps) {
+export function ExamScene({ subject, marks, early = [], rings = [], amber = [], todo = [], pins = [], focus, hint = null, spots = {}, onPart, className, stage }: SceneProps) {
   const uid = `ex${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  const parts = subjectOf(subject).parts.map(p => (spots[p.id] ? { ...p, at: { ...p.at, ...spots[p.id] } } : p));
+  const parts = defOf(subject, stage).parts.map(p => (spots[p.id] ? { ...p, at: { ...p.at, ...spots[p.id] } } : p));
   const at = (id: string) => parts.find(x => x.id === id)!.at;
   const e = new Set(early);
   // the part to tap next sits on top, so it wins where two parts' spots overlap
   const hits = hint ? [...parts.filter(p => p.id !== hint), ...parts.filter(p => p.id === hint)] : parts;
   return (
     <svg className={`ex-scene${className ? ` ${className}` : ''}`} viewBox={`0 0 ${W} ${H}`} width={W} height={H} aria-hidden={onPart ? undefined : true}>
-      <g aria-hidden="true">{subject === 'cow' ? <Pen uid={uid} m={marks as Set<Mark>} e={e} /> : subject === 'hen' ? <Coop uid={uid} m={marks as Set<Mark>} e={e} /> : SCENES[subject]!({ uid, e, r: marks })}</g>
+      <g aria-hidden="true">{subject === 'cow' ? <Pen uid={uid} m={marks as Set<Mark>} e={e} /> : subject === 'hen' ? <Coop uid={uid} m={marks as Set<Mark>} e={e} /> : SCENES[subject]!({ uid, e, r: marks, stage: stage ?? undefined })}</g>
       {onPart &&
         hits.map(p => (
           <circle

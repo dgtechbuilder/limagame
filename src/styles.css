@@ -4263,6 +4263,13 @@ button.pp-card:active { transform: scale(0.98); }
 .ex-crops { pointer-events: auto; display: flex; gap: 3px; padding: 3px; border-radius: 999px; background: rgba(20, 12, 8, 0.62); }
 .ex-crops button { padding: 3px 10px; border-radius: 999px; color: #fff; font-size: 8.5px; font-weight: 800; }
 .ex-crops button.is-on { background: var(--gold); color: var(--ink-on-gold); box-shadow: var(--gold-inset); }
+.ex-stages { pointer-events: auto; display: flex; align-items: flex-end; gap: 1px; padding: 3px 10px 3px 6px; border-radius: 999px; background: rgba(20, 12, 8, 0.62); }
+.ex-stages button { width: 15px; padding: 0; opacity: 0.5; border-bottom: 2px solid transparent; transition: opacity 150ms; }
+.ex-stages button:not(:disabled):hover { opacity: 0.85; }
+.ex-stages button:disabled { cursor: default; }
+.ex-stages button.is-on { opacity: 1; border-bottom-color: var(--gold); }
+.ex-stages img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+.ex-stages small { align-self: center; margin-left: 6px; color: #ffcf5a; font-size: 8.5px; font-weight: 800; white-space: nowrap; }
 .ex-link.ex-then-link { opacity: 1; text-decoration: none;  padding: 2px 10px; border-radius: 999px; background: rgba(20, 12, 8, 0.6); color: #ffcf5a; font-size: 8.5px; font-weight: 800; }
 .ex-x { pointer-events: auto; margin-left: auto; width: 30px; height: 30px; border-radius: 50%; background: rgba(20, 12, 8, 0.7); color: #fff; font-size: 11px; font-weight: 700; }
 

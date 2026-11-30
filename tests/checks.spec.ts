@@ -1,9 +1,10 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { boot, state, type Win } from './helpers';
+import { boot, scenario, state, type Win } from './helpers';
 import { initialState, reducer, type GameState } from '../src/state';
 import { CHECKS, checkFix, earlyToday, plannedOf } from '../src/inspect/model';
 import { CHECK_ORDER, subjectOf } from '../src/inspect/subjects';
 import { urgentOf } from '../src/inspect/urgent';
+import { MAIZE_STAGES, maizeDef, stageOfDay } from '../src/inspect/maize';
 import { issueRisk, lifeOf, type LifeState } from '../src/livestock/model';
 
 /* Full checks (src/inspect, src/livestock/Exam.tsx): the parts in sections, the red parts of a problem first, the
@@ -15,7 +16,7 @@ const game = (life: Partial<LifeState> = {}, patch: Partial<GameState> = {}): Ga
   fs: { phase: 'done', at: 'first', opened: true },
   farmer: { name: 'Wanjiku', look: 0 },
   coins: 50_000,
-  life: { day: 6, started: 2, date: '2026-11-20', ...life },
+  life: { day: 6, started: 2, date: new Date().toISOString().slice(0, 10), ...life },
   ...patch,
 });
 
@@ -283,8 +284,8 @@ test('each new check opens from its own page or address, drawn with its parts', 
   await expect(page.getByRole('dialog', { name: 'Examine the water setup' }).locator('.ex-part')).toHaveCount(11);
   await page.keyboard.press('Escape');
   for (const [id, title, n] of [
-    ['plant', 'Examine the plant', 12],
-    ['farm', 'Examine the plant', 12],
+    ['plant', 'Examine the plant', 16],
+    ['farm', 'Examine the plant', 16],
   ] as const) {
     await page.evaluate(sub => (window as unknown as Win).__lima.dispatch({ type: 'open', modal: { kind: 'checks', subject: sub } }), id);
     const exam = page.getByRole('dialog', { name: title });
@@ -297,4 +298,78 @@ test('each new check opens from its own page or address, drawn with its parts', 
   // the page's address
   await page.evaluate(() => (window as unknown as Win).__lima.dispatch({ type: 'open', modal: { kind: 'checks' } }));
   await expect(page).toHaveURL(/#\/farm-checks/);
+});
+
+test('the maize plant grows: six stages, one a check day, each with only the parts it has yet', () => {
+  expect([1, 2, 3, 4, 5, 6].map(stageOfDay)).toEqual(['seedling', 'knee', 'tassel', 'silk', 'fill', 'dry']);
+  const full = subjectOf('plant');
+  for (const st of MAIZE_STAGES) {
+    const def = maizeDef(full, st);
+    const ids = def.parts.map(p => p.id);
+    // every part is listed once, in a section; every early sign is on a part the plant has
+    expect(def.sections.flatMap(x => x.parts).sort()).toEqual([...ids].sort());
+    for (const e of def.early) expect(ids).toContain(e.part);
+    // roots, stem, leaves, soil moisture, weeds and the pest trap at every stage
+    for (const id of ['base', 'stem', 'upper', 'lower', 'under', 'whorl', 'moisture', 'weeds', 'trap', 'soil', 'drip', 'rows']) expect(ids).toContain(id);
+    // the plant's own spots far enough apart to tap
+    const plant = def.parts.filter(p => !['moisture', 'soil', 'weeds', 'drip', 'trap', 'rows'].includes(p.id));
+    for (const a of plant) for (const b of plant) if (a !== b) expect(Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y), `${st}: ${a.id}–${b.id}`).toBeGreaterThanOrEqual(24);
+  }
+  expect(maizeDef(full, 'seedling').parts.map(p => p.id)).not.toContain('tassel');
+  expect(maizeDef(full, 'knee').parts.map(p => p.id)).not.toContain('cob');
+  expect(maizeDef(full, 'silk').parts.map(p => p.id)).toEqual(expect.arrayContaining(['tassel', 'cob', 'silk', 'brace']));
+  expect(maizeDef(full, 'fill').parts).toHaveLength(16);
+});
+
+test('Farm checks: the maize at each stage of growth, from the stage strip', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => {
+    const L = (window as unknown as Win).__lima;
+    L.jump({ view: 'classic', coins: 20000, life: { day: 3, started: 2, date: new Date().toISOString().slice(0, 10) }, modal: { kind: 'checks', subject: 'plant' } });
+  });
+  const exam = page.getByRole('dialog', { name: 'Examine the plant' });
+  const strip = exam.locator('.ex-stages');
+  await expect(strip.locator('button')).toHaveCount(6);
+  await expect(strip).toContainText('Cobs filling');
+  await strip.getByRole('button', { name: 'Seedling' }).click();
+  await expect(strip).toContainText('Seedling');
+  await expect(exam.locator('.ex-part')).toHaveCount(12);
+  await expect(exam.locator('.ex-part', { hasText: 'Tassel' })).toHaveCount(0);
+  await strip.getByRole('button', { name: 'Silking' }).click();
+  await expect(exam.locator('.ex-part', { hasText: /^Silk$/ })).toHaveCount(1);
+  await expect(exam.locator('.ex-part')).toHaveCount(16);
+  // a young plant checked all over counts as the plant check
+  await strip.getByRole('button', { name: 'Seedling' }).click();
+  await exam.getByRole('button', { name: /Check every part/ }).click();
+  await tapTheRest(exam, false);
+  await expect(exam.locator('.ex-done-head')).toContainText('12 of 12');
+  expect((await state(page)).checks.full.plant).toBe(3);
+});
+
+test('Check Farm: a maize plant at today\'s stage up close first, then the whole farm', async ({ page }) => {
+  await boot(page);
+  const c = await scenario(page, 'voice');
+  await page.locator('.hud-task').click();
+  const exam = page.getByRole('dialog', { name: 'Examine the plant' });
+  await expect(exam.locator('.ex-head')).toContainText(`Day ${c.day} of 6 · step 1 of 2`);
+  // the plant as it stands in the field today; another stage cannot be picked here
+  await expect(exam.locator('.ex-stages')).toContainText(['Seedling', 'Knee-high'][c.day - 1]);
+  await expect(exam.locator('.ex-stages button').first()).toBeDisabled();
+  // step 2 waits until the plant is checked
+  await expect(exam.locator('.ex-then-link')).toHaveCount(0);
+  await exam.locator('.ex-start .ex-go').click();
+  for (let i = 0; i < 40 && !(await exam.locator('.ex-side').count()); i++) {
+    if (await exam.locator('.ex-hunt').count()) await exam.locator('.ex-hit.is-next').click();
+    else if (await exam.locator('.ex-caption .is-next').count()) await exam.locator('.ex-caption .is-next').click();
+    else await page.waitForTimeout(150);
+  }
+  await exam.locator('.ex-side .ex-finish').click();
+  await page.getByRole('alertdialog', { name: 'Check the rest too?' }).getByRole('button', { name: /Check the other/ }).click();
+  await tapTheRest(exam, false);
+  await expect(exam.locator('.ex-done-head')).toContainText('Every part checked');
+  await exam.getByRole('button', { name: /Step 2: look over all of Farm 1/ }).click();
+  await expect(exam).toHaveCount(0);
+  // the farm, as before: Mama Achieng, and the five pictures
+  await expect(page.locator('.voice-bubble.is-top')).toContainText('Mama Achieng');
+  await expect(page.locator('.part-row .part-tile')).toHaveCount(5);
 });
