@@ -1,6 +1,6 @@
 import { ForestIcon } from '../forest/art';
 import { SAPLINGS, canPlant, forestOf, plantingGrown } from '../forest/model';
-import { fishOf } from '../fish/model';
+import { fishOf, netTorn } from '../fish/model';
 import { LoadGuard } from '../net/LoadGuard';
 import { Suspense, useEffect, useMemo, useRef, useState, type Dispatch, type PointerEvent as RPointerEvent } from 'react';
 import { KakumaPopup } from '../events/Kakuma';
@@ -531,9 +531,12 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
   // each coop and shed shows as the model it looks like (five options, two models each)
   const coop = coopOption(lifeOf(s.life).coop)?.look ?? null;
   const shed = shedOption(lifeOf(s.life).shed)?.look ?? null;
+  // the day's eggs wait in the nest boxes until they are collected
+  const life = lifeOf(s.life);
+  const eggs = life.day >= LIFE.startDay && life.done.eggs !== life.day;
   useEffect(() => {
-    eng.current?.setLife({ cows: herd.cows, hens: herd.hens, coop, shed });
-  }, [herd.cows, herd.hens, coop, shed]);
+    eng.current?.setLife({ cows: herd.cows, hens: herd.hens, coop, shed, eggs });
+  }, [herd.cows, herd.hens, coop, shed, eggs]);
   // the hens cluck every 20 seconds and a cow moos every minute while the farm is showing (src/audio/ambience.ts)
   useEffect(() => {
     farmAnimals(herd.cows, herd.hens);
@@ -582,6 +585,11 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
   useEffect(() => {
     eng.current?.setFish(fi.fish, fi.grams);
   }, [fi.fish, fi.grams]);
+  // the bird net over the pond, torn after days unchecked: birds dive in for the fish
+  const torn = netTorn(fi, lifeOf(s.life).day);
+  useEffect(() => {
+    eng.current?.setNet(torn);
+  }, [torn]);
   const store = produceOf(s.produce).store;
   const COLORS: Partial<Record<string, string>> = { tomatoes: '#e2382a', capsicum: '#3f9a3a', cucumber: '#2f7a32', strawberries: '#e0364a', chillies: '#d42a1e', sukuma: '#2f7d3a', sauce: '#b8281e', jam: '#c21f45', chillisauce: '#e0581e', pickles: '#8fae3a', flour: '#f3ead2' };
   const shelf = {

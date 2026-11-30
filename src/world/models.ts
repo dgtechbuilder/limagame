@@ -1084,12 +1084,26 @@ export function fishPond(w: number, d: number): Part[] {
   out.push({ geo: G.cyl, color: '#9aa3a8', m: at(-w * 0.25, 0.12, -d / 2 - 0.15, { sx: 0.12, sy: 0.6, sz: 0.12, rx: Math.PI / 2 }) });
   out.push({ geo: G.box, color: '#dfe6e8', m: at(-w * 0.25, 0.12, -d / 2 + 0.16, { sx: 0.2, sy: 0.2, sz: 0.03 }) });
   // stones round the edge
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2 + 0.2;
+  const stones = Math.round(7 * (w + d) / 2);
+  for (let i = 0; i < stones; i++) {
+    const a = (i / stones) * Math.PI * 2 + 0.2;
     out.push(...place(rock(0.42 + (i % 3) * 0.1), at((Math.cos(a) * (w + 0.35)) / 2, 0, (Math.sin(a) * (d + 0.3)) / 2)));
   }
-  // the name post at the back right corner (its board is drawn by the engine)
-  out.push({ geo: G.cyl6, color: '#8b5a2b', m: at(w / 2 + 0.05, 0.45, -d / 2 - 0.05, { sx: 0.1, sy: 0.9, sz: 0.1 }) });
+  return out;
+}
+
+/** The bird net over the fish pond (w by d, centred at the origin): the posts and the top rails it hangs from. The net
+    itself is drawn by the engine (its mesh can be whole or torn). Returns where the corners are. */
+export const NET = { h: 1.45, over: 0.3 };
+export function pondNetFrame(w: number, d: number): Part[] {
+  const hx = w / 2 + NET.over;
+  const hz = d / 2 + NET.over;
+  const out: Part[] = [];
+  for (const x of [-hx, 0, hx]) for (const z of [-hz, hz]) out.push({ geo: G.cyl6, color: '#8b5a2b', m: at(x, NET.h / 2, z, { sx: 0.09, sy: NET.h + 0.1, sz: 0.09 }) });
+  for (const z of [-hz, hz]) out.push({ geo: G.box, color: '#7a5232', m: at(0, NET.h, z, { sx: hx * 2, sy: 0.05, sz: 0.05 }) });
+  for (const x of [-hx, 0, hx]) out.push({ geo: G.box, color: '#7a5232', m: at(x, NET.h, 0, { sx: 0.05, sy: 0.05, sz: hz * 2 }) });
+  // pegs and guy ropes at the corners
+  for (const x of [-hx, hx]) for (const z of [-hz, hz]) out.push({ geo: G.box, color: '#c9b48a', m: at(x * 1.06, NET.h * 0.45, z * 1.08, { sx: 0.02, sy: NET.h * 0.95, sz: 0.02, rx: Math.sign(z) * 0.35, rz: -Math.sign(x) * 0.35 }) });
   return out;
 }
 

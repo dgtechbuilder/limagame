@@ -7,7 +7,7 @@
    multiply, so two good measures do not add up to more than everything). A theft reported to the community watch,
    or a branded cow, can be found again. */
 
-export type Target = 'crops' | 'hens' | 'predators' | 'cows' | 'tools' | 'store' | 'cash' | 'water' | 'diesel';
+export type Target = 'crops' | 'hens' | 'predators' | 'cows' | 'fish' | 'birds' | 'tools' | 'store' | 'cash' | 'water' | 'diesel';
 
 export interface TargetInfo {
   label: string;
@@ -22,6 +22,8 @@ export const TARGETS: Record<Target, TargetInfo> = {
   hens: { label: 'Hens', what: 'Hens taken from the coop, or from the trees with no coop.', base: 0.07 },
   predators: { label: 'Predators', what: 'Mongooses, hawks and wild dogs after the hens at night.', base: 0.12 },
   cows: { label: 'Cows', what: 'A cow led off in the night: the biggest loss a small farm can have.', base: 0.02 },
+  fish: { label: 'Fish in the pond', what: 'Tilapia netted out of the pond in the dark, worth more the bigger they grow.', base: 0.04 },
+  birds: { label: 'Birds at the fish pond', what: 'Herons, kingfishers and fish eagles diving through a torn bird net for the tilapia.', base: 0.85 },
   tools: { label: 'Tools in the shed', what: 'Equipment bought in the Shop: wheelbarrows, sprayers, tools.', base: 0.05 },
   store: { label: 'Maize in the store', what: 'The classic season’s harvest while it waits in storage to be sold.', base: 0.06 },
   cash: { label: 'Cash at home', what: 'Money from a harvest sale, kept in the house overnight.', base: 0.25 },
@@ -36,6 +38,9 @@ export const TAKES = {
   hens: [2, 6],
   predators: [1, 2],
   cows: [1, 1],
+  /** fish taken from the pond, by thieves with a net or by birds through a torn one */
+  fish: [12, 30],
+  birds: [6, 16],
   /** a share of the cash at home, in percent */
   cash: [10, 25],
   water: [800, 1500],
@@ -74,7 +79,7 @@ export const MEASURES: Measure[] = [
     does: 'Your Nyumba Kumi group: neighbours look out for each other and report thefts to the chief together.',
     kind: 'once',
     price: 100,
-    cut: { crops: 0.2, hens: 0.15, cows: 0.2, tools: 0.15, store: 0.1, water: 0.15, diesel: 0.1 },
+    cut: { crops: 0.2, hens: 0.15, cows: 0.2, fish: 0.15, tools: 0.15, store: 0.1, water: 0.15, diesel: 0.1 },
     recover: { crops: 0.2, hens: 0.25, cows: 0.3, tools: 0.35, diesel: 0.2 },
   },
   {
@@ -92,7 +97,7 @@ export const MEASURES: Measure[] = [
     kind: 'nightly',
     price: 0,
     nightly: 50,
-    cut: { crops: 0.55, hens: 0.5, predators: 0.3, cows: 0.6, tools: 0.5, store: 0.5, water: 0.5, diesel: 0.5, cash: 0.2 },
+    cut: { crops: 0.55, hens: 0.5, predators: 0.3, cows: 0.6, fish: 0.55, tools: 0.5, store: 0.5, water: 0.5, diesel: 0.5, cash: 0.2 },
   },
   {
     id: 'mpesa',
@@ -126,7 +131,7 @@ export const MEASURES: Measure[] = [
     kind: 'once',
     price: 500,
     nightly: 5,
-    cut: { crops: 0.25, hens: 0.35, predators: 0.5, cows: 0.3, tools: 0.25, store: 0.25, water: 0.2, diesel: 0.2 },
+    cut: { crops: 0.25, hens: 0.35, predators: 0.5, cows: 0.3, fish: 0.3, tools: 0.25, store: 0.25, water: 0.2, diesel: 0.2 },
   },
   {
     id: 'light',
@@ -134,7 +139,7 @@ export const MEASURES: Measure[] = [
     does: 'A motion light over the yard, the coop and the pen: thieves keep to the dark.',
     kind: 'once',
     price: 1200,
-    cut: { crops: 0.1, hens: 0.25, predators: 0.2, cows: 0.25, tools: 0.25, store: 0.2, water: 0.2, diesel: 0.2, cash: 0.1 },
+    cut: { crops: 0.1, hens: 0.25, predators: 0.2, cows: 0.25, fish: 0.25, tools: 0.25, store: 0.2, water: 0.2, diesel: 0.2, cash: 0.1 },
   },
   {
     id: 'fence',
@@ -142,7 +147,7 @@ export const MEASURES: Measure[] = [
     does: 'Barbed wire with a kei-apple hedge growing along it, and a gate with a padlock.',
     kind: 'once',
     price: 3500,
-    cut: { crops: 0.3, hens: 0.2, predators: 0.25, cows: 0.4, tools: 0.2, store: 0.15, water: 0.25, diesel: 0.2 },
+    cut: { crops: 0.3, hens: 0.2, predators: 0.25, cows: 0.4, fish: 0.35, tools: 0.2, store: 0.15, water: 0.25, diesel: 0.2 },
   },
   {
     id: 'gps',
@@ -159,5 +164,8 @@ export const measureOf = (id: MeasureId) => MEASURES.find(m => m.id === id)!;
 
 /** Cuts from several measures multiply; together they never cut more than this. */
 export const MAX_CUT = 0.95;
+/** The animal section left open: with the pond's bird net torn (src/fish netTorn), the hens, the cows and the fish are
+    this much likelier to be taken each night: the section looks unwatched. */
+export const SECTION_OPEN = 2;
 /** Harvest on time: ripe maize left standing past the harvest is this much likelier to be stolen each night. */
 export const LATE_HARVEST = 1.6;

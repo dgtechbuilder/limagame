@@ -59,7 +59,7 @@ export const BUSH_SPOTS: [number, number][] = [
   [-20.6, 17.0],
   [7.8, 16.4],
   [-3.6, 15.9],
-  [5.0, -19.9], // moved from 5.4, -15.8 when the fish pond went there (src/fish)
+  [12.4, -16.4], // moved from 5.0, -19.9 when the farmhouse went there (the animal section)
   [-17.4, -9.2],
 ];
 

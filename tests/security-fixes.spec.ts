@@ -133,7 +133,8 @@ test('Protect shows each measure as a card with a real photo of what is bought, 
   expect(tops[1].top).toBe(tops[0].top);
   expect(tops[2].top).toBe(tops[0].top);
   expect(tops[3].top).toBeGreaterThanOrEqual(tops[0].top + tops[0].h);
-  await expect(page.locator('.sc-card[data-option="watch"] .sc-cuts li')).toHaveCount(7);
+  // crops, hens, cows, the fish in the pond, tools, the store, water, diesel
+  await expect(page.locator('.sc-card[data-option="watch"] .sc-cuts li')).toHaveCount(8);
 });
 
 test('each night’s event carries its picture: the mongoose at the coop, the thief with the diesel, a fever for a sick cow', () => {

@@ -10,6 +10,8 @@ export const SCENE_LABEL: Record<NightSceneId, string> = {
   mongoose: 'A mongoose gets into the chicken coop',
   henThief: 'A thief carries hens off in a sack',
   cowThief: 'A thief leads a cow away from the pen',
+  fishThief: 'A thief nets fish out of the pond',
+  pondBirds: 'A heron flies off with a fish through the torn pond net',
   crops: 'Thieves cut the cobs off the maize',
   shed: 'Someone breaks into the shed and takes a tool',
   house: 'A thief slips out of the house with the cash',
@@ -28,7 +30,7 @@ export function sceneOf(e: LifeEvent): NightSceneId | null {
   const t = e.text.toLowerCase();
   switch (e.kind) {
     case 'predator':
-      return 'mongoose';
+      return t.includes('torn net') || t.includes('heron') ? 'pondBirds' : 'mongoose';
     case 'thirst':
       return 'thirst';
     case 'issue':
@@ -38,6 +40,8 @@ export function sceneOf(e: LifeEvent): NightSceneId | null {
     case 'theft':
     case 'recovered':
       if (t.includes('mongoose')) return 'mongoose';
+      if (t.includes('torn net') || t.includes('heron')) return 'pondBirds';
+      if (t.includes('fish pond') || t.includes('tilapia')) return 'fishThief';
       if (/\bhens?\b/.test(t)) return 'henThief';
       if (t.includes('cow')) return 'cowThief';
       if (t.includes('cobs')) return 'crops';
@@ -306,6 +310,45 @@ function Thermometer({ x, y }: { x: number; y: number }) {
   );
 }
 
+/** The fish pond under its net on posts, seen from the side; `torn`: a hole in the top and a loose flap. */
+function Pond({ x = 100, torn }: { x?: number; torn?: boolean }) {
+  return (
+    <g transform={`translate(${x} 0)`}>
+      <ellipse cx="0" cy="98" rx="46" ry="7" fill="#2f6f63" stroke="#1f4a42" strokeWidth="0.8" />
+      <path d="M-30 97 q4 -2 8 0 M6 99 q4 -2 8 0" stroke="#7fc4b0" strokeWidth="0.8" fill="none" />
+      {[-44, -15, 15, 44].map(v => (
+        <rect key={v} x={v - 1.2} y="70" width="2.4" height="28" fill="#855b36" stroke={INK} strokeWidth="0.4" />
+      ))}
+      <path d={torn ? 'M-44 70 H-6 M22 70 H44' : 'M-44 70 H44'} stroke="#9fb7aa" strokeWidth="1" />
+      <g stroke="#9fb7aa" strokeWidth="0.45" opacity="0.8">
+        {Array.from({ length: 12 }, (_, i) => -44 + i * 8).map(v => (torn && v > -8 && v < 22 ? null : <path key={v} d={`M${v} 70 V97`} />))}
+        <path d="M-44 78 H44 M-44 86 H44" />
+      </g>
+      {torn && <path d="M-6 70 q4 8 1 15 M22 70 q-5 6 -2 12" stroke="#9fb7aa" strokeWidth="0.8" fill="none" />}
+    </g>
+  );
+}
+
+/** A grey heron, wings out, a fish in its beak; facing right, at 0,0. */
+function Heron() {
+  return (
+    <g>
+      <g className="ns-flap">
+        <path d="M-4 -2 Q-16 -18 -26 -10 Q-14 -6 -4 2 Z" fill="#9aa6ad" stroke="#5d6a70" strokeWidth="0.6" />
+      </g>
+      <ellipse cx="0" cy="0" rx="11" ry="5" fill="#b7c1c6" stroke="#5d6a70" strokeWidth="0.7" />
+      <path d="M8 -2 Q14 -10 12 -14" stroke="#b7c1c6" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+      <circle cx="13" cy="-15" r="2.6" fill="#c7d0d4" stroke="#5d6a70" strokeWidth="0.6" />
+      <path d="M15 -15 l9 2" stroke="#e5b23a" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M-11 0 l-6 3" stroke="#5d6a70" strokeWidth="1.2" />
+      <g transform="translate(23 -11) rotate(30)">
+        <ellipse cx="0" cy="0" rx="5" ry="2" fill="#8f9c84" stroke="#4b5a45" strokeWidth="0.5" />
+        <path d="M-5 0 l-3 -2 v4 z" fill="#c9785a" />
+      </g>
+    </g>
+  );
+}
+
 function Fence({ x0, x1, y = 92 }: { x0: number; x1: number; y?: number }) {
   const posts: number[] = [];
   for (let v = x0; v <= x1; v += 14) posts.push(v);
@@ -380,6 +423,40 @@ const SCENES: Record<NightSceneId, ReactNode> = {
               <Thief arm="out" />
             </g>
           </g>
+        </g>
+      </g>
+    </>
+  ),
+  fishThief: (
+    <>
+      <Pond x={70} />
+      <g transform="translate(70 98)">
+        <g className="ns-walk-off">
+          <g className="ns-bob">
+            <Thief arm="out">
+              <path d="M10 -18 L30 -40" stroke="#a5875e" strokeWidth="1.4" strokeLinecap="round" />
+              <path d="M27 -44 q8 2 6 10 q-6 2 -9 -6 z" fill="none" stroke="#c9c2a8" strokeWidth="0.8" />
+              <g transform="translate(-12 -8)">
+                <path d="M-5 -6 h10 l-1.5 10 h-7 z" fill="#5d7d8a" stroke={INK} strokeWidth="0.6" />
+                <path d="M-3 -6 q2 -4 4 0 M0 -7 q3 -3 4 1" stroke="#8f9c84" strokeWidth="1.6" fill="none" />
+              </g>
+            </Thief>
+          </g>
+        </g>
+      </g>
+    </>
+  ),
+  pondBirds: (
+    <>
+      <Pond x={90} torn />
+      <g transform="translate(96 66)">
+        <g className="ns-fly-off">
+          <Heron />
+        </g>
+      </g>
+      <g transform="translate(140 40) scale(0.6)">
+        <g className="ns-fly-off" style={{ animationDelay: '-1.4s' }}>
+          <Heron />
         </g>
       </g>
     </>

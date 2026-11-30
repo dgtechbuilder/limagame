@@ -8,7 +8,7 @@ import { padStick } from '../input/gamepad';
 import { RIDE_SPEED, TRACTOR_EDGE, type ImplId } from '../tractor/data';
 import { slotBrand, type SlotId } from '../partners/data';
 import { TIDY, type TidyItem } from '../tidy/model';
-import { COW_SHED, FEEDER, WATER_TROUGH } from '../onsite/spots';
+import { COOP_BIN, COW_SHED, FEEDER, WATER_TROUGH } from '../onsite/spots';
 import { JOB_INFO, ROUTINE, TRACTOR_PLOT, toolJobs, toolName, type PlotJob, type TractorId } from '../plots/data';
 import { CHECK_DAYS, CROP_WORDS, checkKey, cropOf, farmName, harvestFarm, hazardFor, isResting, plotGrowth, restOf, type Trial, type TrialHazard } from '../trials/model';
 import { REST } from '../soil/model';
@@ -48,6 +48,7 @@ import {
   ghBedCenter,
   HOUSE_AT,
   FISH_POND_AT,
+  COOP_AT,
   TOOL_SHED_AT,
   GARAGE_AT,
   followUpLeft,
@@ -97,6 +98,8 @@ import {
   pond,
   fishPond,
   pondFish,
+  pondNetFrame,
+  NET,
   waterTank,
   puddleTile,
   rock,
@@ -185,7 +188,10 @@ function phoneLike() {
 /** The dirt yard and the paths (x0, z0, x1, z1): drawn as packed soil, and walked on as soil. */
 const PATHS: [number, number, number, number][] = [
   [-12.8, -10.0, 12.8, 10.0],
-  [-1.5, -16.6, 1.5, -9.5],
+  // up to the farmhouse's porch
+  [HOUSE_AT.x - 1.5, HOUSE_AT.z + 2.0, HOUSE_AT.x + 1.5, -9.5],
+  // the animal section's yard: in front of the cow pen's gate, the coop's run and the fish pond
+  [-10.6, -13.6, 1.0, -9.8],
   [-17.0, -2.9, -12.3, 2.9],
   [12.3, -1.5, 14.8, 1.5],
   [-1.5, 9.5, 1.5, 14.2],
@@ -245,11 +251,14 @@ function tractorLivery() {
   return b ? { side: liveryTexture(b.name, b.color, b.accent), top: liveryTexture(b.name, b.color, b.accent, 180) } : undefined;
 }
 
+/** The mission board, on the grass left of the farmhouse's path. */
+const MISSION_BOARD = { x: 3.0, z: -12.6 };
+
 export const STAGE_W = 874;
 export const STAGE_H = 402;
 
 export const PLACES: Record<Place, { x: number; z: number; r: number }> = {
-  mission: { x: 4.4, z: -11.2, r: 1.2 },
+  mission: { x: MISSION_BOARD.x, z: MISSION_BOARD.z + 1.2, r: 1.2 },
   'shed-seeds': { x: -14.2, z: -1.9, r: 0.85 },
   'shed-fertilizer': { x: -14.2, z: 0, r: 0.85 },
   'shed-sprayer': { x: -14.2, z: 1.9, r: 0.85 },
@@ -269,10 +278,10 @@ export const PLACES: Record<Place, { x: number; z: number; r: number }> = {
   storehouse: { x: STOREHOUSE_AT.x - STOREHOUSE_AT.w / 2 + 0.3, z: STOREHOUSE_AT.z + STOREHOUSE_AT.d / 2 + 0.9, r: 0.85 },
   /** the storage annex's freezer door, in its front wall (src/storehouse: the store and its cold room) */
   storage: { x: STORAGE_AT.x, z: STORAGE_AT.z + STORAGE_AT.d / 2 + 1.0, r: 0.85 },
-  house: { x: 0, z: -14.1, r: 1.0 },
-  /** the cow pen's gate and the chicken coop's door: the Animals page (src/livestock) */
+  house: { x: HOUSE_AT.x, z: HOUSE_AT.z + 4.5, r: 1.0 },
+  /** the cow pen's gate and the chicken coop's run: the Animals page (src/livestock) */
   pen: { x: -10.7, z: -13.0, r: 1.0 },
-  coop: { x: 8.2, z: -16.0, r: 1.0 },
+  coop: { x: COOP_AT.x + 0.6, z: COOP_AT.z + 3.0, r: 1.0 },
   /** beside the power yard's fence, on the grass above the lane's corner: the Power page */
   power: { x: 13.5, z: -11.4, r: 1.1 },
   /** on the grass above the mini forest's sign, between the pond path and the forest (the camera looks from the south,
@@ -280,9 +289,8 @@ export const PLACES: Record<Place, { x: number; z: number; r: number }> = {
   forest: { x: 14.5, z: 3.3, r: 1.0 },
   /** on the grass at the left of the mini forest's top half, beside its planting holes: plant today's tree (src/forest) */
   planting: { x: 13.9, z: 8.0, r: 1.0 },
-  /** in front of the fish pond's right end, clear of the mission board (which would hide a square straight in front
-      of the pond from the camera) and of the coop's feeding spot: the Fish pond page (src/fish) */
-  fishpond: { x: FISH_POND_AT.x + 1.3, z: FISH_POND_AT.z + 2.5, r: 0.8 },
+  /** in front of the fish pond's right end, on the animal section's yard: the Fish pond page (src/fish) */
+  fishpond: { x: FISH_POND_AT.x + 1.2, z: FISH_POND_AT.z + 2.8, r: 0.8 },
 };
 
 /** The storehouse's door, in its back wall on the lane. */
@@ -302,7 +310,12 @@ export interface FarmLife {
   hens: number;
   coop: 'basic' | 'secure' | null;
   shed?: 'roofed' | 'zero' | null;
+  /** the day's eggs are still in the nest boxes (not collected yet) */
+  eggs?: boolean;
 }
+
+/** The coop's run, in front of it: where the hens scratch about. */
+const HEN_RUN = { x0: COOP_AT.x - COOP_AT.w / 2 + 0.1, x1: COOP_AT.x + COOP_AT.w / 2 - 0.1, z0: COOP_AT.z + COOP_AT.d / 2 + 0.55, z1: COOP_AT.z + COOP_AT.d / 2 + 3.1 };
 
 /** What the farm's power system has built, and whether its lights are lit (src/power). */
 export interface FarmPower {
@@ -809,7 +822,7 @@ export class FarmWorld {
     }
     // buildings
     smooth.push(...place(stall(), at(0, 0, 15.6, { ry: Math.PI })));
-    smooth.push(...place(board(), at(4.4, 0, -12.4)));
+    smooth.push(...place(board(), at(MISSION_BOARD.x, 0, MISSION_BOARD.z)));
     // partner billboards (a slot with no partner has no billboard): one pole each, the only thing that blocks
     for (const bb of BILLBOARDS) {
       const brand = slotBrand(bb.slot);
@@ -825,10 +838,12 @@ export class FarmWorld {
     }
     whenBrandFontReady(() => this.billboards.forEach(b => b.tex.redraw()));
     smooth.push(...place(pond(), at(18.4, 0, 0)));
-    // the fish pond between the farmhouse and the chicken coop (src/fish), and its name board on the post
+    // the fish pond in the animal section (src/fish), under its bird net on posts, and its name board on the back post
     smooth.push(...place(fishPond(FISH_POND_AT.w, FISH_POND_AT.d), at(FISH_POND_AT.x, 0, FISH_POND_AT.z)));
-    this.addBoard(FISH_POND_AT.x + FISH_POND_AT.w / 2 + 0.05, 1.05, FISH_POND_AT.z - FISH_POND_AT.d / 2 + 0.02, 'FISH POND', 'tilapia · training', '#2f7d6e');
+    flat.push(...place(pondNetFrame(FISH_POND_AT.w, FISH_POND_AT.d), at(FISH_POND_AT.x, 0, FISH_POND_AT.z)));
+    this.addBoard(FISH_POND_AT.x + FISH_POND_AT.w / 2 + NET.over, NET.h + 0.32, FISH_POND_AT.z - FISH_POND_AT.d / 2 - NET.over + 0.06, 'FISH POND', 'tilapia · training', '#2f7d6e');
     this.buildFish();
+    this.buildNet();
     // the water tank on its stand at the pond's lower-right edge, above the mini forest, its pump pipe running down into the pond
     smooth.push(...place(waterTank(1.6), at(WATER_TANK.x, 0, WATER_TANK.z)));
     // the cow feeder sits on the pen's front fence, in the open bay (fence(..., 3)): poured from outside, eaten from inside
@@ -863,7 +878,7 @@ export class FarmWorld {
     const trees: [number, number, number][] = [
       [-21.4, 9.8, 0.8],
       [-6.4, 16.6, 0.8],
-      [-6.8, -19.4, 0.9],
+      [2.0, -20.1, 0.9],
       [13.2, -19.6, 0.9],
       [14.2, 16.2, 0.9],
       [-21.4, 16.6, 0.7],
@@ -892,7 +907,7 @@ export class FarmWorld {
     }
     const bushes: [number, number, number][] = [
       [-19.4, 9.4, 1],
-      [-3.6, -14.0, 0.7],
+      [11.8, -14.2, 0.7],
       [-19.6, 2.8, 0.8],
     ];
     for (const [x, z, s] of bushes) flat.push(...place(bush(s), at(x, 0, z)));
@@ -937,12 +952,12 @@ export class FarmWorld {
     this.rects.push(
       { x0: -2.3, x1: 2.3, z0: 14.7, z1: 16.6 },
       { x0: -21.6, x1: -11.7, z0: -20.6, z1: -11.15 },
-      { x0: 6.9, x1: 9.5, z0: -19.4, z1: -17.4 },
+      // the coop, and the fish pond inside its net's posts
+      { x0: COOP_AT.x - COOP_AT.w / 2 - 0.15, x1: COOP_AT.x + COOP_AT.w / 2 + 0.15, z0: COOP_AT.z - COOP_AT.d / 2 - 0.15, z1: COOP_AT.z + COOP_AT.d / 2 + 0.15 },
+      { x0: FISH_POND_AT.x - FISH_POND_AT.w / 2 - 0.3, x1: FISH_POND_AT.x + FISH_POND_AT.w / 2 + 0.3, z0: FISH_POND_AT.z - FISH_POND_AT.d / 2 - 0.3, z1: FISH_POND_AT.z + FISH_POND_AT.d / 2 + 0.3 },
     );
-    // the fish pond: two round stops the farmer slides round (a box would catch a walk past its corner)
-    for (const dx of [-0.45, 0.45]) this.obstacles.push({ x: FISH_POND_AT.x + dx, z: FISH_POND_AT.z, r: 0.55 });
     this.obstacles.push({ x: WATER_TANK.x, z: WATER_TANK.z, r: 1.1 });
-    this.obstacles.push({ x: 18.4, z: 0, r: 3.2 }, { x: 4.4, z: -12.4, r: 0.6 });
+    this.obstacles.push({ x: 18.4, z: 0, r: 3.2 }, { x: MISSION_BOARD.x, z: MISSION_BOARD.z, r: 0.6 });
 
     // interaction spots
     const glyphs: Record<string, (g: CanvasRenderingContext2D) => void> = {
@@ -1152,7 +1167,7 @@ export class FarmWorld {
       this.pickups[p] = g;
     }
     // the feed stores by the cow pen and the coop (src/onsite: the day's feeding starts here)
-    for (const [x, z] of [[-8.4, -12.4], [4.4, -18.8]] as const) {
+    for (const [x, z] of [[-8.4, -12.4], [COOP_BIN.x, COOP_BIN.z]] as const) {
       const g = makePickup('seeds');
       g.position.set(x, 0, z);
       g.rotation.y = -0.3;
@@ -1251,7 +1266,7 @@ export class FarmWorld {
     for (const x of [-2.0, 2.0]) {
       const w = new THREE.Mesh(G.box, win);
       w.scale.set(1.05, 0.85, 0.05);
-      w.position.set(x, 1.7, -18.6 + 2.29);
+      w.position.set(HOUSE_AT.x + x, 1.7, HOUSE_AT.z + 2.29);
       w.visible = false;
       this.windows.push(w);
       this.scene.add(w);
@@ -1574,6 +1589,176 @@ export class FarmWorld {
   fishInPond() {
     return this.fishShown;
   }
+
+  /** The bird net over the pond: whole (a fine mesh over the top and down the sides), or torn (a hole in the top and a
+      side sagging) when it has gone unmended too long (src/fish netTorn). While it is torn and there are fish in
+      the pond, birds circle it and dive through the hole, one now and then flying off with a fish. */
+  private netMats: { whole: THREE.Texture; torn: THREE.Texture; top: THREE.MeshLambertMaterial } | null = null;
+  private netSag: THREE.Mesh | null = null;
+  private netSide: THREE.Mesh | null = null;
+  private netTorn = false;
+  private pondBirds: { b: ReturnType<typeof makeBird>; fish: THREE.Object3D }[] = [];
+  private buildNet() {
+    const p = FISH_POND_AT;
+    const hx = p.w / 2 + NET.over;
+    const hz = p.d / 2 + NET.over;
+    const tex = (torn: boolean, rx: number, ry: number) => {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 192;
+      const g = c.getContext('2d')!;
+      g.strokeStyle = '#eef4ef';
+      g.lineWidth = 1.1;
+      for (let x = 0; x <= 256; x += 10) {
+        g.beginPath();
+        g.moveTo(x, 0);
+        g.lineTo(x, 192);
+        g.stroke();
+      }
+      for (let y = 0; y <= 192; y += 10) {
+        g.beginPath();
+        g.moveTo(0, y);
+        g.lineTo(256, y);
+        g.stroke();
+      }
+      if (torn) {
+        // a ragged hole, its broken strands hanging into it
+        g.save();
+        g.globalCompositeOperation = 'destination-out';
+        g.beginPath();
+        for (let i = 0; i <= 14; i++) {
+          const a = (i / 14) * Math.PI * 2;
+          const r = 1 + Math.sin(i * 2.3) * 0.18;
+          g.lineTo(150 + Math.cos(a) * 62 * r, 86 + Math.sin(a) * 46 * r);
+        }
+        g.fill();
+        g.restore();
+        g.strokeStyle = '#eef4ef';
+        g.lineWidth = 3;
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          const x = 150 + Math.cos(a) * 62;
+          const y = 86 + Math.sin(a) * 46;
+          g.beginPath();
+          g.moveTo(x, y);
+          g.lineTo(x - Math.cos(a) * 14 + Math.sin(i) * 4, y - Math.sin(a) * 12 + 5);
+          g.stroke();
+        }
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(rx, ry);
+      return t;
+    };
+    const whole = tex(false, 1, 1);
+    const torn = tex(true, 1, 1);
+    const top = new THREE.MeshLambertMaterial({ map: whole, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    this.netMats = { whole, torn, top };
+    const sideMat = new THREE.MeshLambertMaterial({ map: tex(false, (hx * 2) / 1.2, NET.h / 1.2), transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    const endMat = new THREE.MeshLambertMaterial({ map: tex(false, (hz * 2) / 1.2, NET.h / 1.2), transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    // the top, stretched over the rails
+    const topM = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2, hz * 2).rotateX(-Math.PI / 2), top);
+    topM.position.set(p.x, NET.h, p.z);
+    topM.renderOrder = 3;
+    this.scene.add(topM);
+    // the four sides, down to the ground (the front one can sag)
+    const side = (x: number, z: number, len: number, ry: number, mat: THREE.Material) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(len, NET.h), mat);
+      m.position.set(p.x + x, NET.h / 2, p.z + z);
+      m.rotation.y = ry;
+      m.renderOrder = 3;
+      this.scene.add(m);
+      return m;
+    };
+    side(0, -hz, hx * 2, 0, sideMat);
+    this.netSide = side(0, hz, hx * 2, 0, sideMat);
+    side(-hx, 0, hz * 2, Math.PI / 2, endMat);
+    side(hx, 0, hz * 2, Math.PI / 2, endMat);
+    // a torn net's loose flap: the front right corner come away from its post, hanging in a fold
+    const sag = new THREE.Mesh(new THREE.PlaneGeometry(hx, NET.h * 0.8), sideMat);
+    sag.position.set(p.x + hx / 2, NET.h * 0.32, p.z + hz + 0.25);
+    sag.rotation.set(-0.9, 0, 0.12);
+    sag.visible = false;
+    sag.renderOrder = 3;
+    this.scene.add(sag);
+    this.netSag = sag;
+    // the birds that come for the fish through a torn net: a heron-grey and two kingfisher-blue
+    for (const col of ['#8b97a0', '#2f86c9', '#2f86c9']) {
+      const b = makeBird();
+      b.root.traverse(o => {
+        const m = (o as THREE.Mesh).material as THREE.MeshLambertMaterial | undefined;
+        if (m && 'color' in m && m.color.getHexString() !== 'f2a33a') {
+          const c = m.clone();
+          c.color.set(col);
+          (o as THREE.Mesh).material = c;
+        }
+      });
+      b.root.scale.setScalar(col === '#8b97a0' ? 1.5 : 1.1);
+      const fish = new THREE.Mesh(merge(pondFish()), vcMaterial());
+      fish.scale.setScalar(0.7);
+      fish.position.set(0, 0.12, 0.3);
+      fish.rotation.y = Math.PI / 2;
+      fish.visible = false;
+      b.root.add(fish);
+      b.root.visible = false;
+      this.scene.add(b.root);
+      this.pondBirds.push({ b, fish });
+    }
+  }
+  /** Whole or torn (the play-tests read it back with netIsTorn). */
+  setNet(torn: boolean) {
+    if (!this.netMats || torn === this.netTorn) return;
+    this.netTorn = torn;
+    this.netMats.top.map = torn ? this.netMats.torn : this.netMats.whole;
+    this.netMats.top.needsUpdate = true;
+    this.netSag!.visible = torn;
+    this.netSide!.scale.x = torn ? 0.5 : 1;
+    this.netSide!.position.x = FISH_POND_AT.x - (torn ? (FISH_POND_AT.w / 2 + NET.over) / 2 : 0);
+    this.dirty = true;
+  }
+  netIsTorn() {
+    return this.netTorn;
+  }
+  /** Birds at a torn net: circling, diving in through the hole, flying off with a fish. */
+  private animatePondBirds(time: number) {
+    const on = this.netTorn && this.fishShown > 0;
+    const p = FISH_POND_AT;
+    this.pondBirds.forEach(({ b, fish }, i) => {
+      b.root.visible = on;
+      if (!on) return;
+      // a 6-second loop each: circle high, dive to the hole, rise away with a fish, come back round
+      const t = (time / 6 + i / 3) % 1;
+      const hole = { x: p.x + p.w * 0.1, z: p.z - p.d * 0.06 };
+      let x: number, y: number, z: number;
+      if (t < 0.45) {
+        const a = t * 14 + i * 2;
+        x = hole.x + Math.cos(a) * 2.2;
+        z = hole.z + Math.sin(a) * 1.6;
+        y = 3.0 + Math.sin(a * 2) * 0.2;
+      } else if (t < 0.6) {
+        const k = (t - 0.45) / 0.15;
+        const a = 0.45 * 14 + i * 2;
+        x = hole.x + Math.cos(a) * 2.2 * (1 - k);
+        z = hole.z + Math.sin(a) * 1.6 * (1 - k);
+        y = 3.0 - k * 2.85;
+      } else {
+        const k = (t - 0.6) / 0.4;
+        x = hole.x + k * 9 * (i % 2 ? 1 : -1);
+        z = hole.z - k * 4;
+        y = 0.2 + k * 5;
+      }
+      const last = b.root.position.clone();
+      b.root.position.set(x, y, z);
+      const dx = x - last.x;
+      const dz = z - last.z;
+      if (Math.abs(dx) + Math.abs(dz) > 1e-4) b.root.rotation.y = Math.atan2(dx, dz);
+      const flap = t < 0.45 || t >= 0.6 ? Math.sin(time * 18 + i) * 0.8 : 0.9;
+      b.wl.rotation.z = flap;
+      b.wr.rotation.z = -flap;
+      fish.visible = t >= 0.6;
+    });
+  }
   private animateFish(time: number) {
     if (!this.fishShown) return;
     const p = FISH_POND_AT;
@@ -1780,8 +1965,8 @@ export class FarmWorld {
     this.buildCoops();
     for (let i = 0; i < 12; i++) {
       const m = makeChicken();
-      const x = 7.0 + (i % 4) * 1.0;
-      const z = -16 + (i % 2) * 1.1 + Math.floor(i / 5) * 0.4;
+      const x = HEN_RUN.x0 + 0.3 + (i % 4) * 0.8;
+      const z = HEN_RUN.z0 + 0.4 + (i % 2) * 1.0 + Math.floor(i / 5) * 0.4;
       m.root.position.set(x, 0, z);
       this.scene.add(m.root);
       this.hens.push({ m, at: new THREE.Vector2(x, z), to: new THREE.Vector2(x, z), wait: Math.random() * 2 });
@@ -1799,40 +1984,156 @@ export class FarmWorld {
   private coops: Record<'site' | 'basic' | 'secure', THREE.Group> = { site: new THREE.Group(), basic: new THREE.Group(), secure: new THREE.Group() };
   private lifeKey = '';
 
-  /** The coop as it can stand: a pile of timber (not built yet), the simple coop, and the raised coop with mesh. */
+  /** The hens sitting in rows on the coop's perches (as many as roost there now: setLife), and the eggs in its nest
+      boxes until they are collected. One set in each built coop. */
+  private perched: Record<'basic' | 'secure', THREE.Object3D[]> = { basic: [], secure: [] };
+  private eggs: Record<'basic' | 'secure', THREE.Object3D[]> = { basic: [], secure: [] };
+
+  /** The coop as it can stand: a pile of timber (not built yet), the simple coop, and the raised coop. Both coops are
+      see-through (chicken wire on a timber frame under a clear roof), so the rows of hens on their perches and the
+      eggs in the nest boxes along the back show from the yard. */
   private buildCoops() {
     const lam = (color: string) => new THREE.MeshLambertMaterial({ color });
-    const box = (g: THREE.Group, color: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, rx = 0) => {
-      const m = new THREE.Mesh(G.box, lam(color));
-      m.position.set(x, y, z);
+    const { x: cx, z: cz, w, d } = COOP_AT;
+    const box = (g: THREE.Group, color: string | THREE.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number, rx = 0) => {
+      const m = new THREE.Mesh(G.box, typeof color === 'string' ? lam(color) : color);
+      m.position.set(cx + x, y, cz + z);
       m.scale.set(sx, sy, sz);
       m.rotation.x = rx;
-      m.castShadow = true;
+      m.castShadow = typeof color === 'string';
       m.receiveShadow = true;
       g.add(m);
       return m;
     };
     const { site, basic, secure } = this.coops;
     // timber and iron sheets waiting for day 2
-    for (let i = 0; i < 4; i++) box(site, i % 2 ? C.woodDark : C.woodPlank, 8.2, 0.1 + i * 0.16, -18.4, 2.2 - i * 0.2, 0.14, 0.3 + (i % 2) * 0.9);
-    box(site, '#9aa3a8', 8.9, 0.08, -18.0, 1.0, 0.06, 1.2);
-    // the simple coop: timber walls, an iron-sheet roof, a door
-    box(basic, C.woodPlank, 8.2, 0.7, -18.4, 2.2, 1.4, 1.6);
-    box(basic, C.roof, 8.2, 1.55, -18.4, 2.6, 0.25, 2.0, 0.15);
-    box(basic, '#5c3a20', 8.2, 0.45, -17.58, 0.6, 0.7, 0.05);
-    // the raised coop: on posts, a slatted floor, wire mesh on the front, a ramp and a padlocked door
-    for (const [px, pz] of [[7.0, -19.2], [9.4, -19.2], [7.0, -17.6], [9.4, -17.6]]) box(secure, C.woodDark, px, 0.4, pz, 0.16, 0.8, 0.16);
-    box(secure, C.woodPlank, 8.2, 0.85, -18.4, 2.6, 0.1, 1.8);
-    box(secure, C.woodPlank, 8.2, 1.4, -19.25, 2.6, 1.1, 0.1);
-    box(secure, C.woodPlank, 6.95, 1.4, -18.4, 0.1, 1.1, 1.8);
-    box(secure, C.woodPlank, 9.45, 1.4, -18.4, 0.1, 1.1, 1.8);
-    const mesh = box(secure, '#cfd6da', 8.6, 1.4, -17.52, 1.6, 1.1, 0.04);
-    (mesh.material as THREE.MeshLambertMaterial).transparent = true;
-    (mesh.material as THREE.MeshLambertMaterial).opacity = 0.55;
-    box(secure, '#5c3a20', 7.5, 1.3, -17.52, 0.55, 0.85, 0.06);
-    box(secure, '#e2b23a', 7.72, 1.3, -17.48, 0.09, 0.12, 0.05);
-    box(secure, C.roofDark, 8.2, 2.05, -18.4, 3.0, 0.2, 2.3, 0.15);
-    box(secure, C.woodDark, 7.5, 0.45, -17.0, 0.45, 0.06, 1.2, -0.65);
+    for (let i = 0; i < 4; i++) box(site, i % 2 ? C.woodDark : C.woodPlank, 0, 0.1 + i * 0.16, 0, 2.2 - i * 0.2, 0.14, 0.3 + (i % 2) * 0.9);
+    box(site, '#9aa3a8', 0.7, 0.08, 0.4, 1.0, 0.06, 1.2);
+
+    // chicken wire: a fine diamond mesh on a clear sheet; the clear roof
+    const wire = (opacity: number) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 64;
+      const g = c.getContext('2d')!;
+      g.strokeStyle = '#eef3f4';
+      g.lineWidth = 3;
+      for (let i = -64; i <= 64; i += 16) {
+        g.beginPath();
+        g.moveTo(i, 0);
+        g.lineTo(i + 64, 64);
+        g.moveTo(i + 64, 0);
+        g.lineTo(i, 64);
+        g.stroke();
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(6, 3);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshLambertMaterial({ map: t, color: '#dfe7ea', transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
+    };
+    const clearRoof = new THREE.MeshLambertMaterial({ color: '#cfe3ea', transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide });
+
+    /** One coop, its floor `lift` off the ground: the frame, the wire walls, the perches with their hens, the nest
+        boxes with their eggs, the feeder and the drinker, the clear roof. */
+    const coop = (g: THREE.Group, id: 'basic' | 'secure', lift: number) => {
+      const h = 1.35;
+      const top = lift + h;
+      const hw = w / 2;
+      const hd = d / 2;
+      // the floor: a slab of dry litter (on a slatted timber floor when raised)
+      if (lift > 0) box(g, C.woodPlank, 0, lift - 0.04, 0, w, 0.08, d);
+      box(g, C.hay, 0, lift + 0.02, 0, w - 0.1, 0.04, d - 0.1);
+      // the frame: corner and middle posts, top rails, a low timber skirting round the bottom
+      for (const x of [-hw, 0, hw]) for (const z of [-hd, hd]) box(g, C.woodDark, x, top / 2, z, 0.12, top, 0.12);
+      for (const z of [-hd, hd]) box(g, C.woodDark, 0, top, z, w + 0.1, 0.1, 0.1);
+      for (const x of [-hw, hw]) box(g, C.woodDark, x, top, 0, 0.1, 0.1, d + 0.1);
+      for (const z of [-hd, hd]) box(g, C.woodPlank, 0, lift + 0.15, z, w, 0.3, 0.06);
+      for (const x of [-hw, hw]) box(g, C.woodPlank, x, lift + 0.15, 0, 0.06, 0.3, d);
+      // the wire walls above the skirting (the front one with the door in it on the left)
+      const mesh = wire(id === 'secure' ? 0.75 : 0.6);
+      const wh = h - 0.3;
+      const wy = lift + 0.3 + wh / 2;
+      box(g, mesh, 0, wy, -hd, w, wh, 0.02);
+      box(g, mesh, -hw, wy, 0, 0.02, wh, d);
+      box(g, mesh, hw, wy, 0, 0.02, wh, d);
+      box(g, mesh, 0.45, wy, hd, w - 0.9, wh, 0.02);
+      // the door, a wire panel in a timber frame, standing open a little; a padlock on the raised coop's
+      const door = new THREE.Group();
+      door.position.set(cx - hw + 0.05, 0, cz + hd);
+      door.rotation.y = 0.5;
+      const dbox = (color: string | THREE.Material, x: number, y: number, sx: number, sy: number) => {
+        const m = new THREE.Mesh(G.box, typeof color === 'string' ? lam(color) : color);
+        m.position.set(x, y, 0);
+        m.scale.set(sx, sy, 0.05);
+        door.add(m);
+      };
+      dbox(C.woodDark, 0.02, lift + h / 2, 0.06, h);
+      dbox(C.woodDark, 0.86, lift + h / 2, 0.06, h);
+      dbox(C.woodDark, 0.44, lift + h - 0.03, 0.9, 0.06);
+      dbox(C.woodDark, 0.44, lift + 0.03, 0.9, 0.06);
+      dbox(mesh, 0.44, lift + h / 2, 0.8, h - 0.1);
+      if (id === 'secure') dbox('#e2b23a', 0.8, lift + h / 2, 0.09, 0.12);
+      g.add(door);
+      // the perches: rows of bars stepping up from the front to the back, on the coop's left two-thirds, a hen on each
+      const rows = [
+        { z: 0.35, y: 0.42 },
+        { z: -0.05, y: 0.72 },
+        { z: -0.45, y: 1.0 },
+      ];
+      const seats: THREE.Object3D[][] = [];
+      for (const r of rows) {
+        box(g, C.woodPlank, -0.45, lift + r.y, r.z, 2.0, 0.06, 0.06);
+        for (const x of [-1.4, 0.5]) box(g, C.woodDark, x, lift + r.y / 2, r.z, 0.05, r.y, 0.05);
+        seats.push([]);
+        for (let i = 0; i < 4; i++) {
+          const hen = makeChicken();
+          hen.root.scale.setScalar(0.72);
+          hen.root.position.set(cx - 1.2 + i * 0.5 + (r.z === -0.05 ? 0.12 : 0), lift + r.y + 0.03, cz + r.z);
+          hen.root.rotation.y = (i % 2 ? 0.25 : -0.25) + (r.y > 0.9 ? 0.3 : 0);
+          hen.head.rotation.x = 0.15;
+          hen.root.visible = false;
+          g.add(hen.root);
+          seats[seats.length - 1].push(hen.root);
+        }
+      }
+      // they take their places a row at a time, front to back, so a few hens still fill every row
+      for (let i = 0; i < 4; i++) for (const row of seats) this.perched[id].push(row[[1, 2, 0, 3][i]]);
+      // the nest boxes: a row along the right-hand wall, straw in each, and the day's eggs until they are collected
+      const nests = [-0.7, -0.1, 0.5];
+      for (const z of nests) {
+        box(g, C.woodPlank, hw - 0.3, lift + 0.32, z, 0.5, 0.06, 0.52);
+        box(g, C.woodPlank, hw - 0.3, lift + 0.42, z - 0.26, 0.5, 0.26, 0.04);
+        box(g, C.woodPlank, hw - 0.3, lift + 0.42, z + 0.26, 0.5, 0.26, 0.04);
+        box(g, C.woodPlank, hw - 0.54, lift + 0.42, z, 0.04, 0.22, 0.52);
+        box(g, C.hay, hw - 0.3, lift + 0.37, z, 0.44, 0.05, 0.46);
+        const eggs = new THREE.Group();
+        for (const [ex, ez, brown] of [[-0.08, -0.08, true], [0.07, 0.04, false], [-0.04, 0.1, true]] as const) {
+          const e = new THREE.Mesh(G.sphere, lam(brown ? '#e9c9a0' : '#fbf6ec'));
+          e.scale.set(0.085, 0.11, 0.085);
+          e.position.set(cx + hw - 0.3 + ex, lift + 0.44, cz + z + ez);
+          eggs.add(e);
+        }
+        eggs.visible = false;
+        g.add(eggs);
+        this.eggs[id].push(eggs);
+      }
+      // the feeder and the drinker on the litter, in front of the nest boxes
+      box(g, '#c2c9cc', hw - 1.05, lift + 0.12, 0.6, 0.6, 0.16, 0.16);
+      const drink = new THREE.Mesh(G.cyl, lam('#e86f4a'));
+      drink.position.set(cx + hw - 1.0, lift + 0.16, cz - 0.6);
+      drink.scale.set(0.24, 0.3, 0.24);
+      g.add(drink);
+      // the clear iron-sheet roof, sloping down to the front
+      const roof = box(g, clearRoof, 0, top + 0.18, -0.05, w + 0.5, 0.05, d + 0.55, 0.16);
+      roof.renderOrder = 3;
+      if (lift > 0) {
+        // the posts it stands on, and the ramp up to the door
+        for (const x of [-hw, 0, hw]) for (const z of [-hd, hd]) box(g, C.woodDark, x, lift / 2, z, 0.16, lift, 0.16);
+        box(g, C.woodDark, -hw + 0.45, lift / 2, hd + 0.45, 0.5, 0.06, 1.0, -0.6);
+      }
+    };
+    coop(basic, 'basic', 0);
+    coop(secure, 'secure', 0.55);
     for (const g of [site, basic, secure]) {
       g.visible = g === site;
       this.scene.add(g);
@@ -1854,11 +2155,17 @@ export class FarmWorld {
     }
   }
   private sheds: Record<'basic' | 'roofed' | 'zero', THREE.Mesh> = {} as never;
+  /** What shows inside the built coop: hens on the perches, nest boxes with eggs in (the play-tests read it). */
+  coopInside() {
+    const l = this.lifeHad;
+    if (!l?.coop) return { hens: 0, eggs: 0 };
+    return { hens: this.perched[l.coop].filter(h => h.visible).length, eggs: this.eggs[l.coop].filter(e => e.visible).length };
+  }
 
   /** The herd and the coop as the farm has them now: stolen or dead animals are gone, a built coop stands. */
   private lifeHad: FarmLife | null = null;
   setLife(l: FarmLife) {
-    const key = `${l.cows}:${l.hens}:${l.coop}:${l.shed}`;
+    const key = `${l.cows}:${l.hens}:${l.coop}:${l.shed}:${l.eggs}`;
     if (key === this.lifeKey) return;
     // the coop or the cow shed just built
     if (this.settled() && this.lifeHad) {
@@ -1868,8 +2175,15 @@ export class FarmWorld {
     this.lifeHad = l;
     this.lifeKey = key;
     this.cows.forEach((c, i) => (c.m.root.visible = i < l.cows));
-    const hens = Math.min(this.hens.length, l.hens);
+    // with a coop built, most of the hens sit in rows on its perches and the rest scratch about the run
+    const inside = l.coop ? Math.min(this.perched[l.coop].length, Math.ceil(l.hens * 0.6)) : 0;
+    const hens = Math.min(this.hens.length, l.hens - inside);
     this.hens.forEach((h, i) => (h.m.root.visible = i < hens));
+    for (const id of ['basic', 'secure'] as const) {
+      this.perched[id].forEach((h, i) => (h.visible = l.coop === id && i < inside));
+      // the day's eggs sit in the nest boxes until they are collected, one box per few hens
+      this.eggs[id].forEach((e, i) => (e.visible = l.coop === id && !!l.eggs && i < Math.ceil(l.hens / 4)));
+    }
     this.coops.site.visible = !l.coop;
     this.coops.basic.visible = l.coop === 'basic';
     this.coops.secure.visible = l.coop === 'secure';
@@ -2612,6 +2926,7 @@ export class FarmWorld {
     this.animateHire(dt);
     this.animateParticles(dt);
     this.animateFish(time);
+    this.animatePondBirds(time);
     this.sweepBillboards(time);
     if (this.dirty) {
       this.dirty = false;
@@ -2936,7 +3251,7 @@ export class FarmWorld {
       c.m.legs.forEach((l, i) => (l.rotation.x = moving ? Math.sin(time * 6 + i * Math.PI) * 0.4 : 0));
     }
     for (const h of this.hens) {
-      const moving = wander(h, { x0: 6.8, x1: 10.8, z0: -17.0, z1: -14.4 }, 0.9);
+      const moving = wander(h, HEN_RUN, 0.9);
       h.m.head.rotation.x = moving ? 0 : Math.max(0, Math.sin(time * 6 + h.at.x * 3)) * 0.9;
     }
     // the goat: wanders on its farm until chased off
