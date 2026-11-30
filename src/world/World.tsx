@@ -2,7 +2,7 @@ import { ForestIcon } from '../forest/art';
 import { SAPLINGS, canPlant, forestOf, plantingGrown } from '../forest/model';
 import { fishOf, netTorn } from '../fish/model';
 import { LoadGuard } from '../net/LoadGuard';
-import { stageOfDay as maizeStageOfDay } from '../inspect/maize';
+import { growthOf, stageOfDay } from '../inspect/growth';
 import { checksOf } from '../inspect/model';
 import type { SubjectId } from '../inspect/types';
 import { Suspense, useEffect, useMemo, useRef, useState, type Dispatch, type PointerEvent as RPointerEvent } from 'react';
@@ -1544,7 +1544,7 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
                 s={s}
                 dispatch={dispatch}
                 subject={PLANT_OF[check.r.crop] ?? 'plant'}
-                stage={check.r.crop === 'maize' ? maizeStageOfDay(checking.day) : null}
+                stage={growthOf(PLANT_OF[check.r.crop] ?? 'plant') ? stageOfDay(PLANT_OF[check.r.crop] ?? 'plant', checking.day) : null}
                 when={`Day ${checking.day} of ${CHECK_DAYS}`}
                 stepOf={`step 1 of 2: a plant in ${farmName(checking.farm)}`}
                 then={{ label: `Step 2: look over all of ${farmName(checking.farm)}`, go: () => setChecking(c => (c ? { ...c, plant: false } : c)) }}

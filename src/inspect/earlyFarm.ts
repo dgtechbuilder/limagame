@@ -138,11 +138,18 @@ export const PLANT_EARLY: Early[] = [
 
 /** The bed's own early signs, the same under every crop. */
 const BED_EARLY = (ids: string[]) => PLANT_EARLY.filter(e => ids.includes(e.id));
+/** Round a crop drawn from its pictures (as round the maize): the weeds, the drip, the mulch, and the soil dry deep
+    down, with what that costs this crop. */
+const FIELD_EARLY = (dryRisk: string): Early[] => [
+  ...BED_EARLY(['weedsBase', 'dripBlock', 'soilCrack']),
+  { ...PLANT_EARLY.find(e => e.id === 'dryDeep')!, risk: dryRisk },
+];
 
 export const BEANS_EARLY: Early[] = [
   {
     id: 'beanAphids',
     part: 'young',
+    stages: ['seedling', 'young', 'flower', 'pods', 'full'],
     title: 'Black aphids on the young tips',
     see: 'The newest leaves are curled, with black insects packed on them.',
     risk: 'They stunt the plant and spread bean mosaic down the row.',
@@ -159,6 +166,7 @@ export const BEANS_EARLY: Early[] = [
   {
     id: 'podBorer',
     part: 'pods',
+    stages: ['pods', 'full'],
     title: 'A small hole in a pod',
     see: 'A neat hole in the side of a young pod, with droppings by it.',
     risk: 'Pod borer eats the seeds inside, pod after pod.',
@@ -167,6 +175,7 @@ export const BEANS_EARLY: Early[] = [
   {
     id: 'rust',
     part: 'leaves',
+    stages: ['young', 'flower', 'pods', 'full'],
     title: 'Rusty spots on the leaves',
     see: 'Small orange-brown pustules that rub off on your finger.',
     risk: 'Bean rust spreads in damp weather and the leaves drop early.',
@@ -175,6 +184,7 @@ export const BEANS_EARLY: Early[] = [
   {
     id: 'beanFly',
     part: 'stem',
+    stages: ['seedling', 'young', 'flower'],
     title: 'The stem swollen and split at the base',
     see: 'Just above the soil the stem is thick, brown and cracked.',
     risk: 'Bean fly maggots tunnel the stem: the plant wilts and dies.',
@@ -183,14 +193,24 @@ export const BEANS_EARLY: Early[] = [
   {
     id: 'noNodules',
     part: 'base',
+    stages: ['young', 'flower', 'pods', 'full'],
     title: 'No pink nodules on the roots',
     see: 'Dig gently: the roots are pale, with none of the small pink balls.',
     risk: 'Without them the beans cannot feed themselves on nitrogen.',
     fix: { label: 'Side-dress a little manure; inoculate the next seed', doing: 'Side-dressing…', cost: 4, secs: 3 },
   },
-  ...BED_EARLY(['weedsBase', 'dripBlock', 'soilCrack']),
+  ...FIELD_EARLY('Short of water at flowering, the flowers drop: no flowers, no pods.'),
+  {
+    id: 'podMoths',
+    part: 'trap',
+    title: 'Pod-borer moths piling up in the trap',
+    see: 'Five brown moths on the sticky card since the last check, where one is usual.',
+    risk: 'Their caterpillars bore into the flowers and young pods within the week.',
+    fix: { label: 'Change the card; spray neem on the flowers this week', doing: 'Changing the card…', cost: 2, secs: 3 },
+  },
   {
     id: 'mosaic',
+    stages: ['seedling', 'young', 'flower', 'pods', 'full'],
     part: 'rows',
     title: 'Mottled yellow leaves on the next plant',
     see: 'Light and dark green patches, the leaves puckered.',
@@ -263,6 +283,7 @@ export const TOMATO_EARLY: Early[] = [
   {
     id: 'blight',
     part: 'leaves',
+    stages: ['bushy', 'flower', 'green', 'ripe'],
     title: 'Brown spots with rings, low down',
     see: 'Target-like brown spots on the oldest leaves.',
     risk: 'Early blight climbs the plant leaf by leaf.',
@@ -279,6 +300,7 @@ export const TOMATO_EARLY: Early[] = [
   {
     id: 'ber',
     part: 'fruit',
+    stages: ['green'],
     title: 'A dark, sunken patch under a fruit',
     see: 'The bottom of a green tomato is brown and leathery.',
     risk: 'Blossom end rot: uneven watering, and every fruit on the truss is lost.',
@@ -295,18 +317,161 @@ export const TOMATO_EARLY: Early[] = [
   {
     id: 'suckers',
     part: 'stem',
+    stages: ['young', 'bushy', 'flower', 'green', 'ripe'],
     title: 'Side shoots in the leaf joints',
     see: 'A new shoot growing between the stem and a leaf.',
     risk: 'Suckers take the food from the fruit: small tomatoes.',
     fix: { label: 'Pinch out the side shoots', doing: 'Pinching out…', cost: 0, secs: 2 },
   },
-  ...BED_EARLY(['weedsBase', 'dripBlock', 'soilCrack']),
+  ...FIELD_EARLY('Dry, then soaked: the fruit cracks and gets blossom end rot.'),
+  {
+    id: 'tutaMoths',
+    part: 'trap',
+    title: 'Tuta moths piling up in the trap',
+    see: 'Dozens of tiny grey moths stuck on the card since the last check.',
+    risk: 'Tuta absoluta lays on the leaves: mines in a few days, then holes in the fruit.',
+    fix: { label: 'Change the lure and card; pick mined leaves every day', doing: 'Changing the lure…', cost: 3, secs: 3 },
+  },
   {
     id: 'wilt',
     part: 'rows',
     title: 'The next plant wilting by day',
     see: 'Its leaves droop in the sun and come back at night.',
     risk: 'Bacterial wilt: it lives in the soil and moves along the row.',
+    fix: { label: 'Pull it out with its roots; burn it', doing: 'Pulling it out…', cost: 0, secs: 3 },
+  },
+];
+
+export const CABBAGE_EARLY: Early[] = [
+  {
+    id: 'cabHoles',
+    part: 'head',
+    title: 'Small holes in the young leaves',
+    see: 'Pinholes and windows in the leaves at the middle, and a tiny green caterpillar that wriggles back when touched.',
+    risk: 'Diamondback moth: in a week the heart is lace and the head never forms.',
+    fix: { label: 'Pick off the caterpillars; spray neem in the evening', doing: 'Picking caterpillars…', cost: 2, secs: 3 },
+  },
+  {
+    id: 'headSplit',
+    part: 'head',
+    stages: ['heading', 'ready'],
+    title: 'A crack across the head',
+    see: 'The head has burst open along one side, the inner leaves showing.',
+    risk: 'Heavy water after a dry spell: the split head rots and does not sell.',
+    fix: { label: 'Cut this head today; water the rest evenly', doing: 'Cutting it…', cost: 0, secs: 2 },
+  },
+  {
+    id: 'cabRot',
+    part: 'wrapper',
+    stages: ['young', 'cupping', 'heading', 'ready'],
+    title: 'A yellow V at the leaf edge, black veins',
+    see: 'A yellow wedge from the edge in, its veins turned black.',
+    risk: 'Black rot: it runs down the veins into the head and on to the next plant.',
+    fix: { label: 'Cut off the leaf; clean the knife', doing: 'Cutting it off…', cost: 0, secs: 2 },
+  },
+  {
+    id: 'cabAphids',
+    part: 'under',
+    title: 'Grey, waxy aphids under a leaf',
+    see: 'Turn the leaf: grey clusters, and the leaf is cupped and pale.',
+    risk: 'Cabbage aphids get into the head and spoil it for sale.',
+    fix: { label: 'Spray soapy water under the leaves', doing: 'Spraying…', cost: 1, secs: 2 },
+  },
+  {
+    id: 'cabCutworm',
+    part: 'stem',
+    stages: ['seedling', 'leaves', 'young'],
+    title: 'A notch chewed at the base of the stem',
+    see: 'A grey caterpillar curled in the soil by a bitten stem.',
+    risk: 'Cutworms cut young plants off at the ground overnight.',
+    fix: { label: 'Dig it out; a collar of paper round the stem', doing: 'Digging round…', cost: 0, secs: 3 },
+  },
+  {
+    id: 'clubroot',
+    part: 'base',
+    stages: ['young', 'cupping', 'heading', 'ready'],
+    title: 'Swollen, knobbly roots',
+    see: 'Dig gently: the roots are thick and lumpy, and the plant wilts at midday.',
+    risk: 'Clubroot lives in the soil for years: no cabbage family in this bed again soon.',
+    fix: { label: 'Pull it out with its roots; lime the bed', doing: 'Pulling it out…', cost: 2, secs: 3 },
+  },
+  ...FIELD_EARLY('Dry while the head fills: small, loose heads that split when the rain comes.'),
+  {
+    id: 'dbmMoths',
+    part: 'trap',
+    title: 'Diamondback moths piling up in the trap',
+    see: 'Small grey moths with a pale diamond down the back, many more than last week.',
+    risk: 'They are laying now: the caterpillars hatch in the hearts within days.',
+    fix: { label: 'Change the card; spray neem this evening', doing: 'Changing the card…', cost: 2, secs: 3 },
+  },
+  {
+    id: 'cabRowRot',
+    part: 'rows',
+    title: 'The next plant yellowing',
+    see: 'Its outer leaves are yellow with dark veins.',
+    risk: 'Black rot spreads down a wet row.',
+    fix: { label: 'Pull that plant out and burn it', doing: 'Pulling it out…', cost: 0, secs: 3 },
+  },
+];
+
+export const SPINACH_EARLY: Early[] = [
+  {
+    id: 'spinAphids',
+    part: 'young',
+    title: 'Green aphids in the middle leaves',
+    see: 'Small green insects packed in the newest leaves, which are curling.',
+    risk: 'They stunt the plant and carry mosaic from plant to plant.',
+    fix: { label: 'Spray soapy water into the middle', doing: 'Spraying…', cost: 1, secs: 2 },
+  },
+  {
+    id: 'bolt',
+    part: 'young',
+    stages: ['leafy', 'ready'],
+    title: 'A flower stalk rising from the middle',
+    see: 'A thin stalk with small buds pushing up out of the centre.',
+    risk: 'Bolting in the heat: the leaves turn small and bitter.',
+    fix: { label: 'Pick all the leaves now; shade the bed', doing: 'Picking…', cost: 1, secs: 3 },
+  },
+  {
+    id: 'leafMiner',
+    part: 'leaves',
+    stages: ['young', 'leafy', 'ready'],
+    title: 'Pale blotches inside the leaves',
+    see: 'See-through, papery patches with a tiny maggot inside.',
+    risk: 'Leafminers spoil the leaves you sell, and spread fast.',
+    fix: { label: 'Pick off the mined leaves; set a yellow sticky card', doing: 'Picking leaves…', cost: 1, secs: 3 },
+  },
+  {
+    id: 'mildew',
+    part: 'under',
+    title: 'Grey fuzz under a yellow patch',
+    see: 'Yellow patches on top of a leaf and grey-violet fuzz underneath.',
+    risk: 'Downy mildew: in damp, still weather it runs through the bed.',
+    fix: { label: 'Pick the leaf; water the soil, not the leaves', doing: 'Picking the leaf…', cost: 0, secs: 2 },
+  },
+  {
+    id: 'crownRot',
+    part: 'stalks',
+    title: 'Stalks dark and soft at the soil',
+    see: 'The leaf stalks are brown and soft where they meet the ground.',
+    risk: 'Crown rot from wet soil: the whole plant collapses.',
+    fix: { label: 'Pull the mulch back from the crown; water less often', doing: 'Clearing the crown…', cost: 0, secs: 2 },
+  },
+  ...FIELD_EARLY('Dry soil makes spinach bolt early: small, bitter leaves.'),
+  {
+    id: 'minerFlies',
+    part: 'trap',
+    title: 'Small flies all over the sticky card',
+    see: 'Tiny black-and-yellow flies stuck all over the card since the last check.',
+    risk: 'Leafminer flies: their maggots tunnel the leaves you sell.',
+    fix: { label: 'Change the card; check the leaves for blotches', doing: 'Changing the card…', cost: 1, secs: 2 },
+  },
+  {
+    id: 'rowWilt',
+    part: 'rows',
+    title: 'The next plant wilting and yellow',
+    see: 'Its outer leaves hang down yellow, even in the cool of the morning.',
+    risk: 'Fusarium wilt: it lives in the soil and moves along the row.',
     fix: { label: 'Pull it out with its roots; burn it', doing: 'Pulling it out…', cost: 0, secs: 3 },
   },
 ];

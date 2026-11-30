@@ -7,8 +7,8 @@ import { speak, stopSpeaking } from '../speech';
 import type { Action, GameState } from '../state';
 import { CHECKS, checksOf, earlyToday, keyOf, type Shown } from '../inspect/model';
 import { defOf } from '../inspect/subjects';
-import { MAIZE_STAGES, STAGE_PIC, type MaizeStage } from '../inspect/maize';
-import { MAIZE_ART } from '../inspect/maizeArt';
+import { growthOf, type Stage } from '../inspect/growth';
+import { artOf } from '../inspect/growthArt';
 import type { Part, SubjectId } from '../inspect/types';
 import { LIFE, type IssueId } from './config';
 import { ExamScene } from './ExamScene';
@@ -89,18 +89,19 @@ interface Props {
   stepOf?: string;
   /** and the next step, offered when this one is done */
   then?: { label: string; go: () => void };
-  /** the maize plant's stage of growth: its own picture and parts (src/inspect/maize.ts) */
-  stage?: MaizeStage | null;
+  /** a crop's stage of growth: its own picture and parts (src/inspect/growth.ts) */
+  stage?: Stage | null;
   /** the next step offered from the start too (a plant already checked today); otherwise only once this one is done */
   thenEarly?: boolean;
   /** look at the plant at another stage of growth (the Farm checks page); the field's own check keeps today's */
-  pickStage?: (s: MaizeStage) => void;
+  pickStage?: (s: Stage) => void;
   /** the day shown in the heading, when not the farm's own day (a field's check day: Day 2 of 6) */
   when?: string;
 }
 
 export function Exam({ s, dispatch, subject, issue = null, since = 0, onClose, decide, crops, stepOf, then, stage: growth, thenEarly, pickStage, when }: Props) {
   const def = useMemo(() => defOf(subject, growth), [subject, growth]);
+  const crop = growth ? growthOf(subject) : undefined;
   const day = lifeOf(s.life).day;
   const voice = useVoice();
   /** the parts in their sections' order */
@@ -124,7 +125,7 @@ export function Exam({ s, dispatch, subject, issue = null, since = 0, onClose, d
   const spots = useMemo(() => spotsOf(issue) as Record<string, { x: number; y: number }>, [issue]);
   const red = useMemo(() => new Set<string>(findings.map(f => f.part)), [findings]);
   // today's early signs, as the check opened (a sign dealt with stays on the list, ticked)
-  const [signs] = useState<Shown[]>(() => earlyToday(s.checks, subject, day, lifeOf(s.life).issues.map(i => i.id)).filter(e => def.parts.some(p => p.id === e.part)));
+  const [signs] = useState<Shown[]>(() => earlyToday(s.checks, subject, day, lifeOf(s.life).issues.map(i => i.id)).filter(e => def.early.some(x => x.id === e.id)));
   const checks = checksOf(s.checks);
   const isFixed = (e: Shown) => checks.fixed[keyOf(subject, e.id)] === day;
   const plannedFor = (e: Shown) => checks.planned[keyOf(subject, e.id)];
@@ -506,24 +507,24 @@ export function Exam({ s, dispatch, subject, issue = null, since = 0, onClose, d
             ))}
           </span>
         )}
-        {growth && (mode === 'idle' || mode === 'free' || mode === 'done') && (
+        {crop && growth && crop.pic[growth] && (mode === 'idle' || mode === 'free' || mode === 'done') && (
           <span className="ex-stages" role="group" aria-label="Stages of growth">
-            {MAIZE_STAGES.map(st => (
+            {crop.stages.map(st => (
               <button
                 key={st}
                 type="button"
                 className={st === growth ? 'is-on' : ''}
                 aria-pressed={st === growth}
-                aria-label={STAGE_PIC[st].label}
-                title={STAGE_PIC[st].label}
+                aria-label={crop.pic[st].label}
+                title={crop.pic[st].label}
                 disabled={!pickStage}
                 onClick={() => st !== growth && pickStage?.(st)}
-                style={{ height: Math.round(6 + STAGE_PIC[st].above / 9) }}
+                style={{ height: Math.round(6 + crop.pic[st].above / 9) }}
               >
-                <img src={MAIZE_ART[st]} alt="" draggable={false} />
+                <img src={artOf(crop, st)} alt="" draggable={false} />
               </button>
             ))}
-            <small>{STAGE_PIC[growth].label}</small>
+            <small>{crop.pic[growth].label}</small>
           </span>
         )}
         {(film || mode === 'hunt') && run === 'red' && (
