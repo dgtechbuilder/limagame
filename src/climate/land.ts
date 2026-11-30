@@ -32,7 +32,8 @@ import type { Plan } from '../trials/model';
 import { FULL, PLOTS, TILES, doneMask } from '../world/field';
 import { FARM_ACRES, PLOT_ACRES } from '../farmSize';
 import { fromUsd } from '../money';
-import { FACTORS, LEVELS, type Delta, type Factor, type Source } from './model';
+import { FACTORS, LEVELS, ZERO, addDelta, dayRating, type Delta, type Factor, type Footprint, type Source } from './model';
+import { localDay } from '../achievements/model';
 import { REST } from '../soil/model';
 
 export type LandUse = 'farmed' | 'bare' | 'idle' | 'resting';
@@ -392,3 +393,13 @@ export const landWords = (l: Pick<LandNow, 'farmed' | 'bare' | 'idle'> & Partial
 export const farmedShare = (l: Pick<LandNow, 'farmed'>) => l.farmed / LAND_PLOTS;
 
 export const levelName = (level: number) => LEVELS[level]?.name ?? LEVELS[0].name;
+
+/** A day's footprint: every area's day (as the farm stands now) and the work recorded on that calendar day. */
+export function dayFootprint(s: GameState, day: string): Footprint {
+  let f = addDelta(ZERO, areasDelta(areasOf(s), 1));
+  for (const e of s.climate.log) if (e.where !== 'land' && e.at && localDay(new Date(e.at)) === day) f = addDelta(f, e.d);
+  return f;
+}
+
+/** Today's climate rating, as a percentage: shown every day, from the first. */
+export const todayRating = (s: GameState, day: string) => dayRating(dayFootprint(s, day));

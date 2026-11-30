@@ -2,6 +2,7 @@ import type { Dispatch } from 'react';
 import { Page, Tile } from '../components/Page';
 import { money } from '../money';
 import { achClock } from '../achievements/track';
+import { todayRating } from '../climate/land';
 import type { Action, GameState, TrackingTab } from '../state';
 import { ScoreRing, PartBars } from './Score';
 import { PARTS, animalFigures, bandOf, climateFigures, landFigures, moneyFigures, powerFigures, sustainability, waterFigures, weakest } from './model';
@@ -51,6 +52,7 @@ type Sus = ReturnType<typeof sustainability>;
 function Overview({ s, sus, setTab }: { s: GameState; sus: Sus; setTab: (t: TrackingTab) => void }) {
   const band = bandOf(sus.score);
   const c = climateFigures(s);
+  const day = todayRating(s, achClock.today());
   const w = waterFigures(s);
   const p = powerFigures(s);
   const m = moneyFigures(s);
@@ -75,7 +77,7 @@ function Overview({ s, sus, setTab }: { s: GameState; sus: Sus; setTab: (t: Trac
         </span>
       </div>
       <div className="pg-tiles">
-        <Tile label="Climate rating" value={c.rating ? `${c.rating.grade} · ${c.rating.score}` : '—'} sub={c.rating ? `${Math.round(c.perBag ?? 0)} kg CO₂e a bag` : 'after the first harvest'} tone={c.rating ? (c.rating.score >= 70 ? 'good' : c.rating.score < 55 ? 'bad' : undefined) : undefined} />
+        <Tile label="Climate rating" value={`${day.score}%`} sub="today" tone={day.score >= 70 ? 'good' : day.score < 55 ? 'bad' : undefined} />
         <Tile label="Water from rain" value={w.used ? pct(Math.min(1, w.rain / w.used)) : '—'} sub={w.days ? `${w.dryDays} dry day${w.dryDays === 1 ? '' : 's'} in ${w.days}` : 'no days yet'} tone={w.dryDays ? 'bad' : undefined} />
         <Tile label="Solar share" value={pct(p.solarShare)} sub={`${p.parts}/${p.partsAll} power parts built`} tone={p.solarShare !== null && p.solarShare >= 0.8 ? 'good' : undefined} />
         <Tile label="Farm profit" value={signed(m.profit)} sub={m.margin !== null ? `${pct(m.margin)} margin` : 'nothing sold yet'} tone={m.profit >= 0 ? 'good' : 'bad'} />
@@ -131,13 +133,14 @@ function Sustain({ sus }: { sus: Sus }) {
 
 function Climate({ s }: { s: GameState }) {
   const c = climateFigures(s);
+  const day = todayRating(s, achClock.today());
   return (
     <>
       <div className="pg-tiles">
         <Tile label="Emitted" value={kg(c.emitted)} sub="CO₂e, all time" tone="bad" />
         <Tile label="Kept in the soil" value={kg(c.stored)} sub="CO₂ stored or kept out of the air" tone="good" />
         <Tile label="Net" value={kg(c.net)} sub={c.net <= 0 ? 'the farm keeps more than it emits' : 'emitted, less what was kept'} tone={c.net <= 0 ? 'good' : 'bad'} />
-        <Tile label="Rating" value={c.rating ? `${c.rating.grade} · ${c.rating.score}` : '—'} sub={c.perBag !== null ? `${Math.round(c.perBag)} kg CO₂e a bag` : 'after the first harvest'} />
+        <Tile label="Rating today" value={`${day.score}%`} sub={c.perBag !== null ? `${Math.round(c.perBag)} kg CO₂e a bag` : 'stored vs emitted, water, pollution, soil'} />
       </div>
       <div className="pg-tiles">
         <Tile label="Climate credits" value={Math.round(c.credits).toLocaleString('en-US')} sub="earned, all time" tone="good" />
