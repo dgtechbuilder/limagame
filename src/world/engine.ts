@@ -221,14 +221,16 @@ export const LAMPS: { x: number; z: number }[] = [
 ];
 export const TRACTOR_BOARD = { x: -17.4, z: 8.6 };
 
-/** The partner billboards across the farm (src/partners/data.ts sets the brand on each): two in the yard either side of
-    the farmhouse path, one by the seed shed and one on the bottom-right corner of the mini forest, against the fence, where
-    it hides only the edge of the trees and none of the farm. Each stands on one steel pole
-    and is turned a little (ry) toward the path the farmer walks. */
+/** The partner billboards (src/partners/data.ts sets the brand on each), one in each corner of the farm so none of
+    them stands in front of the fields, the yard or a building. The two at the top stand against the back fence (behind
+    the cow pen, and above the power yard): the camera looks down from the south, so a board there hides only the
+    fence behind it. The two at the bottom stand against the front fence, either side of the restaurant and the mini
+    forest, where they hide only a corner's edge. Each stands on one steel pole and is turned a little (ry) toward the
+    middle of the farm; the farmer can still walk right under each one for its offer tag. */
 export const BILLBOARDS: { slot: SlotId; x: number; z: number; ry: number }[] = [
-  { slot: 'world-billboard-west', x: -7.6, z: -14.9, ry: 0.14 },
-  { slot: 'world-billboard-east', x: 12.6, z: -14.6, ry: -0.14 },
-  { slot: 'world-billboard-shed', x: -19.0, z: -7.8, ry: 0.2 },
+  { slot: 'world-billboard-west', x: -19.4, z: -20.8, ry: 0.35 },
+  { slot: 'world-billboard-east', x: 19.4, z: -20.8, ry: -0.35 },
+  { slot: 'world-billboard-shed', x: -21.9, z: 17.0, ry: -0.6 },
   { slot: 'world-billboard-forest', x: 20.6, z: 16.5, ry: -0.35 },
 ];
 /** How often a sweep of light crosses a billboard (seconds), and how long it takes. */
