@@ -9,6 +9,7 @@ import { lifeOf } from '../livestock/model';
 import { money } from '../money';
 import type { Action, GameState } from '../state';
 import { checksOf, earlyToday, plannedOf } from './model';
+import { stageNow, type MaizeStage } from './maize';
 import { CHECK_ORDER, PLANTS, isPlant, subjectOf } from './subjects';
 import type { SubjectId } from './types';
 import { urgentOf } from './urgent';
@@ -47,7 +48,7 @@ export function ChecksPage({ s, dispatch, subject: open }: { s: GameState; dispa
             return (
               <button key={id} type="button" className={`ck-card${red ? ' has-red' : ''}${last === l.day ? ' is-done' : ''}`} onClick={() => setOpen(id)}>
                 <span className="ck-thumb" style={{ background: def.ground }}>
-                  <ExamScene subject={id} marks={new Set(def.group ? [] : urgentOf(s, id).map(u => u.mark))} early={earlyToday(s.checks, id, l.day).map(e => e.id)} />
+                  <ExamScene subject={id} stage={id === 'plant' ? stageNow(s.trial) : null} marks={new Set(def.group ? [] : urgentOf(s, id).map(u => u.mark))} early={earlyToday(s.checks, id, l.day).map(e => e.id)} />
                 </span>
                 <b>{def.title}</b>
                 <small>
@@ -103,13 +104,17 @@ function PlantsThenFarm({ s, dispatch, subject, onClose }: { s: GameState; dispa
   const farm = subject === 'farm';
   const [stage, setStage] = useState<'plant' | 'farm'>('plant');
   const [crop, setCrop] = useState<SubjectId>(farm ? 'plant' : subject);
+  const [growth, setGrowth] = useState<MaizeStage>(() => stageNow(s.trial));
   if (stage === 'farm') return <Exam key="farm" s={s} dispatch={dispatch} subject="farm" stepOf="step 2 of 2: the farm" onClose={onClose} />;
   return (
     <Exam
-      key={crop}
+      key={crop === 'plant' ? `plant-${growth}` : crop}
       s={s}
       dispatch={dispatch}
       subject={crop}
+      stage={crop === 'plant' ? growth : null}
+      pickStage={setGrowth}
+      thenEarly
       crops={{ list: PLANTS, pick: setCrop }}
       stepOf={farm ? 'step 1 of 2: the plants' : undefined}
       then={farm ? { label: 'Step 2: examine the farm', go: () => setStage('farm') } : undefined}

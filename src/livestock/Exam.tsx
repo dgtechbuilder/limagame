@@ -6,7 +6,9 @@ import { sfx } from '../sfx';
 import { speak, stopSpeaking } from '../speech';
 import type { Action, GameState } from '../state';
 import { CHECKS, checksOf, earlyToday, keyOf, type Shown } from '../inspect/model';
-import { subjectOf } from '../inspect/subjects';
+import { defOf } from '../inspect/subjects';
+import { MAIZE_STAGES, STAGE_PIC, type MaizeStage } from '../inspect/maize';
+import { MAIZE_ART } from '../inspect/maizeArt';
 import type { Part, SubjectId } from '../inspect/types';
 import { LIFE, type IssueId } from './config';
 import { ExamScene } from './ExamScene';
@@ -87,10 +89,18 @@ interface Props {
   stepOf?: string;
   /** and the next step, offered when this one is done */
   then?: { label: string; go: () => void };
+  /** the maize plant's stage of growth: its own picture and parts (src/inspect/maize.ts) */
+  stage?: MaizeStage | null;
+  /** the next step offered from the start too (a plant already checked today); otherwise only once this one is done */
+  thenEarly?: boolean;
+  /** look at the plant at another stage of growth (the Farm checks page); the field's own check keeps today's */
+  pickStage?: (s: MaizeStage) => void;
+  /** the day shown in the heading, when not the farm's own day (a field's check day: Day 2 of 6) */
+  when?: string;
 }
 
-export function Exam({ s, dispatch, subject, issue = null, since = 0, onClose, decide, crops, stepOf, then }: Props) {
-  const def = subjectOf(subject);
+export function Exam({ s, dispatch, subject, issue = null, since = 0, onClose, decide, crops, stepOf, then, stage: growth, thenEarly, pickStage, when }: Props) {
+  const def = useMemo(() => defOf(subject, growth), [subject, growth]);
   const day = lifeOf(s.life).day;
   const voice = useVoice();
   /** the parts in their sections' order */
@@ -114,7 +124,7 @@ export function Exam({ s, dispatch, subject, issue = null, since = 0, onClose, d
   const spots = useMemo(() => spotsOf(issue) as Record<string, { x: number; y: number }>, [issue]);
   const red = useMemo(() => new Set<string>(findings.map(f => f.part)), [findings]);
   // today's early signs, as the check opened (a sign dealt with stays on the list, ticked)
-  const [signs] = useState<Shown[]>(() => earlyToday(s.checks, subject, day, lifeOf(s.life).issues.map(i => i.id)));
+  const [signs] = useState<Shown[]>(() => earlyToday(s.checks, subject, day, lifeOf(s.life).issues.map(i => i.id)).filter(e => def.parts.some(p => p.id === e.part)));
   const checks = checksOf(s.checks);
   const isFixed = (e: Shown) => checks.fixed[keyOf(subject, e.id)] === day;
   const plannedFor = (e: Shown) => checks.planned[keyOf(subject, e.id)];
@@ -238,7 +248,7 @@ export function Exam({ s, dispatch, subject, issue = null, since = 0, onClose, d
     setMode('done');
     if (!reported.current) {
       reported.current = true;
-      dispatch({ type: 'checkDone', subject, checked: order.length });
+      dispatch({ type: 'checkDone', subject, checked: order.length, of: order.length });
     }
   };
   const finish = () => {
@@ -251,7 +261,7 @@ export function Exam({ s, dispatch, subject, issue = null, since = 0, onClose, d
   };
   const sweep = (ids = left) => begin('rest', ids);
   const leaveEarly = () => {
-    dispatch({ type: 'checkDone', subject, checked: seen.size });
+    dispatch({ type: 'checkDone', subject, checked: seen.size, of: order.length });
     onClose();
   };
   /** done with the part open: back to the whole drawing for the next tap, or on to the end */
@@ -264,7 +274,7 @@ export function Exam({ s, dispatch, subject, issue = null, since = 0, onClose, d
       setMode('done');
       if (!reported.current) {
         reported.current = true;
-        dispatch({ type: 'checkDone', subject, checked: order.length });
+        dispatch({ type: 'checkDone', subject, checked: order.length, of: order.length });
       }
     }
   }, [queue, got, run, dispatch, subject, order.length]);
@@ -451,6 +461,7 @@ export function Exam({ s, dispatch, subject, issue = null, since = 0, onClose, d
             <ExamScene
               subject={subject}
               marks={marks}
+              stage={growth}
               early={showing.map(e => e.id)}
               spots={spots}
               rings={canLook || mode === 'ask' ? [...red] : mode === 'hunt' && run === 'red' ? toGo.filter(id => id !== nextId) : []}
@@ -484,7 +495,7 @@ export function Exam({ s, dispatch, subject, issue = null, since = 0, onClose, d
       <header className="ex-head">
         <p>
           <b>{film || (mode === 'hunt' && run === 'red') ? 'Examination' : mode === 'end' ? 'What you saw' : mode === 'sweep' || mode === 'hunt' ? 'Checking the rest' : mode === 'done' ? 'Check done' : def.title}</b>
-          <span>{issue ? `${def.group === 'cows' ? 'Cows' : 'Hens'} · since day ${since}` : `Day ${day} · ${stepOf ?? 'a routine check'}`}</span>
+          <span>{issue ? `${def.group === 'cows' ? 'Cows' : 'Hens'} · since day ${since}` : `${when ?? `Day ${day}`} · ${stepOf ?? 'a routine check'}`}</span>
         </p>
         {crops && (mode === 'idle' || mode === 'free' || mode === 'done') && (
           <span className="ex-crops" role="group" aria-label="Which plant">
@@ -493,6 +504,26 @@ export function Exam({ s, dispatch, subject, issue = null, since = 0, onClose, d
                 {c.label}
               </button>
             ))}
+          </span>
+        )}
+        {growth && (mode === 'idle' || mode === 'free' || mode === 'done') && (
+          <span className="ex-stages" role="group" aria-label="Stages of growth">
+            {MAIZE_STAGES.map(st => (
+              <button
+                key={st}
+                type="button"
+                className={st === growth ? 'is-on' : ''}
+                aria-pressed={st === growth}
+                aria-label={STAGE_PIC[st].label}
+                title={STAGE_PIC[st].label}
+                disabled={!pickStage}
+                onClick={() => st !== growth && pickStage?.(st)}
+                style={{ height: Math.round(6 + STAGE_PIC[st].above / 9) }}
+              >
+                <img src={MAIZE_ART[st]} alt="" draggable={false} />
+              </button>
+            ))}
+            <small>{STAGE_PIC[growth].label}</small>
           </span>
         )}
         {(film || mode === 'hunt') && run === 'red' && (
@@ -587,7 +618,7 @@ export function Exam({ s, dispatch, subject, issue = null, since = 0, onClose, d
             </button>
           )}
           <small>or tap any part of the {def.name} to look for yourself · drag and zoom to look closer</small>
-          {then && (
+          {then && thenEarly && (
             <button type="button" className="ex-link ex-then-link" onClick={then.go}>
               {then.label} ›
             </button>
@@ -775,6 +806,12 @@ export function Exam({ s, dispatch, subject, issue = null, since = 0, onClose, d
           <p className="ex-done-head">
             <i aria-hidden="true">✓</i> Every part checked <small>{order.length} of {order.length}</small>
           </p>
+          {/* a check in steps: the next one first, where it is seen without scrolling */}
+          {then && (
+            <button type="button" className="ex-finish is-wide ex-then" onClick={then.go}>
+              {then.label} ›
+            </button>
+          )}
           {red.size > 0 && decide && (
             <>
               <p className="ex-done-sub is-red">
@@ -793,11 +830,6 @@ export function Exam({ s, dispatch, subject, issue = null, since = 0, onClose, d
             ))}
           </ul>
           <p className="ex-done-sub is-fine">{order.length - red.size - new Set(signs.map(e => e.part)).size} parts healthy</p>
-          {then && (
-            <button type="button" className="ex-finish is-wide ex-then" onClick={then.go}>
-              {then.label} ›
-            </button>
-          )}
           <div className="ex-again">
             <button type="button" onClick={onClose}>
               Close
