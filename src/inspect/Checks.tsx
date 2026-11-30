@@ -9,7 +9,7 @@ import { lifeOf } from '../livestock/model';
 import { money } from '../money';
 import type { Action, GameState } from '../state';
 import { checksOf, earlyToday, plannedOf } from './model';
-import { stageNow, type MaizeStage } from './maize';
+import { stageNow, type Stage } from './growth';
 import { CHECK_ORDER, PLANTS, isPlant, subjectOf } from './subjects';
 import type { SubjectId } from './types';
 import { urgentOf } from './urgent';
@@ -48,7 +48,7 @@ export function ChecksPage({ s, dispatch, subject: open }: { s: GameState; dispa
             return (
               <button key={id} type="button" className={`ck-card${red ? ' has-red' : ''}${last === l.day ? ' is-done' : ''}`} onClick={() => setOpen(id)}>
                 <span className="ck-thumb" style={{ background: def.ground }}>
-                  <ExamScene subject={id} stage={id === 'plant' ? stageNow(s.trial) : null} marks={new Set(def.group ? [] : urgentOf(s, id).map(u => u.mark))} early={earlyToday(s.checks, id, l.day).map(e => e.id)} />
+                  <ExamScene subject={id} stage={stageNow(id, s.trial)} marks={new Set(def.group ? [] : urgentOf(s, id).map(u => u.mark))} early={earlyToday(s.checks, id, l.day).map(e => e.id)} />
                 </span>
                 <b>{def.title}</b>
                 <small>
@@ -98,24 +98,29 @@ export function CheckExam({ s, dispatch, subject, onClose }: { s: GameState; dis
   return <Exam s={s} dispatch={dispatch} subject={subject} onClose={onClose} />;
 }
 
-/** Checking the farm is two steps: a plant up close first (maize, beans, kale or tomatoes, each drawn like the
-    animals), then the farm itself. A plant's own card opens the first step alone. */
+/** Checking the farm is two steps: a plant up close first (maize, beans, kale, tomatoes, cabbage or spinach, each
+    drawn like the animals, at its stage of growth), then the farm itself. A plant's own card opens the first step
+    alone. */
 function PlantsThenFarm({ s, dispatch, subject, onClose }: { s: GameState; dispatch: Dispatch<Action>; subject: SubjectId; onClose: () => void }) {
   const farm = subject === 'farm';
   const [stage, setStage] = useState<'plant' | 'farm'>('plant');
   const [crop, setCrop] = useState<SubjectId>(farm ? 'plant' : subject);
-  const [growth, setGrowth] = useState<MaizeStage>(() => stageNow(s.trial));
+  const [growth, setGrowth] = useState<Stage | null>(() => stageNow(crop, s.trial));
+  const pickCrop = (id: SubjectId) => {
+    setCrop(id);
+    setGrowth(stageNow(id, s.trial));
+  };
   if (stage === 'farm') return <Exam key="farm" s={s} dispatch={dispatch} subject="farm" stepOf="step 2 of 2: the farm" onClose={onClose} />;
   return (
     <Exam
-      key={crop === 'plant' ? `plant-${growth}` : crop}
+      key={growth ? `${crop}-${growth}` : crop}
       s={s}
       dispatch={dispatch}
       subject={crop}
-      stage={crop === 'plant' ? growth : null}
+      stage={growth}
       pickStage={setGrowth}
       thenEarly
-      crops={{ list: PLANTS, pick: setCrop }}
+      crops={{ list: PLANTS, pick: pickCrop }}
       stepOf={farm ? 'step 1 of 2: the plants' : undefined}
       then={farm ? { label: 'Step 2: examine the farm', go: () => setStage('farm') } : undefined}
       onClose={onClose}

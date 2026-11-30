@@ -5,8 +5,8 @@ import type { Group, IssueId } from '../livestock/config';
    order they are checked, and a pool of early signs: small things a full check finds before they grow into a
    problem, each with a quick fix that can be done now or planned for a later day. */
 
-/** `plant` is the maize plant; `beans`, `kale` and `tomato` are the farm's other crops, checked as the same step */
-export type SubjectId = 'cow' | 'hen' | 'plant' | 'beans' | 'kale' | 'tomato' | 'tractor' | 'farm' | 'water' | 'power' | 'fish';
+/** `plant` is the maize plant; `beans`, `kale`, `tomato`, `cabbage` and `spinach` are the other crops, checked as the same step */
+export type SubjectId = 'cow' | 'hen' | 'plant' | 'beans' | 'kale' | 'tomato' | 'cabbage' | 'spinach' | 'tractor' | 'farm' | 'water' | 'power' | 'fish';
 
 export interface Spot {
   x: number;
@@ -42,6 +42,8 @@ export interface Early {
   risk: string;
   /** the animal problem it grows into: dealt with, that problem keeps away for a few days */
   leads?: IssueId;
+  /** a crop's stages of growth it shows at (src/inspect/growth.ts); every stage with its part when left out */
+  stages?: string[];
   fix: {
     /** the button: what you do */
     label: string;

@@ -1,8 +1,8 @@
 import { PARTS } from '../livestock/exam';
 import { COW_EARLY, HEN_EARLY } from './early';
-import { BEANS_EARLY, FARM_EARLY, FISH_EARLY, KALE_EARLY, PLANT_EARLY, POWER_EARLY, TOMATO_EARLY, TRACTOR_EARLY, WATER_EARLY } from './earlyFarm';
+import { BEANS_EARLY, CABBAGE_EARLY, FARM_EARLY, FISH_EARLY, KALE_EARLY, PLANT_EARLY, POWER_EARLY, SPINACH_EARLY, TOMATO_EARLY, TRACTOR_EARLY, WATER_EARLY } from './earlyFarm';
 import type { Part } from './types';
-import { maizeDef, type MaizeStage } from './maize';
+import { GROWTH, growthDef, type Stage } from './growth';
 import type { SubjectDef, SubjectId } from './types';
 
 /* Everything a full check covers: its parts (where the camera looks, what healthy looks like), the sections they are
@@ -17,6 +17,21 @@ const bed = (roots: string, next: string): Part[] => [
   { id: 'rows', label: 'Next plants', at: { x: 400, y: 160, z: 1.7 }, normal: next },
 ];
 const ROUND_IT = { label: 'Round it', parts: ['weeds', 'drip', 'rows'] };
+
+/** What a field check looks at round a crop drawn from its pictures (src/inspect/scenes/Plant.tsx), as round the
+    maize: its roots in the cut-away soil, the moisture probe, the mulch, the weeds, the drip line, the trap and the
+    next plants in the row. */
+const ground = (roots: string, trap: string, next: string): Part[] => [
+  { id: 'base', label: 'Roots', at: { x: 250, y: 238, z: 2.0 }, normal: roots },
+  { id: 'moisture', label: 'Soil moisture', at: { x: 150, y: 186, z: 2.6 }, normal: 'The probe reads moist, and soil from a finger deep holds together when you squeeze it.' },
+  { id: 'soil', label: 'Soil cover', at: { x: 342, y: 202, z: 2.4 }, normal: 'Covered with mulch between the plants, not bare or cracked.' },
+  { id: 'weeds', label: 'Weeds', at: { x: 300, y: 200, z: 2.6 }, normal: 'Bare of weeds in a hand’s width round the stem.' },
+  { id: 'drip', label: 'Drip line', at: { x: 190, y: 209, z: 2.8 }, normal: 'A wet patch round every emitter while the line runs.' },
+  { id: 'trap', label: 'Pest trap', at: { x: 440, y: 154, z: 2.6 }, normal: trap },
+  { id: 'rows', label: 'Next plants', at: { x: 388, y: 119, z: 1.9 }, normal: next },
+];
+const ROOTS_SOIL = { label: 'Roots & soil', parts: ['base', 'moisture', 'soil'] };
+const ROUND_FIELD = { label: 'Round it', parts: ['weeds', 'drip', 'trap', 'rows'] };
 
 export const SUBJECTS: Partial<Record<SubjectId, SubjectDef>> = {
   cow: {
@@ -91,21 +106,21 @@ export const SUBJECTS: Partial<Record<SubjectId, SubjectDef>> = {
     title: 'Examine the beans',
     rail: 'Check the beans',
     whole: 'Whole plant',
-    ground: '#cfe8f0',
+    ground: '#efdab5',
     parts: [
-      { id: 'young', label: 'Young tips', at: { x: 240, y: 84, z: 2.6 }, normal: 'The newest leaves open flat and clean: no curling, no insects.' },
-      { id: 'flowers', label: 'Flowers', at: { x: 212, y: 126, z: 2.6 }, normal: 'Lilac flowers in small clusters, staying on until the pods set.' },
-      { id: 'pods', label: 'Pods', at: { x: 266, y: 172, z: 2.3 }, normal: 'Firm green pods filling evenly, no holes, no spots.' },
-      { id: 'leaves', label: 'Leaves', at: { x: 296, y: 130, z: 2.2 }, normal: 'Three leaflets each, even green, no spots or rust.' },
-      { id: 'under', label: 'Leaf undersides', at: { x: 174, y: 182, z: 2.6 }, normal: 'Turn a leaf over: clean, no eggs, no insects.' },
-      { id: 'stem', label: 'Stem', at: { x: 238, y: 200, z: 2.4 }, normal: 'Green and firm right down to the soil, not swollen or split.' },
-      ...bed('White roots dotted with small pink nodules: they fix nitrogen from the air.', 'The plants beside it look the same: viruses spread down a row.'),
+      { id: 'young', label: 'Young tips', at: { x: 253, y: 30, z: 2.0 }, normal: 'The newest leaves open flat and clean: no curling, no insects.' },
+      { id: 'flowers', label: 'Flowers', at: { x: 249, y: 112, z: 2.0 }, normal: 'Small lilac flowers in the leaf joints, staying on until the pods set.' },
+      { id: 'pods', label: 'Pods', at: { x: 240, y: 112, z: 2.0 }, normal: 'Firm green pods filling evenly, no holes, no spots.' },
+      { id: 'leaves', label: 'Leaves', at: { x: 198, y: 98, z: 2.0 }, normal: 'Three leaflets each, even green, no spots or rust.' },
+      { id: 'under', label: 'Leaf undersides', at: { x: 303, y: 153, z: 2.0 }, normal: 'Turn a leaf over: clean, no eggs, no insects.' },
+      { id: 'stem', label: 'Stem', at: { x: 250, y: 194, z: 2.0 }, normal: 'Green and firm right down to the soil, not swollen or split.' },
+      ...ground('White roots dotted with small pink nodules: they fix nitrogen from the air.', 'The pheromone trap catches one or two pod-borer moths a week.', 'The plants beside it look the same: viruses spread down a row.'),
     ],
     sections: [
       { label: 'Top & pods', parts: ['young', 'flowers', 'pods'] },
       { label: 'Leaves & stem', parts: ['leaves', 'under', 'stem'] },
-      { label: 'Roots & soil', parts: ['base', 'soil'] },
-      ROUND_IT,
+      ROOTS_SOIL,
+      ROUND_FIELD,
     ],
     early: BEANS_EARLY,
   },
@@ -139,24 +154,66 @@ export const SUBJECTS: Partial<Record<SubjectId, SubjectDef>> = {
     title: 'Examine the tomatoes',
     rail: 'Check the tomato',
     whole: 'Whole plant',
-    ground: '#cfe8f0',
+    ground: '#efdab5',
     parts: [
-      { id: 'tip', label: 'Growing tip', at: { x: 240, y: 38, z: 2.8 }, normal: 'Fresh, flat new leaves at the top: no curling, no mines.' },
-      { id: 'flowers', label: 'Flowers', at: { x: 200, y: 80, z: 2.6 }, normal: 'Yellow flowers opening on each truss; a tap on the truss helps them set.' },
-      { id: 'fruit', label: 'Fruit', at: { x: 258, y: 160, z: 2.4 }, normal: 'Smooth, firm fruit, green to red, no dark patches underneath.' },
-      { id: 'leaves', label: 'Leaves', at: { x: 182, y: 124, z: 2.2 }, normal: 'Even green leaflets, no spots, no pale tunnels.' },
-      { id: 'under', label: 'Leaf undersides', at: { x: 316, y: 176, z: 2.5 }, normal: 'Turn a leaf over: clean, no white flies lifting off.' },
-      { id: 'stake', label: 'Stake & ties', at: { x: 262, y: 104, z: 2.3 }, normal: 'The stake firm, the ties loose loops in a figure of eight.' },
-      { id: 'stem', label: 'Stem', at: { x: 236, y: 202, z: 2.4 }, normal: 'One main stem, firm and hairy, no side shoots in the joints.' },
-      ...bed('Fine white roots spreading wide; no brown, rotten ones.', 'The plants beside it look the same: wilt spreads along the row.'),
+      { id: 'tip', label: 'Growing tip', at: { x: 233, y: 34, z: 2.0 }, normal: 'Fresh, flat new leaves at the top: no curling, no mines.' },
+      { id: 'flowers', label: 'Flowers', at: { x: 238, y: 90, z: 2.0 }, normal: 'Yellow flowers opening on each truss; a tap on the truss helps them set.' },
+      { id: 'fruit', label: 'Fruit', at: { x: 247, y: 132, z: 2.0 }, normal: 'Smooth, firm fruit, green to red, no dark patches underneath.' },
+      { id: 'leaves', label: 'Leaves', at: { x: 170, y: 110, z: 2.0 }, normal: 'Even green leaflets, no spots, no pale tunnels.' },
+      { id: 'under', label: 'Leaf undersides', at: { x: 307, y: 127, z: 2.0 }, normal: 'Turn a leaf over: clean, no white flies lifting off.' },
+      { id: 'stake', label: 'Stake & ties', at: { x: 264, y: 162, z: 2.0 }, normal: 'The stake firm, the ties loose loops in a figure of eight.' },
+      { id: 'stem', label: 'Stem', at: { x: 249, y: 192, z: 2.0 }, normal: 'One main stem, firm and hairy, no side shoots in the joints.' },
+      ...ground('Fine white roots spreading wide; no brown, rotten ones.', 'The pheromone trap catches a few tiny Tuta moths a week, not dozens.', 'The plants beside it look the same: wilt spreads along the row.'),
     ],
     sections: [
       { label: 'The top', parts: ['tip', 'flowers', 'fruit'] },
       { label: 'Leaves & stem', parts: ['leaves', 'under', 'stake', 'stem'] },
-      { label: 'Roots & soil', parts: ['base', 'soil'] },
-      ROUND_IT,
+      ROOTS_SOIL,
+      ROUND_FIELD,
     ],
     early: TOMATO_EARLY,
+  },
+  cabbage: {
+    id: 'cabbage',
+    name: 'cabbage',
+    title: 'Examine the cabbage',
+    rail: 'Check the cabbage',
+    whole: 'Whole plant',
+    ground: '#efdab5',
+    parts: [
+      { id: 'head', label: 'Head', at: { x: 258, y: 127, z: 2.0 }, normal: 'Pale, tight leaves wrapping round each other, the head growing firmer every week.' },
+      { id: 'wrapper', label: 'Outer leaves', at: { x: 186, y: 120, z: 2.0 }, normal: 'Broad, blue-green and crisp, cupped round the head: they feed it.' },
+      { id: 'under', label: 'Leaf undersides', at: { x: 308, y: 160, z: 2.0 }, normal: 'Turn a leaf over: clean, no grey clusters, no eggs.' },
+      { id: 'stem', label: 'Stem', at: { x: 250, y: 202, z: 2.0 }, normal: 'Short and firm under the head, no notches at the soil.' },
+      ...ground('A strong white taproot with fine roots off it, smooth, no swellings.', 'The pheromone trap catches one or two diamondback moths a week.', 'The plants beside it look the same: rot spreads down a wet row.'),
+    ],
+    sections: [
+      { label: 'Head & leaves', parts: ['head', 'wrapper', 'under', 'stem'] },
+      ROOTS_SOIL,
+      ROUND_FIELD,
+    ],
+    early: CABBAGE_EARLY,
+  },
+  spinach: {
+    id: 'spinach',
+    name: 'spinach plant',
+    title: 'Examine the spinach',
+    rail: 'Check the spinach',
+    whole: 'Whole plant',
+    ground: '#efdab5',
+    parts: [
+      { id: 'young', label: 'Young leaves', at: { x: 258, y: 84, z: 2.0 }, normal: 'New leaves coming from the middle, flat and clean, no flower stalk.' },
+      { id: 'leaves', label: 'Leaf colour', at: { x: 204, y: 158, z: 2.0 }, normal: 'Dark, even green and glossy, no pale blotches.' },
+      { id: 'under', label: 'Leaf undersides', at: { x: 315, y: 120, z: 2.0 }, normal: 'Turn a leaf over: clean green, no grey fuzz, no insects.' },
+      { id: 'stalks', label: 'Leaf stalks', at: { x: 255, y: 188, z: 2.0 }, normal: 'Crisp and green right down to the soil, not soft or dark at the base.' },
+      ...ground('A tuft of fine pale roots spreading out under the plant.', 'The yellow sticky card catches only a few small flies a week.', 'The plants beside it look the same: wilt spreads along the row.'),
+    ],
+    sections: [
+      { label: 'Leaves', parts: ['young', 'leaves', 'under', 'stalks'] },
+      ROOTS_SOIL,
+      ROUND_FIELD,
+    ],
+    early: SPINACH_EARLY,
   },
   tractor: {
     id: 'tractor',
@@ -305,18 +362,24 @@ export const SUBJECTS: Partial<Record<SubjectId, SubjectDef>> = {
 };
 
 /** The checks in the order the Farm checks page lists them. */
-/** A check's parts as they are now: the maize plant at its stage of growth (src/inspect/maize.ts), anything else as it is. */
-export const defOf = (id: SubjectId, stage?: MaizeStage | null): SubjectDef => (id === 'plant' && stage ? maizeDef(subjectOf('plant'), stage) : subjectOf(id));
+/** A check's parts as they are now: a crop at its stage of growth (src/inspect/growth.ts; the fullest plant when no
+    stage is given), anything else as it is. */
+export function defOf(id: SubjectId, stage?: Stage | null): SubjectDef {
+  const g = GROWTH[id];
+  return g ? growthDef(subjectOf(id), g, stage && g.pic[stage] ? stage : g.full) : subjectOf(id);
+}
 
 export const CHECK_ORDER: SubjectId[] = ['cow', 'hen', 'plant', 'tractor', 'farm', 'water', 'power', 'fish'];
 
 export const subjectOf = (id: SubjectId) => SUBJECTS[id]!;
-/** The farm's crops, checked as one step ("Examine the plant"): the maize, then the others; each its own drawing. */
+/** The crops, checked as one step ("Examine the plant"): the maize, then the others; each its own pictures. */
 export const PLANTS: { id: SubjectId; label: string }[] = [
   { id: 'plant', label: 'Maize' },
   { id: 'beans', label: 'Beans' },
   { id: 'kale', label: 'Kale' },
   { id: 'tomato', label: 'Tomatoes' },
+  { id: 'cabbage', label: 'Cabbage' },
+  { id: 'spinach', label: 'Spinach' },
 ];
 export const isPlant = (id: SubjectId) => PLANTS.some(p => p.id === id);
 export const subjectFor = (group: 'cows' | 'hens'): SubjectId => (group === 'cows' ? 'cow' : 'hen');

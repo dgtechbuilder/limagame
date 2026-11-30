@@ -3,23 +3,31 @@ import { INK } from '../art/anime';
 import cowUrl from './art/cow.webp';
 import henUrl from './art/hen.webp';
 import { defOf } from '../inspect/subjects';
-import type { MaizeStage } from '../inspect/maize';
+import type { Stage } from '../inspect/growth';
 import type { SubjectId } from '../inspect/types';
 import type { Mark } from './exam';
 import { FarmScene } from '../inspect/scenes/Farm';
 import { FishScene } from '../inspect/scenes/Fish';
-import { BeanScene, KaleScene, TomatoScene } from '../inspect/scenes/Crops';
+import { KaleScene } from '../inspect/scenes/Crops';
 import { PlantScene } from '../inspect/scenes/Plant';
 import { PowerScene } from '../inspect/scenes/Power';
 import { TractorScene } from '../inspect/scenes/Tractor';
 import { WaterScene } from '../inspect/scenes/Water';
 
 /** The drawings of the farm's machines and places: early signs `e`, and the red marks `r`. */
-const SCENES: Partial<Record<SubjectId, (p: { uid: string; e: Set<string>; r: Set<string>; stage?: MaizeStage }) => ReactElement>> = {
-  plant: PlantScene,
-  beans: BeanScene,
+type Scene = (p: { uid: string; e: Set<string>; r: Set<string>; stage?: Stage }) => ReactElement;
+/** a crop drawn from the pictures of its growth (src/inspect/growth.ts) */
+const crop =
+  (id: SubjectId): Scene =>
+  p =>
+    PlantScene({ ...p, crop: id });
+const SCENES: Partial<Record<SubjectId, Scene>> = {
+  plant: crop('plant'),
+  beans: crop('beans'),
   kale: KaleScene,
-  tomato: TomatoScene,
+  tomato: crop('tomato'),
+  cabbage: crop('cabbage'),
+  spinach: crop('spinach'),
   tractor: TractorScene,
   farm: FarmScene,
   water: WaterScene,
@@ -62,8 +70,8 @@ export interface SceneProps {
   /** tap a part */
   onPart?: (id: string) => void;
   className?: string;
-  /** the maize plant's stage of growth (src/inspect/maize.ts) */
-  stage?: MaizeStage | null;
+  /** a crop's stage of growth (src/inspect/growth.ts) */
+  stage?: Stage | null;
 }
 
 export function ExamScene({ subject, marks, early = [], rings = [], amber = [], todo = [], pins = [], focus, hint = null, spots = {}, onPart, className, stage }: SceneProps) {

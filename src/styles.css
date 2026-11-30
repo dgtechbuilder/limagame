@@ -4252,7 +4252,9 @@ button.pp-card:active { transform: scale(0.98); }
 .ex-title span { font-size: 9.5px; opacity: 0.85; }
 
 .ex-head { position: absolute; top: 9px; left: 60px; right: 40px; z-index: 6; display: flex; align-items: center; gap: 12px; pointer-events: none; }
-.ex-head > p { display: flex; align-items: baseline; gap: 8px; padding: 4px 12px; border-radius: 999px; background: rgba(20, 12, 8, 0.62); }
+.ex-head > p { display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 4px 12px; border-radius: 999px; background: rgba(20, 12, 8, 0.62); }
+.ex-head > p b { flex-shrink: 0; white-space: nowrap; }
+.ex-head > p span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ex.is-film .ex-head > p { background: none; padding-left: 0; }
 .ex-head b { font-size: 10px; font-weight: 800; letter-spacing: 0.3px; }
 .ex-head span { font-size: 8.5px; opacity: 0.8; }
@@ -4260,10 +4262,10 @@ button.pp-card:active { transform: scale(0.98); }
 .ex-dots li { width: 20px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.25); transition: background 0.4s, width 0.4s; }
 .ex-dots li.is-done { background: rgba(255, 255, 255, 0.8); }
 .ex-dots li.is-on { width: 32px; background: #ffcf5a; }
-.ex-crops { pointer-events: auto; display: flex; gap: 3px; padding: 3px; border-radius: 999px; background: rgba(20, 12, 8, 0.62); }
-.ex-crops button { padding: 3px 10px; border-radius: 999px; color: #fff; font-size: 8.5px; font-weight: 800; }
+.ex-crops { pointer-events: auto; flex-shrink: 0; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(20, 12, 8, 0.62); }
+.ex-crops button { padding: 3px 7px; border-radius: 999px; color: #fff; font-size: 8.5px; font-weight: 800; }
 .ex-crops button.is-on { background: var(--gold); color: var(--ink-on-gold); box-shadow: var(--gold-inset); }
-.ex-stages { pointer-events: auto; display: flex; align-items: flex-end; gap: 1px; padding: 3px 10px 3px 6px; border-radius: 999px; background: rgba(20, 12, 8, 0.62); }
+.ex-stages { pointer-events: auto; flex-shrink: 0; display: flex; align-items: flex-end; gap: 1px; padding: 3px 10px 3px 6px; border-radius: 999px; background: rgba(20, 12, 8, 0.62); }
 .ex-stages button { width: 15px; padding: 0; opacity: 0.5; border-bottom: 2px solid transparent; transition: opacity 150ms; }
 .ex-stages button:not(:disabled):hover { opacity: 0.85; }
 .ex-stages button:disabled { cursor: default; }

@@ -96,7 +96,7 @@ export async function tapTask(page: Page, title: RegExp | string) {
   if (typeof title === 'string' && title.startsWith('Check Farm')) await pastThePlant(page);
 }
 
-const PLANT_EXAMS: Record<string, string> = { 'Examine the plant': 'plant', 'Examine the beans': 'beans', 'Examine the kale': 'kale', 'Examine the tomatoes': 'tomato' };
+const PLANT_EXAMS: Record<string, string> = { 'Examine the plant': 'plant', 'Examine the beans': 'beans', 'Examine the kale': 'kale', 'Examine the tomatoes': 'tomato', 'Examine the cabbage': 'cabbage', 'Examine the spinach': 'spinach' };
 /** A farm's first check of the day opens on one of its plants up close (step 1): mark that plant checked today, so
     its link to step 2 shows, and go on to the farm. (tests/checks.spec.ts plays the plant step itself.) */
 export async function pastThePlant(page: Page) {
