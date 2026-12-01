@@ -318,7 +318,7 @@ export function forestSignTexture() {
 }
 
 /** A short planted tree for the tree farm: a straight trunk and a compact round crown, about head height and a half. */
-function farmTree(scale = 1, tint = 0): Part[] {
+export function farmTree(scale = 1, tint = 0): Part[] {
   const leaf = tint ? C.leafLight : C.leaf;
   return place(
     [
@@ -331,7 +331,7 @@ function farmTree(scale = 1, tint = 0): Part[] {
 }
 
 /** A tall, skinny tree (like a young eucalyptus or cypress): a thin trunk and a narrow, pointed crown. */
-function tallTree(scale = 1): Part[] {
+export function tallTree(scale = 1): Part[] {
   return place(
     [
       { geo: G.cyl6, color: '#7a4c24', m: at(0, 1.1, 0, { sx: 0.16, sy: 2.2, sz: 0.16 }) },
