@@ -1,8 +1,10 @@
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import type { LifeEvent, NightSceneId } from '../livestock/model';
+import { COW_PHOTO, HEN_PHOTO } from './animalPhotos';
 
 /* The little moving picture in the morning dialog: what happened in the night, shown as it happened. A mongoose
    runs up the ramp into the coop and the feathers fly; a thief walks off with a sack of hens; a cow runs a fever.
+   The cows and hens are the game's real pictures (the brown cow and brown hen of the examinations), not drawings.
    Plain SVG moved by CSS (styles.css, "night scenes"), on a four-second loop. With motion turned down, each scene
    stands still at its telling moment: the mongoose at the coop door, the thief with the full sack. */
 
@@ -58,7 +60,15 @@ export function sceneOf(e: LifeEvent): NightSceneId | null {
 const DAY: NightSceneId[] = ['sickCow', 'sickHen', 'deadCow', 'deadHen', 'thirst'];
 
 /** One scene, 200 × 120 in its own units, drawn to fill the box it is given. */
-export function NightScene({ id, tag, found, style }: { id: NightSceneId; tag?: ReactNode; found?: boolean; style?: CSSProperties }) {
+/** Which animal a scene is about, for the dialog's badge: its real picture. */
+export function animalOf(id: NightSceneId): 'cow' | 'hen' | null {
+  if (id === 'sickCow' || id === 'deadCow' || id === 'cowThief' || id === 'thirst') return 'cow';
+  if (id === 'sickHen' || id === 'deadHen' || id === 'henThief' || id === 'mongoose') return 'hen';
+  return null;
+}
+
+/** `udder`: the news is about the udder (mastitis), so the sick cow's udder glows red. */
+export function NightScene({ id, tag, found, udder, style }: { id: NightSceneId; tag?: ReactNode; found?: boolean; udder?: boolean; style?: CSSProperties }) {
   const uid = useId().replace(/:/g, '');
   const day = DAY.includes(id);
   return (
@@ -82,6 +92,21 @@ export function NightScene({ id, tag, found, style }: { id: NightSceneId; tag?: 
             <stop offset="0" stopColor={day ? '#f7eeb8' : '#fbf4da'} stopOpacity="0.9" />
             <stop offset="1" stopColor={day ? '#f7eeb8' : '#fbf4da'} stopOpacity="0" />
           </radialGradient>
+          {/* the animal pictures: dimmed at night, drained of colour for an animal lost */}
+          <filter id="ns-f-night" colorInterpolationFilters="sRGB">
+            <feColorMatrix type="matrix" values="0.5 0 0 0 0  0 0.5 0 0 0  0 0 0.62 0 0.04  0 0 0 1 0" />
+          </filter>
+          <filter id="ns-f-lost" colorInterpolationFilters="sRGB">
+            <feColorMatrix type="saturate" values="0.08" />
+            <feComponentTransfer>
+              <feFuncR type="linear" slope="0.85" intercept="0.08" />
+              <feFuncG type="linear" slope="0.85" intercept="0.08" />
+              <feFuncB type="linear" slope="0.85" intercept="0.08" />
+            </feComponentTransfer>
+          </filter>
+          <filter id="ns-f-ill" colorInterpolationFilters="sRGB">
+            <feColorMatrix type="saturate" values="0.7" />
+          </filter>
         </defs>
         <rect width="200" height="120" fill={`url(#${uid}sky)`} />
         {day ? (
@@ -110,7 +135,10 @@ export function NightScene({ id, tag, found, style }: { id: NightSceneId; tag?: 
         <path d="M0 92 Q50 86 100 90 T200 88 V120 H0Z" fill={day ? '#7bb45a' : '#30422c'} />
         <path d="M0 104 Q60 98 120 103 T200 101 V120 H0Z" fill={day ? '#69a14a' : '#4b3b2d'} />
         {/* the actors a size up, standing on the same ground */}
-        <g transform="translate(100 104) scale(1.3) translate(-100 -104)">{SCENES[id]}</g>
+        <g transform="translate(100 104) scale(1.3) translate(-100 -104)">
+          {SCENES[id]}
+          {udder && id === 'sickCow' && <ellipse className="ns-udder" cx="72.5" cy="93" rx="5" ry="3.4" fill="#e4472f" opacity="0.55" />}
+        </g>
       </svg>
       {tag != null && <figcaption className={`ns-tag${found ? ' is-found' : ''}`}>{tag}</figcaption>}
     </figure>
@@ -143,28 +171,16 @@ function Coop({ x = 96, y = 58, open = true }: { x?: number; y?: number; open?: 
   );
 }
 
-function Hen({ x, y, s = 1, flip, sick, dead, className, style }: { x: number; y: number; s?: number; flip?: boolean; sick?: boolean; dead?: boolean; className?: string; style?: CSSProperties }) {
-  const body = dead ? '#c7c2ba' : '#f5eee2';
+type Tone = 'night' | 'lost' | 'ill';
+
+/** The brown hen's picture, facing right, standing at x,y (its feet), `h` tall. */
+function HenPhoto({ x, y, h, tone, className, style }: { x: number; y: number; h: number; tone?: Tone; className?: string; style?: CSSProperties }) {
+  const w = h * (560 / 645);
   return (
-    <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})${dead ? ' rotate(80)' : ''}`}>
+    <g transform={`translate(${x} ${y})`}>
       <g className={className} style={style}>
-        <path d="M-9 -6 Q-15 -14 -11 -17 Q-8 -12 -6 -9 Z" fill={dead ? '#b5afa6' : '#dcc8a9'} stroke={INK} strokeWidth="0.6" />
-        <ellipse cx="0" cy="-6" rx={sick ? 10 : 9} ry={sick ? 7.5 : 6.5} fill={body} stroke={INK} strokeWidth="0.8" />
-        <path d="M-4 -7 Q0 -2 5 -6" fill="none" stroke="#d4c6ad" strokeWidth="0.8" />
-        <g transform={sick ? 'translate(1 4) rotate(25 7 -12)' : undefined}>
-          <circle cx="7" cy="-12" r="3.6" fill={body} stroke={INK} strokeWidth="0.8" />
-          <path d="M5 -15.5 q1 -2.5 2 -0.5 q1 -2.5 2 -0.5 q1.5 -1.5 1.5 0.8 l-4.5 1.4z" fill={dead ? '#9e998e' : '#c95d47'} />
-          <path d="M10.4 -12.6 l3.4 1.2 -3.4 1.2z" fill="#dd9b2f" />
-          <path d="M9.2 -10 q0.6 2 -0.6 2.6" fill="none" stroke={dead ? '#9e998e' : '#c95d47'} strokeWidth="1.2" />
-          {dead ? (
-            <path d="M6.6 -13.6 l1.6 1.6 M8.2 -13.6 l-1.6 1.6" stroke="#37342f" strokeWidth="0.6" />
-          ) : sick ? (
-            <path d="M6.6 -12.6 h1.8" stroke="#37342f" strokeWidth="0.7" />
-          ) : (
-            <circle cx="7.8" cy="-12.6" r="0.75" fill="#403832" />
-          )}
-        </g>
-        <path d="M-2 0.5 v4.5 l-1.5 1 M2 0.5 v4.5 l1.5 1" fill="none" stroke="#d3922f" strokeWidth="1" strokeLinecap="round" />
+        <ellipse cx="0" cy="0" rx={w * 0.4} ry={h * 0.05} fill="rgba(40,30,20,0.22)" />
+        <image className="ns-photo ns-hen" href={HEN_PHOTO} x={-w / 2} y={-h} width={w} height={h} transform="scale(-1 1)" filter={tone ? `url(#ns-f-${tone})` : undefined} preserveAspectRatio="none" />
       </g>
     </g>
   );
@@ -204,35 +220,15 @@ function Thief({ children, arm = 'down' }: { children?: ReactNode; arm?: 'down' 
   );
 }
 
-function Cow({ sick, dead, className }: { sick?: boolean; dead?: boolean; className?: string }) {
-  const hide = dead ? '#cecac5' : '#fbf8ee';
-  const spot = dead ? '#918b7e' : '#433c35';
+/** The brown cow's picture, facing right, her hooves on y = 16 (as the old drawing stood), 56 wide. Her eye is near
+    (22.5, -13), her muzzle near (27, -7) and her udder near (-15.5, 1). */
+const COW_W = 56;
+const COW_H = COW_W * (567 / 900);
+function CowPhoto({ tone, className }: { tone?: Tone; className?: string }) {
   return (
     <g className={className}>
-      <path d="M-18 -10 q-6 4 -5 12" fill="none" stroke={INK} strokeWidth="1.2" />
-      <path d="M-14 4 v12 M-8 4 v12 M8 4 v12 M13 4 v12" stroke={spot} strokeWidth="3" strokeLinecap="round" />
-      <rect x="-19" y="-12" width="36" height="18" rx="8" fill={hide} stroke={INK} strokeWidth="0.9" />
-      <path d="M-12 -12 q4 6 -2 11 q-5 -2 -5 -7 q2 -4 7 -4z M4 -11 q6 1 6 6 q-4 4 -9 1z" fill={spot} />
-      <ellipse cx="-2" cy="6" rx="4" ry="2.4" fill={dead ? '#c3b0ac' : '#eac6be'} />
-      <g transform={sick ? 'rotate(22 18 -8)' : undefined}>
-        <path d="M17 -14 q-2 -5 1 -6 M25 -14 q2 -5 -1 -6" fill="none" stroke="#d3c5a6" strokeWidth="1.6" strokeLinecap="round" />
-        <ellipse cx="21" cy="-9" rx="6.5" ry="5.5" fill={hide} stroke={INK} strokeWidth="0.9" />
-        <ellipse cx="13.5" cy="-12" rx="3" ry="1.5" fill={spot} transform="rotate(-20 13.5 -12)" />
-        <ellipse cx="22.5" cy="-4.5" rx="5" ry="3.4" fill={dead ? '#ccbab6' : '#efcfc8'} stroke={INK} strokeWidth="0.7" />
-        <circle cx="21" cy="-4.5" r="0.7" fill={INK} />
-        <circle cx="24.5" cy="-4.5" r="0.7" fill={INK} />
-        {dead ? (
-          <path d="M18 -11.5 l2 2 M20 -11.5 l-2 2 M23 -11.5 l2 2 M25 -11.5 l-2 2" stroke="#37342f" strokeWidth="0.7" />
-        ) : sick ? (
-          <path d="M18 -10.5 q1 -1 2 0 M23 -10.5 q1 -1 2 0" fill="none" stroke="#37342f" strokeWidth="0.7" />
-        ) : (
-          <>
-            <circle cx="19" cy="-10.5" r="0.9" fill="#403832" />
-            <circle cx="24" cy="-10.5" r="0.9" fill="#403832" />
-          </>
-        )}
-        {sick && <ellipse cx="15.6" cy="-6" rx="2.6" ry="3" fill="#e5b5ab" stroke={INK} strokeWidth="0.5" />}
-      </g>
+      <ellipse cx="0" cy="16" rx="24" ry="1.8" fill="rgba(40,30,20,0.22)" />
+      <image className="ns-photo ns-cow" href={COW_PHOTO} x={-COW_W / 2} y={16 - COW_H} width={COW_W} height={COW_H} transform="scale(-1 1)" filter={tone ? `url(#ns-f-${tone})` : undefined} preserveAspectRatio="none" />
     </g>
   );
 }
@@ -380,7 +376,7 @@ const SCENES: Record<NightSceneId, ReactNode> = {
         </g>
       </g>
       <Feathers at={[112, 80]} />
-      <Hen x={162} y={98} s={0.9} className="ns-flee" />
+      <HenPhoto x={162} y={104} h={22} tone="night" className="ns-flee" />
     </>
   ),
   henThief: (
@@ -415,7 +411,7 @@ const SCENES: Record<NightSceneId, ReactNode> = {
       <g transform="translate(62 88)">
         <g className="ns-lead">
           <g className="ns-bob">
-            <Cow className="ns-cow-walk" />
+            <CowPhoto className="ns-cow-walk" tone="night" />
           </g>
           <path d="M28 -6 Q38 2 46 -18" fill="none" stroke="#c0a273" strokeWidth="0.9" />
           <g transform="translate(50 2)">
@@ -593,11 +589,11 @@ const SCENES: Record<NightSceneId, ReactNode> = {
       <Fence x0={8} x1={190} y={86} />
       <g transform="translate(88 92)">
         <g className="ns-sway">
-          <Cow sick />
+          <CowPhoto tone="ill" />
         </g>
-        <path className="ns-tear" d="M23 -7 q-1.3 2 0 3 q1.3 -1 0 -3z" fill="#a9d5aa" />
+        <path className="ns-tear" d="M22.6 -11.5 q-1.3 2 0 3 q1.3 -1 0 -3z" fill="#a9d5aa" />
         <g className="ns-heat">
-          <path d="M-6 -20 q2 -3 0 -6 q-2 -3 0 -6 M2 -22 q2 -3 0 -6 q-2 -3 0 -6 M10 -20 q2 -3 0 -6 q-2 -3 0 -6" fill="none" stroke="#e46f58" strokeWidth="1.2" strokeLinecap="round" />
+          <path d="M-6 -22 q2 -3 0 -6 q-2 -3 0 -6 M2 -24 q2 -3 0 -6 q-2 -3 0 -6 M10 -22 q2 -3 0 -6 q-2 -3 0 -6" fill="none" stroke="#e46f58" strokeWidth="1.2" strokeLinecap="round" />
         </g>
       </g>
       <Thermometer x={156} y={88} />
@@ -607,9 +603,9 @@ const SCENES: Record<NightSceneId, ReactNode> = {
     <>
       <Coop x={20} open={false} />
       <g className="ns-sway">
-        <Hen x={110} y={98} s={1.5} sick />
+        <HenPhoto x={112} y={100} h={38} tone="ill" />
       </g>
-      <g transform="translate(110 70)">
+      <g transform="translate(104 58)">
         <g className="ns-heat">
           <path d="M-4 0 q2 -3 0 -6 q-2 -3 0 -6 M4 0 q2 -3 0 -6 q-2 -3 0 -6" fill="none" stroke="#e46f58" strokeWidth="1.1" strokeLinecap="round" />
         </g>
@@ -620,11 +616,11 @@ const SCENES: Record<NightSceneId, ReactNode> = {
   deadCow: (
     <>
       <Fence x0={8} x1={190} y={86} />
-      <g transform="translate(96 96) rotate(-4)">
+      <g transform="translate(96 96)">
         <g className="ns-fade">
-          {/* lying down: the legs folded under, the eyes crossed */}
-          <g transform="matrix(1 0 0 0.62 0 -2)">
-            <Cow dead />
+          {/* lost: the picture drained of colour, lying down */}
+          <g transform="matrix(1 0 0 0.7 0 -4)">
+            <CowPhoto tone="lost" />
           </g>
         </g>
       </g>
@@ -634,7 +630,10 @@ const SCENES: Record<NightSceneId, ReactNode> = {
     <>
       <Coop x={20} open={false} />
       <g className="ns-fade">
-        <Hen x={124} y={96} s={1.4} dead />
+        {/* lost: the picture drained of colour, lying down */}
+        <g transform="translate(122 100) matrix(1 0 0 0.62 0 0)">
+          <HenPhoto x={0} y={0} h={32} tone="lost" />
+        </g>
       </g>
     </>
   ),
@@ -650,9 +649,9 @@ const SCENES: Record<NightSceneId, ReactNode> = {
       </g>
       <g transform="translate(130 94)">
         <g className="ns-pant">
-          <Cow sick />
+          <CowPhoto tone="ill" />
         </g>
-        <path className="ns-tongue" d="M14 0 q2 6 4 1" fill="#efac9f" stroke="#a5685b" strokeWidth="0.6" />
+        <path className="ns-tongue" d="M24 -5 q2 6 4 1" fill="#efac9f" stroke="#a5685b" strokeWidth="0.6" />
       </g>
       <g className="ns-sweat">
         <path d="M156 66 q-1.6 2.4 0 3.6 q1.6 -1.2 0 -3.6z M146 62 q-1.4 2 0 3 q1.4 -1 0 -3z" fill="#a9d5aa" />
