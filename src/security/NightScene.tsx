@@ -1,6 +1,7 @@
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import type { LifeEvent, NightSceneId } from '../livestock/model';
 import { COW_PHOTO, HEN_PHOTO } from './animalPhotos';
+import { SunArt } from '../components/Icons';
 
 /* The little moving picture in the morning dialog: what happened in the night, shown as it happened. A mongoose
    runs up the ramp into the coop and the feathers fly; a thief walks off with a sack of hens; a cow runs a fever.
@@ -112,7 +113,7 @@ export function NightScene({ id, tag, found, style }: { id: NightSceneId; tag?: 
         {day ? (
           <g className={id === 'thirst' ? 'ns-hot' : undefined}>
             <circle cx="174" cy="20" r="22" fill={`url(#${uid}glow)`} />
-            <circle cx="174" cy="20" r="10" fill={id === 'thirst' ? '#e9aa36' : '#ecc852'} />
+            <SunArt x={174} y={20} r={10} />
           </g>
         ) : (
           <g>

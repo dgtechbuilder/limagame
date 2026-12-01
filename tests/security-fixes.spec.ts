@@ -172,8 +172,8 @@ test('in the game: the morning dialog plays the night’s pictures, one per line
   // the cow is the game's real cow picture, not a drawing, and the badge shows her too
   await expect(dialog.locator('.ns image.ns-cow')).toHaveAttribute('href', /cow.*\.webp/);
   await expect(page.locator('.night-badge.is-cow')).toBeVisible();
-  // the sun badge sits clear of the kicker: its rays reach 46 px from its middle
+  // the sun badge sits clear of the kicker: the sun's rays reach 50 px from its middle
   const badge = await page.locator('.success-badge').boundingBox();
   const kicker = await dialog.getByText(/Good morning · day 3/i).boundingBox();
-  expect(badge!.y + badge!.height / 2 + 46).toBeLessThanOrEqual(kicker!.y);
+  expect(badge!.y + badge!.height / 2 + 50).toBeLessThanOrEqual(kicker!.y);
 });

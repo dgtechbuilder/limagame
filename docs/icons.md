@@ -15,6 +15,14 @@ credited in Settings → Help & data). It is flat, soft and has no outlines, lik
   `icon('name')` from `src/assets.ts`, or `<PackIcon src={icon('name')} size={…} />` (`src/components/Icons.tsx`).
   To add one, put it in the script's `ICONS` list and run the script.
 
+## The sun
+
+The sun is Dean's own flat yellow sun, not Twemoji's: `scripts/sun-icon.py` draws it as vectors, writes
+`public/assets/icons/sun.svg` (`icon('sun')`) and puts the same drawing into `src/fonts/twemoji.woff2` as the glyph
+for ☀ / ☀️, so a sun in text, on the canvas and in a picture is the same one. Drawn scenes place it with
+`<SunArt x y r />` (`src/components/Icons.tsx`), and the round badge on pop-ups (`.success-rays`) shows it behind the
+disc. Don't draw a sun as a plain circle.
+
 ## Rules
 
 - No new hand-drawn icons, PNG icons or other emoji sets. Control marks on buttons (settings cog, menu lines, mail,
