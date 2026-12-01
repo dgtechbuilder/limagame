@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent as RKE, type PointerEvent as RPE, type ReactNode } from 'react';
 import { Coach, type ArtId, type Mood } from '../fun';
+import { SunArt } from '../../components/Icons';
 
 /* The workshop's kit: what every hands-on lesson scene is built from. A scene is a drawing (360 × 220) the player works
    with their finger: parts dragged in and out of slots, handles dragged round, levers, switches and a pedal held down
@@ -373,7 +374,7 @@ export function Tractor({ x, y, s = 1, roll = 0, tilt = 0, driver = true, runnin
 export const Sky = ({ ground = 190, sun = true, soil = '#916b47' }: { ground?: number; sun?: boolean; soil?: string }) => (
   <>
     <rect width={W} height={H} fill="#dce9dc" />
-    {sun && <circle cx={330} cy={26} r={13} fill="#efcb6c" />}
+    {sun && <SunArt x={330} y={26} r={12} />}
     <rect y={ground} width={W} height={H - ground} fill={soil} />
     <rect y={ground} width={W} height={3} fill="#74aa50" />
   </>

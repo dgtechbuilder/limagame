@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ArtId } from '../fun';
+import { SunArt } from '../../components/Icons';
 import { Bench, H, Hold, Lever, PartArt, PartCard, PartIcon, Sky, Slot, Step, Switch, Tractor, W, Wheel, clamp, useBench, useFrames, useOnce, useWs, type P } from './kit';
 
 /* The nine hands-on lesson scenes, one for each question of the tractor's lessons (src/tractor/hub.ts LESSONS). Each is
@@ -979,7 +980,7 @@ function WetSoilScene() {
         <>
           <rect width={W} height={H} fill={m > 0.6 ? '#b9cbd6' : '#cfeaf6'} />
           <g className="ws-grab" data-handle="sun" onPointerDown={e => b.follow(e, p => day((p.x - 32) / 296), (_, moved) => !moved && day(t + 0.25))}>
-            <circle cx={sun.x} cy={sun.y} r={16} fill="#ffd25c" stroke="#fff" strokeWidth={2} />
+            <SunArt x={sun.x} y={sun.y} r={16} />
             <text x={sun.x} y={sun.y + 3.5} textAnchor="middle" fontSize={7} fontWeight={800} fill="#6b402b">
               drag
             </text>

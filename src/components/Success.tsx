@@ -1,5 +1,6 @@
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { GoldButton } from './ui';
+import { icon } from '../assets';
 
 /* Two shared pieces for every dialog in the game:
    - CloseX: the exit button in the top-right corner of a dialog (a round ✕).
@@ -84,7 +85,7 @@ export function SuccessCard({
       <div className={`success-card is-${tone}`} style={{ width }}>
         <CloseX onClick={onClose} />
         <div className="success-badge" aria-hidden="true">
-          <span className="success-rays" />
+          <span className="success-rays" style={{ backgroundImage: `url(${icon('sun')})` }} />
           <span className="success-disc">
             {badge ?? (
               <svg viewBox="0 0 24 24" width={28} height={28}>
