@@ -146,6 +146,9 @@ import {
   crate,
   glassHouse,
   glassMaterial,
+  GLASS_ROOF,
+  GLASS_ROOF_OPACITY,
+  powerHutRoof,
   greenhousePlant,
   jar,
   nameBoardTexture,
@@ -954,7 +957,7 @@ export class FarmWorld {
       { x0: -21.6, x1: -11.7, z0: -20.6, z1: -11.15 },
       // the coop, and the fish pond inside its net's posts
       { x0: COOP_AT.x - COOP_AT.w / 2 - 0.15, x1: COOP_AT.x + COOP_AT.w / 2 + 0.15, z0: COOP_AT.z - COOP_AT.d / 2 - 0.15, z1: COOP_AT.z + COOP_AT.d / 2 + 0.15 },
-      { x0: FISH_POND_AT.x - FISH_POND_AT.w / 2 - 0.3, x1: FISH_POND_AT.x + FISH_POND_AT.w / 2 + 0.3, z0: FISH_POND_AT.z - FISH_POND_AT.d / 2 - 0.3, z1: FISH_POND_AT.z + FISH_POND_AT.d / 2 + 0.3 },
+      { x0: FISH_POND_AT.x - FISH_POND_AT.w / 2 - NET.over, x1: FISH_POND_AT.x + FISH_POND_AT.w / 2 + NET.over, z0: FISH_POND_AT.z - FISH_POND_AT.d / 2 - NET.over, z1: FISH_POND_AT.z + FISH_POND_AT.d / 2 + NET.over },
     );
     this.obstacles.push({ x: WATER_TANK.x, z: WATER_TANK.z, r: 1.1 });
     this.obstacles.push({ x: 18.4, z: 0, r: 3.2 }, { x: MISSION_BOARD.x, z: MISSION_BOARD.z, r: 0.6 });
@@ -1233,6 +1236,12 @@ export class FarmWorld {
     this.powerParts.inverter = mk(inverterBox(), 16.2, -7.9);
     this.powerParts.inverter.position.y = 1.2;
     this.powerParts.hut = mk(powerHut(), 16.2, -6.9, Math.PI);
+    {
+      // its roof, in clear glass like every roof on the farm (shown and hidden with the hut)
+      const roof = new THREE.Mesh(merge(place(powerHutRoof(), at(16.2, 0, -6.9, { ry: Math.PI }))), glassMaterial(GLASS_ROOF_OPACITY));
+      roof.renderOrder = 3;
+      this.powerParts.hut.add(roof);
+    }
     this.powerParts.battery = mk(batteryBank(), 18.6, -6.7);
     this.powerParts.generator = mk(generatorSet(), 20.4, -9.0);
     this.powerParts.fuel = mk(fuelTank(), 20.4, -6.6);
@@ -1348,14 +1357,14 @@ export class FarmWorld {
   private storeKey = '';
 
   /** A glass building: its solid frame (casting shadows) and its see-through panes, at (x, z). */
-  private addGlassHouse(x: number, z: number, parts: { frame: Part[]; glass: Part[]; roof?: Part[] }, opacity: number, roofOpacity = 0.42) {
+  private addGlassHouse(x: number, z: number, parts: { frame: Part[]; glass: Part[]; roof?: Part[] }, opacity: number, roofOpacity = GLASS_ROOF_OPACITY) {
     const fm = new THREE.Mesh(merge(place(parts.frame, at(x, 0, z))), vcMaterial(true));
     fm.castShadow = true;
     fm.receiveShadow = true;
     const gm = new THREE.Mesh(merge(place(parts.glass, at(x, 0, z))), glassMaterial(opacity));
     gm.renderOrder = 3;
     this.scene.add(fm, gm);
-    // a tinted roof: see-through, and it lets the sun through (no shadow), so the farmer inside stays in sight
+    // the glass roof: see-through, and it lets the sun through (no shadow), so the farmer inside stays in sight
     if (parts.roof?.length) {
       const rm = new THREE.Mesh(merge(place(parts.roof, at(x, 0, z))), glassMaterial(roofOpacity));
       rm.renderOrder = 3;
@@ -1388,21 +1397,21 @@ export class FarmWorld {
 
   /** The farmhouse, the tool shed and the tractor's garage: walk-in, under see-through roofs. */
   private buildWalkIns() {
-    const add = (x: number, z: number, shell: { frame: Part[]; glass: Part[]; roof: Part[] }, inside: Part[], roofOpacity: number) => {
+    const add = (x: number, z: number, shell: { frame: Part[]; glass: Part[]; roof: Part[] }, inside: Part[]) => {
       const fm = new THREE.Mesh(merge(place(inside, at(x, 0, z))), vcMaterial(true));
       fm.castShadow = true;
       fm.receiveShadow = true;
       this.scene.add(fm);
-      this.addGlassHouse(x, z, shell, 0.14, roofOpacity);
+      this.addGlassHouse(x, z, shell, 0.14);
     };
     const h = HOUSE_AT;
-    add(h.x, h.z, houseShell(), houseInside(), 0.45);
+    add(h.x, h.z, houseShell(), houseInside());
     this.addWalkIn(h.x, h.z, HOUSE, HOUSE_FURNITURE);
     const t = TOOL_SHED_AT;
-    add(t.x, t.z, toolShedShell(), toolShedInside(), 0.4);
+    add(t.x, t.z, toolShedShell(), toolShedInside());
     this.addWalkIn(t.x, t.z, TOOL_SHED, TOOL_SHED_FURNITURE);
     const g = GARAGE_AT;
-    add(g.x, g.z, garageShell(), garageInside(), 0.4);
+    add(g.x, g.z, garageShell(), garageInside());
     this.addBoard(g.x, 1.75, g.z + GARAGE.d / 2 + 0.06, 'GARAGE', 'tractor · tools · spares', C.roofDark);
     this.addWalkIn(g.x, g.z, GARAGE, GARAGE_FURNITURE);
   }
@@ -1602,61 +1611,70 @@ export class FarmWorld {
     const p = FISH_POND_AT;
     const hx = p.w / 2 + NET.over;
     const hz = p.d / 2 + NET.over;
-    const tex = (torn: boolean, rx: number, ry: number) => {
+    // the net: a fine square mesh of thin pale twine, about 9 cm a square, drawn at its real size on each face so the
+    // top and all four sides read as one net closed all the way round (a torn top keeps its one hole)
+    const PX = 128;
+    const CELL = 12;
+    const tex = (torn: boolean, wm: number, hm: number) => {
       const c = document.createElement('canvas');
-      c.width = 256;
-      c.height = 192;
+      c.width = Math.round(wm * PX);
+      c.height = Math.round(hm * PX);
+      const W = c.width;
+      const H = c.height;
       const g = c.getContext('2d')!;
-      g.strokeStyle = '#eef4ef';
-      g.lineWidth = 1.1;
-      for (let x = 0; x <= 256; x += 10) {
-        g.beginPath();
+      g.strokeStyle = 'rgba(244,248,245,0.95)';
+      g.lineWidth = 1;
+      g.beginPath();
+      for (let x = 0.5; x <= W; x += CELL) {
         g.moveTo(x, 0);
-        g.lineTo(x, 192);
-        g.stroke();
+        g.lineTo(x, H);
       }
-      for (let y = 0; y <= 192; y += 10) {
-        g.beginPath();
+      for (let y = 0.5; y <= H; y += CELL) {
         g.moveTo(0, y);
-        g.lineTo(256, y);
-        g.stroke();
+        g.lineTo(W, y);
       }
+      g.stroke();
+      // a hem round the edge, where the net is tied to the frame
+      g.lineWidth = 3;
+      g.strokeRect(1.5, 1.5, W - 3, H - 3);
       if (torn) {
         // a ragged hole, its broken strands hanging into it
+        const cx = W * 0.59;
+        const cy = H * 0.45;
+        const rx = W * 0.24;
+        const ry = H * 0.24;
         g.save();
         g.globalCompositeOperation = 'destination-out';
         g.beginPath();
         for (let i = 0; i <= 14; i++) {
           const a = (i / 14) * Math.PI * 2;
           const r = 1 + Math.sin(i * 2.3) * 0.18;
-          g.lineTo(150 + Math.cos(a) * 62 * r, 86 + Math.sin(a) * 46 * r);
+          g.lineTo(cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r);
         }
         g.fill();
         g.restore();
-        g.strokeStyle = '#eef4ef';
-        g.lineWidth = 3;
-        for (let i = 0; i < 12; i++) {
-          const a = (i / 12) * Math.PI * 2;
-          const x = 150 + Math.cos(a) * 62;
-          const y = 86 + Math.sin(a) * 46;
+        g.lineWidth = 2;
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2;
+          const x = cx + Math.cos(a) * rx;
+          const y = cy + Math.sin(a) * ry;
           g.beginPath();
           g.moveTo(x, y);
-          g.lineTo(x - Math.cos(a) * 14 + Math.sin(i) * 4, y - Math.sin(a) * 12 + 5);
+          g.lineTo(x - Math.cos(a) * rx * 0.22 + Math.sin(i) * 4, y - Math.sin(a) * ry * 0.22 + 5);
           g.stroke();
         }
       }
       const t = new THREE.CanvasTexture(c);
       t.colorSpace = THREE.SRGBColorSpace;
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.repeat.set(rx, ry);
+      t.anisotropy = 4;
       return t;
     };
-    const whole = tex(false, 1, 1);
-    const torn = tex(true, 1, 1);
+    const whole = tex(false, hx * 2, hz * 2);
+    const torn = tex(true, hx * 2, hz * 2);
     const top = new THREE.MeshLambertMaterial({ map: whole, transparent: true, depthWrite: false, side: THREE.DoubleSide });
     this.netMats = { whole, torn, top };
-    const sideMat = new THREE.MeshLambertMaterial({ map: tex(false, (hx * 2) / 1.2, NET.h / 1.2), transparent: true, depthWrite: false, side: THREE.DoubleSide });
-    const endMat = new THREE.MeshLambertMaterial({ map: tex(false, (hz * 2) / 1.2, NET.h / 1.2), transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    const sideMat = new THREE.MeshLambertMaterial({ map: tex(false, hx * 2, NET.h), transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    const endMat = new THREE.MeshLambertMaterial({ map: tex(false, hz * 2, NET.h), transparent: true, depthWrite: false, side: THREE.DoubleSide });
     // the top, stretched over the rails
     const topM = new THREE.Mesh(new THREE.PlaneGeometry(hx * 2, hz * 2).rotateX(-Math.PI / 2), top);
     topM.position.set(p.x, NET.h, p.z);
@@ -2031,7 +2049,7 @@ export class FarmWorld {
       t.colorSpace = THREE.SRGBColorSpace;
       return new THREE.MeshLambertMaterial({ map: t, color: '#dfe7ea', transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
     };
-    const clearRoof = new THREE.MeshLambertMaterial({ color: '#cfe3ea', transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide });
+    const clearRoof = new THREE.MeshLambertMaterial({ color: GLASS_ROOF, transparent: true, opacity: GLASS_ROOF_OPACITY, depthWrite: false, side: THREE.DoubleSide });
 
     /** One coop, its floor `lift` off the ground: the frame, the wire walls, the perches with their hens, the nest
         boxes with their eggs, the feeder and the drinker, the clear roof. */
@@ -2147,7 +2165,7 @@ export class FarmWorld {
       m.receiveShadow = true;
       m.visible = false;
       // its roof is see-through, as the farm's buildings' are: the cows under it stay in sight
-      const roof = new THREE.Mesh(merge(place(shedRoof(id), where(id !== 'basic'))), glassMaterial(0.45));
+      const roof = new THREE.Mesh(merge(place(shedRoof(id), where(id !== 'basic'))), glassMaterial(GLASS_ROOF_OPACITY));
       roof.renderOrder = 3;
       m.add(roof);
       this.sheds[id] = m;
