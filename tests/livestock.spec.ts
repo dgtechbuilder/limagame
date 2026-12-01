@@ -79,6 +79,27 @@ test('a game saved without cows gets the starting cows once when it opens; a far
   expect(giveCows({ coins: 1 })).toEqual({ coins: 1 });
 });
 
+test('an old save on the classic farm opens on the 3D farm, so the morning news shows over it; a picked Classic stays', async ({ page }) => {
+  await boot(page);
+  const done = { onboarded: true, farmer: { name: 'Wanjiku', look: 0 }, fs: { phase: 'done', at: 'first', opened: true } };
+  const old = { ...(await state(page)), ...done, view: 'classic' };
+  delete (old as { viewPicked?: boolean }).viewPicked;
+  await page.evaluate(s => window.localStorage.setItem('lima-farming-game:v2', JSON.stringify(s)), old);
+  await boot(page, false);
+  expect((await state(page)).view).toBe('world');
+  await page.waitForFunction(() => !!(window as unknown as { __limaWorld?: unknown }).__limaWorld);
+  await expect(page.locator('.farm-bg:not(.world-loading .farm-bg)')).toHaveCount(0);
+
+  // Classic picked in Settings is kept (written before the game starts, so the page closing cannot save over it)
+  await page.addInitScript(s => {
+    if (window.sessionStorage.getItem('picked')) return;
+    window.sessionStorage.setItem('picked', '1');
+    window.localStorage.setItem('lima-farming-game:v2', s);
+  }, JSON.stringify({ ...old, viewPicked: true }));
+  await boot(page, false);
+  expect((await state(page)).view).toBe('classic');
+});
+
 test('an old save opened in the browser has its cows on the farm', async ({ page }) => {
   await boot(page);
   const saved = { ...(await state(page)), onboarded: true, tank: { level: 300, herd: { cows: 0, hens: 4 } } };
@@ -290,7 +311,7 @@ test('in the game: ANIMALS opens the day’s jobs, a job is done, the coop is bu
   await boot(page);
   await page.evaluate(() => {
     const L = (window as unknown as Win).__lima;
-    L.jump({ view: 'classic', coins: 20000, life: { day: 2, started: 2, date: new Date().toISOString().slice(0, 10) } });
+    L.jump({ view: 'classic', viewPicked: true, coins: 20000, life: { day: 2, started: 2, date: new Date().toISOString().slice(0, 10) } });
   });
   await page.getByRole('button', { name: /^Animals:/ }).click();
   await expect(page.getByRole('dialog', { name: 'Animals' })).toBeVisible();
@@ -314,7 +335,7 @@ test('in the game: ANIMALS opens the day’s jobs, a job is done, the coop is bu
   // a problem by its signs, and the fix
   await page.evaluate(() => {
     const L = (window as unknown as Win).__lima;
-    L.jump({ view: 'classic', coins: 20000, life: { day: 3, started: 2, date: new Date().toISOString().slice(0, 10), issues: [{ id: 'mastitis', since: 3 }] }, modal: { kind: 'animals', tab: 'health' } });
+    L.jump({ view: 'classic', viewPicked: true, coins: 20000, life: { day: 3, started: 2, date: new Date().toISOString().slice(0, 10), issues: [{ id: 'mastitis', since: 3 }] }, modal: { kind: 'animals', tab: 'health' } });
   });
   await expect(page.locator('.lv-signs')).toContainText('udder');
   await page.getByRole('button', { name: /tube of mastitis medicine/ }).click();
@@ -332,7 +353,7 @@ test('examining a sick cow up close: the film visits each sign in order, then th
   await boot(page);
   await page.evaluate(() => {
     const L = (window as unknown as Win).__lima;
-    L.jump({ view: 'classic', coins: 20000, life: { day: 6, started: 2, date: new Date().toISOString().slice(0, 10), issues: [{ id: 'ecf', since: 4 }] }, modal: { kind: 'animals', tab: 'health' } });
+    L.jump({ view: 'classic', viewPicked: true, coins: 20000, life: { day: 6, started: 2, date: new Date().toISOString().slice(0, 10), issues: [{ id: 'ecf', since: 4 }] }, modal: { kind: 'animals', tab: 'health' } });
   });
   await page.getByRole('button', { name: 'Examine the cow up close' }).click();
   const exam = page.getByRole('dialog', { name: 'Examine the cow' });
@@ -371,7 +392,7 @@ test('the examination waits for a tap on each part the hint shows, and Escape cl
   await boot(page);
   await page.evaluate(() => {
     const L = (window as unknown as Win).__lima;
-    L.jump({ view: 'classic', coins: 20000, life: { day: 5, started: 2, date: new Date().toISOString().slice(0, 10), issues: [{ id: 'mastitis', since: 5 }] }, modal: { kind: 'animals', tab: 'health' } });
+    L.jump({ view: 'classic', viewPicked: true, coins: 20000, life: { day: 5, started: 2, date: new Date().toISOString().slice(0, 10), issues: [{ id: 'mastitis', since: 5 }] }, modal: { kind: 'animals', tab: 'health' } });
   });
   await page.getByRole('button', { name: 'Examine the cow up close' }).click();
   await page.getByRole('button', { name: /Start the examination/ }).click();
@@ -402,7 +423,7 @@ test('in the game on day 1: the Animals page sells the first milk and eggs', asy
   await boot(page);
   await page.evaluate(() => {
     const L = (window as unknown as Win).__lima;
-    L.jump({ view: 'classic', coins: 20000, life: { day: 1, date: new Date().toISOString().slice(0, 10), larder: { milk: 16, eggs: 12 } } });
+    L.jump({ view: 'classic', viewPicked: true, coins: 20000, life: { day: 1, date: new Date().toISOString().slice(0, 10), larder: { milk: 16, eggs: 12 } } });
   });
   await page.getByRole('button', { name: /^Animals:/ }).click();
   await expect(page.getByRole('group', { name: "The farm's first milk and eggs" })).toBeVisible();

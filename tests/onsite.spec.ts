@@ -128,7 +128,7 @@ test('a right fix for a sick animal is then given by hand; the classic farm acts
   const s = act(sick, { type: 'animalFix', issue: 'mastitis', fix: right.id });
   expect(lifeOf(s.life).issues).toHaveLength(0);
   expect(s.jobs?.[0]).toMatchObject({ key: 'treat:mastitis', title: 'Treat the cows' });
-  expect(act({ ...sick, view: 'classic' }, { type: 'animalFix', issue: 'mastitis', fix: right.id }).jobs ?? []).toHaveLength(0);
+  expect(act({ ...sick, view: 'classic', viewPicked: true }, { type: 'animalFix', issue: 'mastitis', fix: right.id }).jobs ?? []).toHaveLength(0);
 });
 
 test('the animal chores: today’s care counted for the chip, cows first', () => {

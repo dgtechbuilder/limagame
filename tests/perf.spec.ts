@@ -106,7 +106,7 @@ test('the tractor business and its drive minigame on a slow phone', async ({ pag
   await page.goto('./?dev');
   type L = Window & { __lima: { jump: (s: Record<string, unknown>) => void; dispatch: (a: unknown) => void; driveClock: (n: number) => void } };
   await page.waitForFunction(() => !!(window as unknown as L).__lima);
-  await page.evaluate(() => (window as unknown as L).__lima.jump({ view: 'classic' }));
+  await page.evaluate(() => (window as unknown as L).__lima.jump({ view: 'classic', viewPicked: true }));
   await page.evaluate(() => (window as unknown as L).__lima.dispatch({ type: 'biz', open: true }));
   await page.waitForSelector('.biz-map');
   const biz = await startCost(page);

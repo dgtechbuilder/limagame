@@ -11,7 +11,7 @@ const back = (page: Page) => page.locator('.navbar').last().getByRole('button', 
 
 async function farm(page: Page) {
   await boot(page);
-  await page.evaluate(() => (window as unknown as Win).__lima.jump({ view: 'classic', coins: 20000 }));
+  await page.evaluate(() => (window as unknown as Win).__lima.jump({ view: 'classic', viewPicked: true, coins: 20000 }));
   await expect.poll(() => hash(page)).toBe('#/farm');
 }
 

@@ -323,6 +323,8 @@ export interface GameState {
   award: { id: number; title: string; line: string } | null;
   /** the farm screen: the walkable 3D farm, or the classic painted one */
   view: 'world' | 'classic';
+  /** the farm view was picked in Settings (a save from before the 3D farm without it opens on the 3D farm) */
+  viewPicked?: boolean;
   /** the screen on top was opened from the main menu, so Back goes back to the menu */
   fromMenu: boolean;
   /** the screens this one was opened from (Animals → Farm checks), so Back returns to them in turn (not saved) */
@@ -1398,7 +1400,7 @@ function play(s: GameState, a: Action): GameState {
     }
     case 'view':
       // switched from Settings: stay in Settings
-      return { ...s, view: a.view, modal: s.modal?.kind === 'settings' ? s.modal : null };
+      return { ...s, view: a.view, viewPicked: true, modal: s.modal?.kind === 'settings' ? s.modal : null };
     case 'carry':
       return s.field.carry === a.item ? s : { ...s, field: { ...s.field, carry: a.item } };
     case 'fieldHire': {
@@ -2415,6 +2417,9 @@ function loadSaved(): GameState {
     // Saves from before the maize prices were real (a bag at KSh 240) take the new ones, unless the player typed their own.
     const p = saved.prices;
     if (p && p.farmgate === 12 && p.market === 24 && p.transport === 24 && p.storage === 24) saved.prices = DEFAULT_PRICES;
+    // Saves from before the 3D farm was the home screen kept the classic painted farm (and every pop-up, like the
+    // morning's news, opened over it): they open on the 3D farm, unless the player picked Classic in Settings.
+    if (saved.view === 'classic' && !saved.viewPicked) saved.view = 'world';
     return { ...initialState, ...saved, fromMenu: false, navSeq: 0, rideReq: 0, modal: null, plotSelected: false, toast: null, success: null, sfx: null, award: null, ach: achOfSave(saved.ach), roundsOpen: false, roundsView: null, roundsDemo: null, worldDemo: null, trialsOpen: false, bizOpen: false, roundsTrial: false, rounds: { ...initialState.rounds, ...(saved.rounds ?? {}) }, settings: { ...DEFAULT_SETTINGS, ...(saved.settings ?? {}), volume: volumeSettings(saved.settings?.volume) }, climate: { ...initialClimate, ...(saved.climate ?? {}) } };
   } catch {
     return initialState;
