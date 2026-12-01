@@ -1044,15 +1044,19 @@ button.card:active { transform: scale(0.98); }
 }
 .hud-round > svg, .hud-round > img {
   width: 40px; height: 40px; padding: 7px; border-radius: 50%; box-sizing: border-box;
-  background: radial-gradient(circle at 50% 35%, #f6a64b, #d9731f); box-shadow: 0 0 0 2.5px #fff3d6, 0 3px 6px rgba(0, 0, 0, 0.3);
+  background: radial-gradient(circle at 50% 35%, #f6a64b, #d9731f); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
 }
 .hud-round:active > svg, .hud-round:active > img { transform: scale(0.94); }
-/* a picture from the icon pack (Twemoji) sits on the cream disc; the white control glyphs keep the orange one */
-.hud-round > img { padding: 7px; background: radial-gradient(circle at 50% 35%, #fff8e6, #f0dcb4); }
+/* a picture from the icon pack (Twemoji) sits on a flat cream disc with no ring or darker edge (Dean, 2026-12-01): the disc
+   is painted, not clipped, so the picture fills it nearly edge to edge and none of it is ever cut off; the white control
+   glyphs keep the orange disc */
+.hud-round > img {
+  padding: 4px; border-radius: 0; box-shadow: none; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.28));
+  background: radial-gradient(circle closest-side, #fff8e6 calc(100% - 0.6px), transparent 100%);
+}
 /* the label: a tight line, so buttons stacked 60px apart keep a clear gap between one's label and the next circle */
 .hud-round > span:not([class]) { line-height: 12px; margin-top: 2px; }
 .hud-mission { right: 12px; top: 72px; }
-.hud-mission > svg { background: radial-gradient(circle at 50% 35%, #fff8e6, #f0dcb4); padding: 5px 8px; }
 .hud-shop { right: 12px; top: 134px; }
 
 /* top right: coins and points */
@@ -2563,7 +2567,6 @@ button.card:active { transform: scale(0.98); }
 .hud-menu .theft-dot { left: auto; right: -2px; bottom: auto; top: 22px; }
 /* the left column, 60px apart under the farmer: Settings 64, Menu 124, Tractor 184, Partners 244 (Kakuma, tucked, 304) */
 .hud-partners { left: 12px; top: 244px; }
-.hud-partners > svg { background: radial-gradient(circle at 50% 35%, #fff8e6, #f0dcb4); }
 .progress-chip { gap: 3px; background: rgba(30, 91, 120, 0.85); }
 .progress-chip-bar { display: block; width: 26px; height: 4px; margin-left: 3px; border-radius: 100px; background: rgba(255, 255, 255, 0.3); overflow: hidden; }
 .progress-chip-bar > i { display: block; height: 100%; background: #ffcf3f; }
@@ -2806,7 +2809,7 @@ button.card:active { transform: scale(0.98); }
 .hud-water { right: 12px; top: 196px; }
 .hud-water-tank {
   position: relative; width: 34px; height: 40px; border-radius: 9px 9px 7px 7px; overflow: hidden; background: #e8f1f5;
-  box-shadow: 0 0 0 2.5px #fff3d6, inset 0 0 0 2px #3d6e86, 0 3px 6px rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 0 0 2px #3d6e86, 0 3px 6px rgba(0, 0, 0, 0.3);
 }
 .hud-water-tank > i { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(#5fb8e8, #2c8fc9); transition: height 0.6s ease; }
 .hud-water.is-low .hud-water-tank > i { background: linear-gradient(#f0a070, #d9602e); }
@@ -2965,7 +2968,8 @@ a.ach-claim.pj-mail { display: inline-flex; align-items: center; text-decoration
 /* ---------------- the animals and security (src/livestock, src/security) ---------------- */
 .hud-animals { right: 72px; top: 264px; }
 .hud-animals > svg { background: radial-gradient(circle at 50% 35%, #ffd36b, #e59b1c); }
-.hud-animals.is-sick > svg, .hud-animals.is-sick > img { background: radial-gradient(circle at 50% 35%, #ff9b84, #d9473a); }
+.hud-animals.is-sick > svg { background: radial-gradient(circle at 50% 35%, #ff9b84, #d9473a); }
+.hud-animals.is-sick > img { background: radial-gradient(circle closest-side, #ff9b84 calc(100% - 0.6px), transparent 100%); }
 .hud-security { right: 12px; top: 264px; }
 .hud-security > svg { background: radial-gradient(circle at 50% 35%, #8cc7e6, #2f6f93); }
 .hud-security.is-alert > svg, .hud-security.is-alert > img { animation: risk-pulse 2.4s ease-in-out infinite; }
@@ -4134,7 +4138,7 @@ button.pp-card:active { transform: scale(0.98); }
 .hud-kakuma { left: 12px; top: 304px; }
 .hud-kakuma-icon {
   width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 17.5px; text-shadow: none;
-  background: radial-gradient(circle at 50% 35%, #ffd27a, #e8742a); box-shadow: 0 0 0 2.5px #fff3d6, 0 3px 6px rgba(0, 0, 0, 0.3);
+  background: radial-gradient(circle at 50% 35%, #ffd27a, #e8742a); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.3);
 }
 .hud-kakuma:active .hud-kakuma-icon { transform: scale(0.94); }
 @media (prefers-reduced-motion: reduce) { .kk-pop { animation: none; } }
