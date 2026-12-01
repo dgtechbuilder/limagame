@@ -67,8 +67,8 @@ export function animalOf(id: NightSceneId): 'cow' | 'hen' | null {
   return null;
 }
 
-/** `udder`: the news is about the udder (mastitis), so the sick cow's udder glows red. */
-export function NightScene({ id, tag, found, udder, style }: { id: NightSceneId; tag?: ReactNode; found?: boolean; udder?: boolean; style?: CSSProperties }) {
+/** Nothing is drawn over the animal pictures (no tears, tongues or glows): the line beside the scene says what is wrong. */
+export function NightScene({ id, tag, found, style }: { id: NightSceneId; tag?: ReactNode; found?: boolean; style?: CSSProperties }) {
   const uid = useId().replace(/:/g, '');
   const day = DAY.includes(id);
   return (
@@ -137,7 +137,6 @@ export function NightScene({ id, tag, found, udder, style }: { id: NightSceneId;
         {/* the actors a size up, standing on the same ground */}
         <g transform="translate(100 104) scale(1.3) translate(-100 -104)">
           {SCENES[id]}
-          {udder && id === 'sickCow' && <ellipse className="ns-udder" cx="72.5" cy="93" rx="5" ry="3.4" fill="#e4472f" opacity="0.55" />}
         </g>
       </svg>
       {tag != null && <figcaption className={`ns-tag${found ? ' is-found' : ''}`}>{tag}</figcaption>}
@@ -591,10 +590,6 @@ const SCENES: Record<NightSceneId, ReactNode> = {
         <g className="ns-sway">
           <CowPhoto tone="ill" />
         </g>
-        <path className="ns-tear" d="M22.6 -11.5 q-1.3 2 0 3 q1.3 -1 0 -3z" fill="#a9d5aa" />
-        <g className="ns-heat">
-          <path d="M-6 -22 q2 -3 0 -6 q-2 -3 0 -6 M2 -24 q2 -3 0 -6 q-2 -3 0 -6 M10 -22 q2 -3 0 -6 q-2 -3 0 -6" fill="none" stroke="#e46f58" strokeWidth="1.2" strokeLinecap="round" />
-        </g>
       </g>
       <Thermometer x={156} y={88} />
     </>
@@ -604,11 +599,6 @@ const SCENES: Record<NightSceneId, ReactNode> = {
       <Coop x={20} open={false} />
       <g className="ns-sway">
         <HenPhoto x={112} y={100} h={38} tone="ill" />
-      </g>
-      <g transform="translate(104 58)">
-        <g className="ns-heat">
-          <path d="M-4 0 q2 -3 0 -6 q-2 -3 0 -6 M4 0 q2 -3 0 -6 q-2 -3 0 -6" fill="none" stroke="#e46f58" strokeWidth="1.1" strokeLinecap="round" />
-        </g>
       </g>
       <Thermometer x={156} y={88} />
     </>
@@ -651,10 +641,6 @@ const SCENES: Record<NightSceneId, ReactNode> = {
         <g className="ns-pant">
           <CowPhoto tone="ill" />
         </g>
-        <path className="ns-tongue" d="M24 -5 q2 6 4 1" fill="#efac9f" stroke="#a5685b" strokeWidth="0.6" />
-      </g>
-      <g className="ns-sweat">
-        <path d="M156 66 q-1.6 2.4 0 3.6 q1.6 -1.2 0 -3.6z M146 62 q-1.4 2 0 3 q1.4 -1 0 -3z" fill="#a9d5aa" />
       </g>
     </>
   ),

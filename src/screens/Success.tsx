@@ -209,7 +209,7 @@ function NightNews({ x, dispatch, done }: Each<'night'>) {
       <div className="night-body">
         {shown && (
           <div className="night-scenes">
-            <NightScene key={`${x.id}:${at}`} id={shown.scene} tag={tagOf(shown.e)} found={shown.e.kind === 'recovered'} udder={/udder|teat/i.test(shown.e.text)} />
+            <NightScene key={`${x.id}:${at}`} id={shown.scene} tag={tagOf(shown.e)} found={shown.e.kind === 'recovered'} />
             {scenes.length > 1 && (
               <div className="night-dots">
                 {scenes.map((v, k) => (
