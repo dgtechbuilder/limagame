@@ -1,6 +1,7 @@
 import { useId, type ReactElement } from 'react';
 import { INK } from '../art/anime';
 import { icon } from '../assets';
+import { SunArt } from '../components/Icons';
 import cowUrl from './art/cow.webp';
 import henUrl from './art/hen.webp';
 import { defOf } from '../inspect/subjects';
@@ -432,15 +433,7 @@ function Fever() {
 }
 
 function Sun() {
-  return (
-    <g className="ex-sun">
-      <circle cx={420} cy={36} r={20} fill="#edca5f" stroke="#d39b2f" />
-      {Array.from({ length: 10 }, (_, i) => {
-        const a = (i / 10) * Math.PI * 2;
-        return <path key={i} d={`M${420 + Math.cos(a) * 26},${36 + Math.sin(a) * 26} L${420 + Math.cos(a) * 34},${36 + Math.sin(a) * 34}`} stroke="#d39b2f" strokeWidth={2} />;
-      })}
-    </g>
-  );
+  return <SunArt x={420} y={36} r={18} className="ex-sun" />;
 }
 
 /** One tree's shade over the pen: the cow stands in it; the rest of the pen shimmers in the sun. */

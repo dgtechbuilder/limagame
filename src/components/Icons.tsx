@@ -5,6 +5,13 @@ import { icon } from '../assets';
 
 type IconProps = { size?: number; color?: string; className?: string };
 
+/** The game's one sun (public/assets/icons/sun.svg, the same picture as ☀️ in text), placed in a drawn SVG scene:
+    centred on (x, y), with a disc of radius r; its rays reach about 1.8 r out. */
+export function SunArt({ x, y, r, className }: { x: number; y: number; r: number; className?: string }) {
+  const s = r * 3.75; // the disc is 256 of the picture's 480 units
+  return <image href={icon('sun')} x={x - s / 2} y={y - s / 2} width={s} height={s} className={className} aria-hidden="true" />;
+}
+
 export function TimerIcon({ size = 16, color = '#fff' }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">

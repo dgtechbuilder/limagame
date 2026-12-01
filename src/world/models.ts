@@ -318,7 +318,7 @@ export function forestSignTexture() {
 }
 
 /** A short planted tree for the tree farm: a straight trunk and a compact round crown, about head height and a half. */
-function farmTree(scale = 1, tint = 0): Part[] {
+export function farmTree(scale = 1, tint = 0): Part[] {
   const leaf = tint ? C.leafLight : C.leaf;
   return place(
     [
@@ -331,7 +331,7 @@ function farmTree(scale = 1, tint = 0): Part[] {
 }
 
 /** A tall, skinny tree (like a young eucalyptus or cypress): a thin trunk and a narrow, pointed crown. */
-function tallTree(scale = 1): Part[] {
+export function tallTree(scale = 1): Part[] {
   return place(
     [
       { geo: G.cyl6, color: '#7a4c24', m: at(0, 1.1, 0, { sx: 0.16, sy: 2.2, sz: 0.16 }) },
@@ -912,7 +912,7 @@ export function flowers(): Part[] {
 /** The farmhouse: w × d, its door in the middle of the front wall. */
 export const HOUSE = { w: 6.4, d: 4.4, h: 2.3, door: { side: 'z+' as const, at: 0, width: 1.2 } };
 export const houseShell = () => {
-  const s = glassHouse({ w: HOUSE.w, d: HOUSE.d, h: HOUSE.h, rise: 1.1, frame: C.white, glass: '#dceff3', door: HOUSE.door, plinth: { h: 1.0, color: C.wall }, roof: C.roof });
+  const s = glassHouse({ w: HOUSE.w, d: HOUSE.d, h: HOUSE.h, rise: 1.1, frame: C.white, glass: '#dceff3', door: HOUSE.door, plinth: { h: 1.0, color: C.wall } });
   // the chimney and the porch step
   s.frame.push(
     { geo: G.box, color: '#a25a3c', m: at(2.0, 3.1, -0.9, { sx: 0.55, sy: 1.6, sz: 0.55 }) },
@@ -961,7 +961,7 @@ export const HOUSE_FURNITURE = [
 /** The tool shed, where the seed sacks, the fertilizer and the sprayer are kept: wide open on its front (+x, the
     yard side, where the pickups stand). w along x, d along z. */
 export const TOOL_SHED = { w: 3.6, d: 5.4, h: 2.1, door: { side: 'x+' as const, at: 0, width: 4.4 } };
-export const toolShedShell = () => glassHouse({ w: TOOL_SHED.w, d: TOOL_SHED.d, h: TOOL_SHED.h, rise: 0.7, frame: C.woodDark, glass: '#e3efe9', door: TOOL_SHED.door, plinth: { h: 1.0, color: C.woodPlank }, roof: '#a8703a' });
+export const toolShedShell = () => glassHouse({ w: TOOL_SHED.w, d: TOOL_SHED.d, h: TOOL_SHED.h, rise: 0.7, frame: C.woodDark, glass: '#e3efe9', door: TOOL_SHED.door, plinth: { h: 1.0, color: C.woodPlank } });
 export function toolShedInside(): Part[] {
   const { w, d } = TOOL_SHED;
   const back = -w / 2 + 0.35;
@@ -990,7 +990,7 @@ export const TOOL_SHED_FURNITURE = [
 /** The tractor's garage, right behind where the tractor waits: its whole front (+x, towards the tractor) open, a
     workbench and the spares inside. */
 export const GARAGE = { w: 2.9, d: 4.2, h: 2.2, door: { side: 'x+' as const, at: 0, width: 3.5 } };
-export const garageShell = () => glassHouse({ w: GARAGE.w, d: GARAGE.d, h: GARAGE.h, rise: 0.6, frame: C.roofDark, glass: '#dceff3', door: GARAGE.door, plinth: { h: 1.0, color: C.wall }, roof: C.roof });
+export const garageShell = () => glassHouse({ w: GARAGE.w, d: GARAGE.d, h: GARAGE.h, rise: 0.6, frame: C.roofDark, glass: '#dceff3', door: GARAGE.door, plinth: { h: 1.0, color: C.wall } });
 export function garageInside(): Part[] {
   const { w, d } = GARAGE;
   const back = -w / 2 + 0.3;
@@ -1098,7 +1098,7 @@ export function fishPond(w: number, d: number): Part[] {
 
 /** The bird net over the fish pond (w by d, centred at the origin): the posts and the top rails it hangs from. The net
     itself is drawn by the engine (its mesh can be whole or torn). Returns where the corners are. */
-export const NET = { h: 1.45, over: 0.3 };
+export const NET = { h: 1.45, over: 0.4 };
 export function pondNetFrame(w: number, d: number): Part[] {
   const hx = w / 2 + NET.over;
   const hz = d / 2 + NET.over;
@@ -1683,24 +1683,59 @@ export function makeArrow() {
 /* ---------------- the power yard (src/power) ---------------- */
 
 /** One frame of three solar panels, tilted to the sun, centred at the origin (about 3.6 × 1.6). */
-export function solarFrame(): Part[] {
+/* A solar rack: two pillars each side and a tilted aluminium frame with three empty slots, facing the camera
+   (south). It stands in the power yard from day one so the player sees where the panels will go; the panels
+   themselves (solarPanels) drop into its slots once they are put in. */
+const RACK_TILT = 0.5;
+const rackPlane = () => at(0, 1.15, 0, { rx: RACK_TILT });
+/** a point on the rack's plane at local depth d (front +, back -): its height and its depth on the ground */
+const onRack = (d: number) => ({ y: 1.15 - d * Math.sin(RACK_TILT), z: d * Math.cos(RACK_TILT) });
+const RAIL = '#aeb6bd';
+const POST = '#8d9399';
+export const SOLAR_SLOTS = 3;
+export function solarRack(): Part[] {
   const out: Part[] = [];
-  for (const x of [-1.6, 1.6]) out.push({ geo: G.box, color: '#8d9399', m: at(x, 0.45, 0.5, { sx: 0.1, sy: 0.9, sz: 0.1 }) }, { geo: G.box, color: '#8d9399', m: at(x, 0.85, -0.5, { sx: 0.1, sy: 1.7, sz: 0.1 }) });
-  for (let i = 0; i < 3; i++) {
-    out.push({ geo: G.box, color: '#c9d6e8', m: at(-1.2 + i * 1.2, 1.15, 0, { sx: 1.16, sy: 0.08, sz: 1.7, rx: -0.5 }) });
-    out.push({ geo: G.box, color: '#22406e', m: at(-1.2 + i * 1.2, 1.2, 0.02, { sx: 1.04, sy: 0.04, sz: 1.56, rx: -0.5 }) });
+  // the pillars under the front and back rails, short in front and tall behind, on small concrete feet
+  for (const x of [-1.7, 0, 1.7]) for (const d of [0.62, -0.62]) {
+    const { y, z } = onRack(d);
+    out.push({ geo: G.box, color: POST, m: at(x, y / 2, z, { sx: 0.09, sy: y, sz: 0.09 }) });
+    out.push({ geo: G.box, color: '#c9c2b0', m: at(x, 0.04, z, { sx: 0.24, sy: 0.08, sz: 0.24 }) });
   }
+  // a cross brace between each pair of pillars
+  for (const x of [-1.7, 1.7]) {
+    const f = onRack(0.62), b = onRack(-0.62);
+    const dz = f.z - b.z, dy = b.y * 0.8 - 0.15;
+    out.push({ geo: G.box, color: POST, m: at(x, 0.15 + dy / 2, (f.z + b.z) / 2, { sx: 0.05, sy: Math.hypot(dz, dy), sz: 0.05, rx: Math.atan2(dz, dy) }) });
+  }
+  // the frame on the tilted plane: two long rails, and a cross bar either side of each slot (empty, so the gravel shows through)
+  const frame: Part[] = [];
+  for (const d of [0.86, -0.86, 0.62, -0.62]) frame.push({ geo: G.box, color: d === 0.86 || d === -0.86 ? RAIL : POST, m: at(0, d === 0.86 || d === -0.86 ? 0 : -0.06, d, { sx: 3.72, sy: 0.06, sz: 0.07 }) });
+  for (let i = 0; i <= SOLAR_SLOTS; i++) frame.push({ geo: G.box, color: RAIL, m: at(-1.8 + i * 1.2, 0, 0, { sx: 0.07, sy: 0.06, sz: 1.79 }) });
+  out.push(...place(frame, rackPlane()));
   return out;
+}
+/** The panels in a rack's slots (0 to 2, left to right): a dark blue face with a pale frame and a cell line. */
+export function solarPanels(slots: number[] = [0, 1, 2]): Part[] {
+  const out: Part[] = [];
+  for (const i of slots) {
+    const x = -1.2 + i * 1.2;
+    out.push({ geo: G.box, color: '#d8e0ea', m: at(x, 0.05, 0, { sx: 1.12, sy: 0.05, sz: 1.68 }) });
+    out.push({ geo: G.box, color: '#22406e', m: at(x, 0.08, 0, { sx: 1.02, sy: 0.03, sz: 1.56 }) });
+    out.push({ geo: G.box, color: '#5b7fb0', m: at(x, 0.1, 0, { sx: 1.02, sy: 0.01, sz: 0.03 }) });
+    out.push({ geo: G.box, color: '#5b7fb0', m: at(x, 0.1, 0, { sx: 0.03, sy: 0.01, sz: 1.56 }) });
+  }
+  return place(out, rackPlane());
 }
 
 /** The power hut: a small block room with the inverter on its wall. */
 export function powerHut(): Part[] {
   return [
     { geo: G.box, color: '#e9e2d0', m: at(0, 1.0, 0, { sx: 2.2, sy: 2.0, sz: 1.8 }) },
-    { geo: G.box, color: '#9aa3a8', m: at(0, 2.08, 0, { sx: 2.5, sy: 0.16, sz: 2.1, rx: 0.08 }) },
     { geo: G.box, color: '#6b7378', m: at(-0.45, 0.8, 0.91, { sx: 0.7, sy: 1.5, sz: 0.06 }) },
   ];
 }
+/** The power hut's roof, drawn on its own in clear glass like every roof on the farm. */
+export const powerHutRoof = (): Part[] => [{ geo: G.box, color: GLASS_ROOF, m: at(0, 2.08, 0, { sx: 2.5, sy: 0.06, sz: 2.1, rx: 0.08 }) }];
 export function inverterBox(): Part[] {
   return [
     { geo: G.box, color: '#f5f5f0', m: at(0, 0, 0, { sx: 0.6, sy: 0.8, sz: 0.2 }) },
@@ -1743,11 +1778,11 @@ export function lampPole(): Part[] {
 
 /* ---------------- the cow shed (src/livestock) ---------------- */
 
-/** The cow sheds' roofs, drawn on their own and see-through (the farm sees the cows under them). */
+/** The cow sheds' roofs, drawn on their own in clear glass (the farm sees the cows under them). */
 export const shedRoof = (kind: 'basic' | 'roofed' | 'zero'): Part[] =>
   kind === 'basic'
-    ? [{ geo: G.box, color: '#c8553d', m: at(0, 2.05, 0, { sx: 4.0, sy: 0.1, sz: 2.9, rx: 0.14 }) }]
-    : kind === 'roofed' ? [{ geo: G.box, color: '#9aa3a8', m: at(0, 2.3, 0, { sx: 5.4, sy: 0.12, sz: 3.8, rx: 0.12 }) }] : [{ geo: G.box, color: C.roofDark, m: at(0, 2.9, 0, { sx: 6.0, sy: 0.14, sz: 4.4, rx: 0.12 }) }];
+    ? [{ geo: G.box, color: GLASS_ROOF, m: at(0, 2.05, 0, { sx: 4.0, sy: 0.1, sz: 2.9, rx: 0.14 }) }]
+    : kind === 'roofed' ? [{ geo: G.box, color: GLASS_ROOF, m: at(0, 2.3, 0, { sx: 5.4, sy: 0.12, sz: 3.8, rx: 0.12 }) }] : [{ geo: G.box, color: GLASS_ROOF, m: at(0, 2.9, 0, { sx: 6.0, sy: 0.14, sz: 4.4, rx: 0.12 }) }];
 
 /* The cow pen's own pieces below use the storybook palette's values (src/art/storybook.tsx SB: wood, stone, water). */
 
@@ -1849,6 +1884,12 @@ export function nameBoardTexture(title: string, sub: string, color: string) {
 export const glassMaterial = (opacity = 0.24) =>
   new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
 
+/** Every roof on the farm is clear glass: this pale tint, this see-through (Dean, 2026-12-01: "make the roofs of all
+    buildings transparent and see-through with glass"). The glazing bars over a roof are GLASS_BAR, whatever the walls. */
+export const GLASS_ROOF = '#d4ecf3';
+export const GLASS_ROOF_OPACITY = 0.24;
+export const GLASS_BAR = '#e9f0f1';
+
 /** A gable end: a flat triangle in the y–z plane (base d wide, rise high), at x. */
 function gable(x: number, y: number, d: number, rise: number): THREE.BufferGeometry {
   const sh = new THREE.Shape();
@@ -1871,13 +1912,11 @@ export interface GlassHouseOpts {
   door: { side: DoorSide; at: number; width: number };
   /** a low solid wall under the glass */
   plinth?: { h: number; color: string };
-  /** a tinted roof: its panes (and the gable ends) in this colour, drawn as their own see-through mesh */
-  roof?: string;
 }
 
 /** A glass building's frame and panes, built at the origin: w along x, d along z, walls h high, a gable roof rising
-    `rise` along x. `door`: the wall with the door and where along it, left open. `plinth`: a solid low wall. With
-    `roof`, the roof's panes come back on their own (`roof`), so they can be tinted and a little less clear. */
+    `rise` along x. `door`: the wall with the door and where along it, left open. `plinth`: a solid low wall. The roof
+    is clear glass on every building (GLASS_ROOF, pale glazing bars): its panes come back on their own (`roof`). */
 export function glassHouse(o: GlassHouseOpts) {
   const { w, d, h, rise } = o;
   const frame: Part[] = [];
@@ -1978,13 +2017,13 @@ export function glassHouse(o: GlassHouseOpts) {
   const half = d / 2;
   const slope = Math.hypot(half, rise);
   const tilt = Math.atan2(rise, half);
-  frame.push({ geo: G.box, color: o.frame, m: at(0, h + rise, 0, { sx: w + 0.1, sy: 0.07, sz: 0.07 }) });
+  frame.push({ geo: G.box, color: GLASS_BAR, m: at(0, h + rise, 0, { sx: w + 0.1, sy: 0.05, sz: 0.05 }) });
   for (const x of xs) {
-    frame.push({ geo: G.box, color: o.frame, m: at(x, h + rise / 2, -half / 2, { sx: 0.06, sy: 0.06, sz: slope, rx: tilt }) });
-    frame.push({ geo: G.box, color: o.frame, m: at(x, h + rise / 2, half / 2, { sx: 0.06, sy: 0.06, sz: slope, rx: -tilt }) });
+    frame.push({ geo: G.box, color: GLASS_BAR, m: at(x, h + rise / 2, -half / 2, { sx: 0.04, sy: 0.04, sz: slope, rx: tilt }) });
+    frame.push({ geo: G.box, color: GLASS_BAR, m: at(x, h + rise / 2, half / 2, { sx: 0.04, sy: 0.04, sz: slope, rx: -tilt }) });
   }
-  const top = o.roof ? roof : glass;
-  const tint = o.roof ?? o.glass;
+  const top = roof;
+  const tint = GLASS_ROOF;
   top.push({ geo: G.box, color: tint, m: at(0, h + rise / 2, -half / 2, { sx: w, sy: 0.02, sz: slope, rx: tilt }) });
   top.push({ geo: G.box, color: tint, m: at(0, h + rise / 2, half / 2, { sx: w, sy: 0.02, sz: slope, rx: -tilt }) });
   top.push({ geo: gable(-w / 2, h, d, rise), color: tint });

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { SunArt } from '../../components/Icons';
 import { CLOCK_JOBS, hourText, rng, scoreClock, skyAt, type ClockJob } from '../rules';
 import { GameFrame, Go, Say, type GameProps } from './common';
 
@@ -62,7 +63,7 @@ export function DayClockGame({ seed, drill, onDone }: GameProps) {
       </defs>
       <rect width={W} height={H} fill="url(#clock-sky)" />
       {sky.day || (hour >= 6 && hour < 19) ? (
-        <circle cx={sunX} cy={sunY} r={hour >= 11 && hour <= 15 ? 20 : 16} fill={hour >= 11 && hour <= 15 ? '#ecc852' : '#edb059'} />
+        <SunArt x={sunX} y={sunY} r={hour >= 11 && hour <= 15 ? 18 : 15} />
       ) : (
         <circle cx={hour < 6 ? 360 : 60} cy={46} r={12} fill="#efedd4" />
       )}

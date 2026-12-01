@@ -169,8 +169,8 @@ test('in the game: the morning dialog plays the night’s pictures, one per line
   await expect(dialog.getByRole('img', { name: 'A mongoose gets into the chicken coop' })).toBeVisible();
   await dialog.getByText(/the cows: a high fever/).click();
   await expect(dialog.getByRole('img', { name: 'A cow with a fever' })).toBeVisible();
-  // the sun badge sits clear of the kicker: its rays reach 46 px from its middle
+  // the sun badge sits clear of the kicker: the sun's rays reach 50 px from its middle
   const badge = await page.locator('.success-badge').boundingBox();
   const kicker = await dialog.getByText(/Good morning · day 3/i).boundingBox();
-  expect(badge!.y + badge!.height / 2 + 46).toBeLessThanOrEqual(kicker!.y);
+  expect(badge!.y + badge!.height / 2 + 50).toBeLessThanOrEqual(kicker!.y);
 });
