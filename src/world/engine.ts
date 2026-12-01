@@ -115,7 +115,8 @@ import {
   wildBush,
   wildTile,
   zoneTexture,
-  solarFrame,
+  solarRack,
+  solarPanels,
   powerHut,
   inverterBox,
   batteryBank,
@@ -209,6 +210,10 @@ export const WATER_TANK = { x: 19.8, z: 3.9 };
 /** The power yard (src/power), top right of the farm above the pond: solar panels, the power hut (inverter and
     batteries), the generator and the diesel tank. */
 export const POWER_YARD = { x0: 14.8, z0: -18.4, x1: 21.8, z1: -5.0 };
+/** The solar racks in the power yard, three rows of two (back to front); SAMPLE_RACK, the front-left one by the
+    Power pad, holds three sample panels until the real ones go in. */
+export const SOLAR_RACKS = [0, 1, 2].flatMap(r => [0, 1].map(c => ({ x: 16.6 + c * 3.6, z: -16.8 + r * 2.4 })));
+export const SAMPLE_RACK = 4;
 /** The machines that hum as the farmer walks up to them: the fridge in the restaurant's kitchen (src/world/restaurant.ts,
     not turned, so its spot is the hall's centre plus its own offset) and the storage annex's freezer (src/audio/farm.ts). */
 export const HUM_SPOTS: HumSpot[] = [
@@ -1227,9 +1232,16 @@ export class FarmWorld {
     floor.receiveShadow = true;
     this.scene.add(floor);
     mk([...fence(Y.x0, Y.z0, Y.x1, Y.z0), ...fence(Y.x0, Y.z0, Y.x0, Y.z1 - 2.6)], 0, 0);
-    const frames: Part[] = [];
-    for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) frames.push(...place(solarFrame(), at(16.6 + c * 3.6, 0, -16.8 + r * 2.4)));
-    this.powerParts.panels = mk(frames, 0, 0);
+    // the solar racks stand empty from day one, so the player sees where the panels will go; three sample panels
+    // sit in the front-left rack, by the Power pad; once the panels are put in, every slot fills
+    const racks: Part[] = [], panels: Part[] = [];
+    for (const r of SOLAR_RACKS) {
+      racks.push(...place(solarRack(), at(r.x, 0, r.z)));
+      panels.push(...place(solarPanels(), at(r.x, 0, r.z)));
+    }
+    this.powerParts.racks = mk(racks, 0, 0);
+    this.powerParts.samples = mk(place(solarPanels(), at(SOLAR_RACKS[SAMPLE_RACK].x, 0, SOLAR_RACKS[SAMPLE_RACK].z)), 0, 0);
+    this.powerParts.panels = mk(panels, 0, 0);
     this.powerParts.inverter = mk(inverterBox(), 16.2, -7.9);
     this.powerParts.inverter.position.y = 1.2;
     this.powerParts.hut = mk(powerHut(), 16.2, -6.9, Math.PI);
@@ -1287,6 +1299,7 @@ export class FarmWorld {
       else if (fresh.length) built(`power:${fresh[0]}`);
     }
     for (const id of ['panels', 'battery', 'generator', 'fuel']) this.powerParts[id].visible = p.parts.includes(id);
+    this.powerParts.samples.visible = !p.parts.includes('panels');
     this.powerParts.inverter.visible = p.parts.includes('inverter');
     this.lampGroup.visible = p.parts.includes('lights');
     this.lit = p.lit;
