@@ -14,6 +14,7 @@ import { CHECK_DAYS, CROP_WORDS, checkKey, cropOf, farmName, harvestFarm, hazard
 import { REST } from '../soil/model';
 import { footstep, type Ground } from '../audio/ambience';
 import { SB } from '../art/storybook';
+import { edgeMeshes } from './edges';
 import { Diners, RESTAURANT_AT, RESTAURANT_DOOR, RESTAURANT_DOOR_GAP, RESTAURANT_FRIDGE, RESTAURANT_FURNITURE, restaurantInside, restaurantShell } from './restaurant';
 import { built, farmNight, farmSounds, hearAt, powerOn, workDone, working, type HumSpot } from '../audio/farm';
 import {
@@ -955,6 +956,8 @@ export class FarmWorld {
     mf.receiveShadow = true;
     mf.castShadow = true;
     this.scene.add(ms, mf);
+    // the wild edge outside the back, left and right fences (edges.ts): no trees behind or in front of a billboard
+    this.scene.add(...edgeMeshes(BILLBOARDS.map(b => ({ x: b.x, z: b.z, r: b.z < 0 ? 5 : 7 }))));
 
     // what the farmer can't walk through
     this.rects.push(
