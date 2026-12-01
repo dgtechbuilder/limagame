@@ -375,11 +375,12 @@ test('the examination waits for a tap on each part the hint shows, and Escape cl
   });
   await page.getByRole('button', { name: 'Examine the cow up close' }).click();
   await page.getByRole('button', { name: /Start the examination/ }).click();
-  // the hint: a glowing ring and a hand on the udder, and its name on top of the list
+  // the hint: a glowing ring and the 👆 on the udder, and its name on top of the list
   const hunt = page.locator('.ex-hunt');
   await expect(hunt).toContainText('Udder');
   await expect(page.locator('.ex-hit.is-next')).toHaveAttribute('data-part', 'udder');
   await expect(page.locator('.ex-hint')).toHaveCount(1);
+  await expect(page.locator('.ex-hint .ex-hand image')).toHaveAttribute('href', /icons\/point-up\.svg$/);
   // nothing plays by itself; a tap on another part is not the examination's next one
   await page.waitForTimeout(2500);
   await expect(page.locator('.ex-caption')).toHaveCount(0);

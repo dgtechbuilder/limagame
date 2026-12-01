@@ -4436,13 +4436,13 @@ button.pp-card:active { transform: scale(0.98); }
 .ex-scene .ex-hit:focus { outline: none; }
 .ex-scene .ex-ring, .ex-scene .ex-todo-ring, .ex-scene .ex-pin { pointer-events: none; }
 .ex-scene .ex-hit:focus-visible { outline: none; stroke: #ffae00; stroke-width: 2; stroke-dasharray: 3 2; }
-/* the part to tap next: a breathing gold ring and a hand that taps at it */
+/* the part to tap next: a breathing gold ring and a 👆 that taps up at it */
 .ex-hint { pointer-events: none; }
 .ex-hint-ring { fill: rgba(255, 174, 0, 0.22); stroke: #ffae00; stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: exHintRing 1.4s ease-in-out infinite; }
 .ex-hint-wave { fill: none; stroke: #ffd35a; stroke-width: 2.2; transform-box: fill-box; transform-origin: center; animation: exWave 1.4s ease-out infinite; }
 .ex-hand { animation: exTap 1.4s ease-in-out infinite; filter: drop-shadow(0 1.5px 0 rgba(42, 23, 48, 0.25)); }
 @keyframes exHintRing { 0%, 100% { transform: scale(0.92); } 50% { transform: scale(1.08); } }
-@keyframes exTap { 0%, 100% { transform: translateY(-4px); } 45% { transform: translateY(1px); } 55% { transform: translateY(1px); } }
+@keyframes exTap { 0%, 100% { transform: translateY(4px); } 45% { transform: translateY(-1px); } 55% { transform: translateY(-1px); } }
 .stage.reduce-motion .ex-hint-ring, .stage.reduce-motion .ex-hint-wave, .stage.reduce-motion .ex-hand { animation: none; }
 @media (prefers-reduced-motion: reduce) { .ex-hint-ring, .ex-hint-wave, .ex-hand { animation: none; } }
 .ex-ring circle { fill: rgba(255, 90, 60, 0.28); stroke: #fff; stroke-width: 1.6; }

@@ -1,5 +1,6 @@
 import { useId, type ReactElement } from 'react';
 import { INK } from '../art/anime';
+import { icon } from '../assets';
 import cowUrl from './art/cow.webp';
 import henUrl from './art/hen.webp';
 import { defOf } from '../inspect/subjects';
@@ -65,7 +66,7 @@ export interface SceneProps {
   focus?: string | null;
   /** parts moved from their usual place by the animal's pose (exam.ts spotsOf) */
   spots?: Record<string, { x: number; y: number }>;
-  /** the part to tap next: a glowing gold ring and a pointing hand */
+  /** the part to tap next: a glowing gold ring and a 👆 */
   hint?: string | null;
   /** tap a part */
   onPart?: (id: string) => void;
@@ -142,19 +143,18 @@ export function ExamScene({ subject, marks, early = [], rings = [], amber = [], 
   );
 }
 
-/** Tap here: a gold ring that breathes, and a storybook hand that taps at it from above (below, near the top edge). */
+/** Tap here: a gold ring that breathes, and the icon pack's 👆 (Twemoji) tapping up at it from below, always upright;
+    near the bottom edge it rises into the ring so it stays in the picture. */
 function Hint({ x, y }: { x: number; y: number }) {
-  const up = y < 46;
+  const dy = Math.min(13, H - 28 - y);
   return (
     <g className="ex-hint" transform={`translate(${x} ${y})`} aria-hidden="true">
       <circle r={12} className="ex-hint-wave" />
       <circle r={12} className="ex-hint-ring" />
-      <g transform={up ? 'rotate(180) translate(-4 -14)' : 'translate(4 -14)'}>
+      <g transform={`translate(0 ${dy})`}>
         <g className="ex-hand">
-          {/* the hand, pointing down at the part: a cuff, a fist, and the finger */}
-          <path d="M-1.6 0 C-3 -1 -3 -3 -2.6 -9 L-2.6 -12 C-5.6 -12 -6.4 -14.5 -6 -17 L-5.4 -20.5 L6.4 -20.5 L7 -15 C7 -12 5.6 -11 3.4 -11 L2.4 -11 L2.4 -3 C2.4 -0.4 0.4 0.8 -1.6 0 Z" fill="#fdedd4" stroke={INK} strokeWidth={1.1} strokeLinejoin="round" />
-          <path d="M-2.6 -12 L2.4 -12 M-0.6 -15.5 L-0.6 -12.6 M2.2 -15.5 L2.2 -12.6" fill="none" stroke={INK} strokeWidth={0.7} strokeLinecap="round" opacity={0.6} />
-          <rect x={-6.2} y={-25.5} width={13.4} height={5.4} rx={1.6} fill="#ffae00" stroke={INK} strokeWidth={1.1} />
+          {/* the fingertip sits 13.5/36 across the Twemoji picture, at its top */}
+          <image href={icon('point-up')} x={-9.75} y={0} width={26} height={26} />
         </g>
       </g>
     </g>

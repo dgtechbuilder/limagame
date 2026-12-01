@@ -19,7 +19,7 @@ import { lifeOf } from './model';
 /* A full check, up close: an animal (or, src/inspect/subjects.ts, anything else on the farm a routine check covers).
    The whole drawing first, its parts listed in sections in the order they are checked. When something is wrong, the
    parts that show it are red, first in line: START THE EXAMINATION (a title card) has the player tap each red part on
-   the drawing itself, its eyes, its nose, its udder; a glowing ring and a pointing hand show which one is next. Each
+   the drawing itself, its eyes, its nose, its udder; a glowing ring and a 👆 show which one is next. Each
    tap flies the camera there with a caption and the measure, and at the end the player chooses the fix beside them.
    FINISH THE CHECK then asks for the rest: a check of only the red parts misses what is starting elsewhere, so the
    player taps each part not seen yet, the hint moving on to the next. Healthy parts return to the whole drawing by
