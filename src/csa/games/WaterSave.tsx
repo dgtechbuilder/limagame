@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SunArt } from '../../components/Icons';
 import { HOW_NAME, WATER_GAME, WHEN_NAME, hourText, scoreWater, waterDay, type WaterChoice, type WaterHow, type WaterWhen } from '../rules';
 import { GameFrame, Go, Say, Tool, animate, type GameProps } from './common';
 
@@ -50,7 +51,7 @@ export function WaterSaveGame({ onDone }: GameProps) {
     <svg viewBox={`0 0 ${W} ${H}`} className="csa-svg" aria-label="A tomato plant through a hot day, and its soil's water">
       <rect width={W} height={H} fill={sunUp ? '#dceadc' : '#344f51'} />
       {/* the sun (or the moon) */}
-      {sunUp ? <circle cx={sunX} cy={30 + Math.abs(sunX - 140) * 0.15} r={14} fill="#ecc050" /> : <circle cx={220} cy={34} r={10} fill="#efedd4" />}
+      {sunUp ? <SunArt x={sunX} y={30 + Math.abs(sunX - 140) * 0.15} r={13} /> : <circle cx={220} cy={34} r={10} fill="#efedd4" />}
       {/* the soil in section */}
       <rect x={0} y={150} width={290} height={H - 150} fill="#835f44" />
       <rect x={0} y={150} width={290} height={H - 150} fill="#5bbfb2" opacity={Math.max(0, Math.min(0.55, (now / WATER_GAME.cap) * 0.6))} />
