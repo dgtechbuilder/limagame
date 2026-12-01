@@ -1683,14 +1683,48 @@ export function makeArrow() {
 /* ---------------- the power yard (src/power) ---------------- */
 
 /** One frame of three solar panels, tilted to the sun, centred at the origin (about 3.6 × 1.6). */
-export function solarFrame(): Part[] {
+/* A solar rack: two pillars each side and a tilted aluminium frame with three empty slots, facing the camera
+   (south). It stands in the power yard from day one so the player sees where the panels will go; the panels
+   themselves (solarPanels) drop into its slots once they are put in. */
+const RACK_TILT = 0.5;
+const rackPlane = () => at(0, 1.15, 0, { rx: RACK_TILT });
+/** a point on the rack's plane at local depth d (front +, back -): its height and its depth on the ground */
+const onRack = (d: number) => ({ y: 1.15 - d * Math.sin(RACK_TILT), z: d * Math.cos(RACK_TILT) });
+const RAIL = '#aeb6bd';
+const POST = '#8d9399';
+export const SOLAR_SLOTS = 3;
+export function solarRack(): Part[] {
   const out: Part[] = [];
-  for (const x of [-1.6, 1.6]) out.push({ geo: G.box, color: '#8d9399', m: at(x, 0.45, 0.5, { sx: 0.1, sy: 0.9, sz: 0.1 }) }, { geo: G.box, color: '#8d9399', m: at(x, 0.85, -0.5, { sx: 0.1, sy: 1.7, sz: 0.1 }) });
-  for (let i = 0; i < 3; i++) {
-    out.push({ geo: G.box, color: '#c9d6e8', m: at(-1.2 + i * 1.2, 1.15, 0, { sx: 1.16, sy: 0.08, sz: 1.7, rx: -0.5 }) });
-    out.push({ geo: G.box, color: '#22406e', m: at(-1.2 + i * 1.2, 1.2, 0.02, { sx: 1.04, sy: 0.04, sz: 1.56, rx: -0.5 }) });
+  // the pillars under the front and back rails, short in front and tall behind, on small concrete feet
+  for (const x of [-1.7, 0, 1.7]) for (const d of [0.62, -0.62]) {
+    const { y, z } = onRack(d);
+    out.push({ geo: G.box, color: POST, m: at(x, y / 2, z, { sx: 0.09, sy: y, sz: 0.09 }) });
+    out.push({ geo: G.box, color: '#c9c2b0', m: at(x, 0.04, z, { sx: 0.24, sy: 0.08, sz: 0.24 }) });
   }
+  // a cross brace between each pair of pillars
+  for (const x of [-1.7, 1.7]) {
+    const f = onRack(0.62), b = onRack(-0.62);
+    const dz = f.z - b.z, dy = b.y * 0.8 - 0.15;
+    out.push({ geo: G.box, color: POST, m: at(x, 0.15 + dy / 2, (f.z + b.z) / 2, { sx: 0.05, sy: Math.hypot(dz, dy), sz: 0.05, rx: Math.atan2(dz, dy) }) });
+  }
+  // the frame on the tilted plane: two long rails, and a cross bar either side of each slot (empty, so the gravel shows through)
+  const frame: Part[] = [];
+  for (const d of [0.86, -0.86, 0.62, -0.62]) frame.push({ geo: G.box, color: d === 0.86 || d === -0.86 ? RAIL : POST, m: at(0, d === 0.86 || d === -0.86 ? 0 : -0.06, d, { sx: 3.72, sy: 0.06, sz: 0.07 }) });
+  for (let i = 0; i <= SOLAR_SLOTS; i++) frame.push({ geo: G.box, color: RAIL, m: at(-1.8 + i * 1.2, 0, 0, { sx: 0.07, sy: 0.06, sz: 1.79 }) });
+  out.push(...place(frame, rackPlane()));
   return out;
+}
+/** The panels in a rack's slots (0 to 2, left to right): a dark blue face with a pale frame and a cell line. */
+export function solarPanels(slots: number[] = [0, 1, 2]): Part[] {
+  const out: Part[] = [];
+  for (const i of slots) {
+    const x = -1.2 + i * 1.2;
+    out.push({ geo: G.box, color: '#d8e0ea', m: at(x, 0.05, 0, { sx: 1.12, sy: 0.05, sz: 1.68 }) });
+    out.push({ geo: G.box, color: '#22406e', m: at(x, 0.08, 0, { sx: 1.02, sy: 0.03, sz: 1.56 }) });
+    out.push({ geo: G.box, color: '#5b7fb0', m: at(x, 0.1, 0, { sx: 1.02, sy: 0.01, sz: 0.03 }) });
+    out.push({ geo: G.box, color: '#5b7fb0', m: at(x, 0.1, 0, { sx: 0.03, sy: 0.01, sz: 1.56 }) });
+  }
+  return place(out, rackPlane());
 }
 
 /** The power hut: a small block room with the inverter on its wall. */
