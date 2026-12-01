@@ -32,4 +32,6 @@ disc. Don't draw a sun as a plain circle.
 - Pictures on the farm's round HUD buttons sit on the cream disc; the white control glyphs keep the orange disc.
 - Product pictures (fertilizer piles, tools, tanks, the farming-step scenes, photos) are illustrations, not icons, and
   stay as they are.
+- The tap-here hint (the breathing gold ring in every examination, `Hint` in `src/livestock/ExamScene.tsx`) points
+  with the pack's 👆 (`icon('point-up')`), always upright, tapping up at the ring from below. No drawn hands.
 - A sidebar's open tab gets the gold edge from CSS (`.side-ico.is-on`), never a frame baked into the image.

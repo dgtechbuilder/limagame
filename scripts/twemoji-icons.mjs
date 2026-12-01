@@ -54,6 +54,7 @@ export const ICONS = {
   moon: 'crescent-moon', // 🌙
   hourglass: 'hourglass-not-done', // ⏳
   chart: 'bar-chart', // 📊
+  'point-up': 'backhand-index-pointing-up', // 👆 (the tap-here hint)
 };
 
 const out = join(root, 'public/assets/icons');
