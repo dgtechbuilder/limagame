@@ -5104,3 +5104,20 @@ button.pp-card:active { transform: scale(0.98); }
 .lv-count.fp-ready { background: #3f8f46; }
 .fp-alarm { position: absolute; left: 50%; top: 382px; transform: translateX(-50%); margin: 0; padding: 2px 10px; border-radius: 999px; background: #c0432f; color: #fff; font-size: 8px; font-weight: 800; white-space: nowrap; }
 .fp-red { color: #b23a26; }
+
+/* the farm check that pops up when the farmer walks onto a farm's beds (World.tsx bedOffer): once per farm a day */
+.bed-check {
+  /* bottom middle of the farm, clear of the farmer's own bubbles and buttons and of the HUD columns */
+  position: absolute; z-index: 7; left: 50%; bottom: 12px; transform: translate(-50%, 0); display: flex; align-items: center; gap: 8px;
+  padding: 6px 6px 6px 8px; border-radius: 16px; background: #fff; color: var(--brown); white-space: nowrap;
+  box-shadow: 0 0 0 2.5px var(--gold), 0 5px 14px rgba(0, 0, 0, 0.3); animation: pop-up 0.2s ease both;
+}
+.bed-check-text { display: flex; flex-direction: column; line-height: 1.15; }
+.bed-check-text b { font-size: 11px; font-weight: 900; }
+.bed-check-text i { font-size: 8px; font-weight: 700; font-style: normal; color: var(--ink-2); }
+.bed-check-go {
+  padding: 7px 12px; border-radius: 100px; background: var(--gold); color: var(--ink-on-gold); font-size: 10px; font-weight: 900;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+.bed-check-go:active { transform: scale(0.96); }
+.bed-check-x { width: 24px; height: 24px; border-radius: 100px; background: var(--brown-20, #eee); color: var(--brown); font-size: 14px; font-weight: 800; line-height: 1; }
