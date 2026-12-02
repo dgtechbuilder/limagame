@@ -281,7 +281,7 @@ const dialog = (page: Page) => page.getByRole('dialog', { name: 'Climate' });
 
 test('Climate › Climate Smart Agriculture: the eight practices, a lesson learned and the half-moons played to three stars', async ({ page }) => {
   await boot(page);
-  await jump(page, { view: 'classic', coins: 5000 });
+  await jump(page, { view: 'classic', viewPicked: true, coins: 5000 });
   await expect.poll(() => page.evaluate(() => location.hash)).toBe('#/farm');
   await page.evaluate(() => (location.hash = '#/climate/climate-smart-agriculture'));
   await expect(dialog(page).getByRole('button', { name: 'Climate Smart Agriculture' })).toBeVisible();
@@ -315,7 +315,7 @@ test('Climate › Climate Smart Agriculture: the eight practices, a lesson learn
 
 test('every practice has an address, and opens its lesson', async ({ page }) => {
   await boot(page);
-  await jump(page, { view: 'classic' });
+  await jump(page, { view: 'classic', viewPicked: true });
   await expect.poll(() => page.evaluate(() => location.hash)).toBe('#/farm');
   for (const p of PRACTICES) {
     expect(routeTo(game(), `/climate/climate-smart-agriculture/${p.slug}`)).toContainEqual(expect.objectContaining({ type: 'open', modal: expect.objectContaining({ kind: 'climate', tab: 'csa', practice: p.id }) }));

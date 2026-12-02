@@ -269,7 +269,7 @@ test('the Fish pond page: today’s care, the next training step, the fish check
   await page.evaluate(
     d =>
       (window as unknown as Win).__lima.jump({
-        view: 'classic',
+        view: 'classic', viewPicked: true,
         coins: 20_000,
         life: { day: 4, started: 2, date: d },
         fish: { done: ['drain', 'lime', 'fill', 'screen', 'buy', 'float', 'release'], stocked: 3, fish: 300, grams: 10, care: { water: 3 } },

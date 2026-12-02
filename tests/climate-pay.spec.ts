@@ -106,7 +106,7 @@ test('the end of a day pays every credit earned since the last payment, from eve
   day = '2026-11-15';
   // six farms planted on the classic farm: every plot of every farm in the plan is farmed
   const trial = TRIAL_SAMPLES.sixGrowing;
-  let s = tick(farm({ view: 'classic', trial }));
+  let s = tick(farm({ view: 'classic', viewPicked: true, trial }));
   expect(payOf(s.climate).day).toBe(day);
   expect(s.coins).toBe(1000);
   const land = landOf(s);
@@ -182,7 +182,7 @@ test('bare land loses carbon and takes credits back; idle plots earn nothing, th
 test('a night slept on the fast clock ends a farm day and pays it', () => {
   day = '2026-11-15';
   const trial = { ...TRIAL_SAMPLES.sixGrowing, clock: 'fast' as const, day: 1, checks: Object.fromEntries(TRIAL_SAMPLES.sixGrowing.plans.map((_, i) => [`${i}:1`, { right: true, tries: 1, treated: false }])) };
-  let s = tick(farm({ view: 'classic', trial }));
+  let s = tick(farm({ view: 'classic', viewPicked: true, trial }));
   s = reducer(s, { type: 'trialNextDay' });
   expect(s.trial?.day).toBe(2);
   const p = payOf(s.climate).payments[0];
@@ -195,7 +195,7 @@ test('a night slept on the fast clock ends a farm day and pays it', () => {
 
 test('nothing is counted or paid before the farm opens; a higher climate level pays more a credit', () => {
   day = '2026-11-15';
-  const first = { ...farm({ view: 'classic', trial: TRIAL_SAMPLES.sixGrowing }), fs: { phase: 'walk1' as const, at: 'first' as const, opened: false } };
+  const first = { ...farm({ view: 'classic', viewPicked: true, trial: TRIAL_SAMPLES.sixGrowing }), fs: { phase: 'walk1' as const, at: 'first' as const, opened: false } };
   expect(tick(first)).toBe(first);
   expect(toUsd(payRate(0))).toBeCloseTo(0.25, 6);
   expect(payRate(4)).toBeGreaterThan(payRate(1));

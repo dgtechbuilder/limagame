@@ -66,7 +66,7 @@ test('first session: each step and story page has an address, and later steps ca
 
 test('the farm: every page by address, with Back, Forward and reload', async ({ page }) => {
   await boot(page);
-  await page.evaluate(() => (window as unknown as Win).__lima.jump({ view: 'classic' }));
+  await page.evaluate(() => (window as unknown as Win).__lima.jump({ view: 'classic', viewPicked: true }));
   await expect.poll(() => hash(page)).toBe('#/farm');
 
   const pages: [string, (s: any) => boolean][] = [

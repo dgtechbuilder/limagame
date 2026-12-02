@@ -125,7 +125,7 @@ test('examining the sick cow: red parts first in their sections, then Finish ask
   await boot(page);
   await page.evaluate(() => {
     const L = (window as unknown as Win).__lima;
-    L.jump({ view: 'classic', coins: 20000, life: { day: 6, started: 2, date: new Date().toISOString().slice(0, 10), issues: [{ id: 'ecf', since: 4 }] }, modal: { kind: 'animals', tab: 'health' } });
+    L.jump({ view: 'classic', viewPicked: true, coins: 20000, life: { day: 6, started: 2, date: new Date().toISOString().slice(0, 10), issues: [{ id: 'ecf', since: 4 }] }, modal: { kind: 'animals', tab: 'health' } });
   });
   await page.getByRole('button', { name: 'Examine the cow up close' }).click();
   const exam = page.getByRole('dialog', { name: 'Examine the cow' });
@@ -168,7 +168,7 @@ test('a routine check of the hens, nothing wrong: every part in one sweep, and t
   await boot(page);
   await page.evaluate(() => {
     const L = (window as unknown as Win).__lima;
-    L.jump({ view: 'classic', coins: 20000, life: { day: 5, started: 2, date: new Date().toISOString().slice(0, 10) }, modal: { kind: 'animals', tab: 'health' } });
+    L.jump({ view: 'classic', viewPicked: true, coins: 20000, life: { day: 5, started: 2, date: new Date().toISOString().slice(0, 10) }, modal: { kind: 'animals', tab: 'health' } });
   });
   await page.getByRole('button', { name: /Examine the chicken/ }).click();
   const exam = page.getByRole('dialog', { name: 'Examine the chicken' });
@@ -198,7 +198,7 @@ test('Farm checks: a card for each check; the tractor’s red parts first, the r
   await boot(page);
   await page.evaluate(() => {
     const L = (window as unknown as Win).__lima;
-    L.jump({ view: 'classic', coins: 20000, hub: { condition: 40, fuel: 4 }, life: { day: 4, started: 2, date: new Date().toISOString().slice(0, 10) }, modal: { kind: 'menu' } });
+    L.jump({ view: 'classic', viewPicked: true, coins: 20000, hub: { condition: 40, fuel: 4 }, life: { day: 4, started: 2, date: new Date().toISOString().slice(0, 10) }, modal: { kind: 'menu' } });
   });
   await page.getByRole('button', { name: 'Farm checks', exact: true }).click();
   const hub = page.getByRole('dialog', { name: 'Farm checks' });
@@ -238,7 +238,7 @@ test('checking the farm: a plant first (maize, beans, kale, tomatoes, cabbage or
   await boot(page);
   await page.evaluate(() => {
     const L = (window as unknown as Win).__lima;
-    L.jump({ view: 'classic', coins: 20000, life: { day: 3, started: 2, date: new Date().toISOString().slice(0, 10) }, modal: { kind: 'checks', subject: 'farm' } });
+    L.jump({ view: 'classic', viewPicked: true, coins: 20000, life: { day: 3, started: 2, date: new Date().toISOString().slice(0, 10) }, modal: { kind: 'checks', subject: 'farm' } });
   });
   // step 1: the plant, with a tab for each crop
   const plant = page.getByRole('dialog', { name: 'Examine the plant' });
@@ -277,7 +277,7 @@ test('each new check opens from its own page or address, drawn with its parts', 
   await boot(page);
   await page.evaluate(() => {
     const L = (window as unknown as Win).__lima;
-    L.jump({ view: 'classic', coins: 20000, life: { day: 3, started: 2, date: new Date().toISOString().slice(0, 10) }, modal: { kind: 'power', tab: 'build' } });
+    L.jump({ view: 'classic', viewPicked: true, coins: 20000, life: { day: 3, started: 2, date: new Date().toISOString().slice(0, 10) }, modal: { kind: 'power', tab: 'build' } });
   });
   await page.getByRole('button', { name: /Examine the power setup/ }).click();
   await expect(page.getByRole('dialog', { name: 'Examine the power setup' }).locator('.ex-part')).toHaveCount(11);
@@ -370,7 +370,7 @@ test('Farm checks: each crop at each stage of growth, from its stage strip', asy
   await boot(page);
   await page.evaluate(() => {
     const L = (window as unknown as Win).__lima;
-    L.jump({ view: 'classic', coins: 20000, life: { day: 3, started: 2, date: new Date().toISOString().slice(0, 10) }, modal: { kind: 'checks', subject: 'farm' } });
+    L.jump({ view: 'classic', viewPicked: true, coins: 20000, life: { day: 3, started: 2, date: new Date().toISOString().slice(0, 10) }, modal: { kind: 'checks', subject: 'farm' } });
   });
   for (const [tab, title, stages, first, n] of [
     ['Beans', 'Examine the beans', 6, 'Seedling', 11],
@@ -412,7 +412,7 @@ test('Farm checks: the maize at each stage of growth, from the stage strip', asy
   await boot(page);
   await page.evaluate(() => {
     const L = (window as unknown as Win).__lima;
-    L.jump({ view: 'classic', coins: 20000, life: { day: 3, started: 2, date: new Date().toISOString().slice(0, 10) }, modal: { kind: 'checks', subject: 'plant' } });
+    L.jump({ view: 'classic', viewPicked: true, coins: 20000, life: { day: 3, started: 2, date: new Date().toISOString().slice(0, 10) }, modal: { kind: 'checks', subject: 'plant' } });
   });
   const exam = page.getByRole('dialog', { name: 'Examine the plant' });
   const strip = exam.locator('.ex-stages');

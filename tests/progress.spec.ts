@@ -130,7 +130,7 @@ test('addresses: My Progress and Partners, and the old achievements address', ()
 
 test('the PROGRESS button opens the journey; a partner sign opens its offer', async ({ page }) => {
   await boot(page);
-  await page.evaluate(() => (window as unknown as Win).__lima.jump({ view: 'classic', coins: 5000, points: 0 }));
+  await page.evaluate(() => (window as unknown as Win).__lima.jump({ view: 'classic', viewPicked: true, coins: 5000, points: 0 }));
   await page.getByRole('button', { name: /^My Progress: / }).click();
   await expect(page.locator('.set-title-bar')).toContainText('My Progress · Journey');
   await expect(page.locator('.pg-step')).toHaveCount(LEVELS.length);

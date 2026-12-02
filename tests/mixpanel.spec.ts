@@ -126,7 +126,7 @@ async function openPages(page: Page, n: number) {
 
 async function bootDone(page: Page) {
   await bootTracked(page);
-  await page.evaluate(() => (window as unknown as Win).__lima.jump({ onboarded: true, farmer: { name: 'Wanjiku', look: 0 }, fs: { phase: 'done', at: 'first', opened: true }, view: 'classic' }));
+  await page.evaluate(() => (window as unknown as Win).__lima.jump({ onboarded: true, farmer: { name: 'Wanjiku', look: 0 }, fs: { phase: 'done', at: 'first', opened: true }, view: 'classic', viewPicked: true }));
   await page.evaluate(() => window.localStorage.setItem('lima-mp-pages', '0'));
 }
 

@@ -82,7 +82,7 @@ test('the loan quote: a steady repayment, the voucher lowers the rate, and the v
 /* ---------------- in the game ---------------- */
 
 const jump = (page: Page, s: Record<string, unknown>) =>
-  page.evaluate(st => (window as unknown as { __lima: { jump: (s: Record<string, unknown>) => void } }).__lima.jump(st), { ...done, view: 'classic', ...s });
+  page.evaluate(st => (window as unknown as { __lima: { jump: (s: Record<string, unknown>) => void } }).__lima.jump(st), { ...done, view: 'classic', viewPicked: true, ...s });
 
 test('loan calculator → Get my quote → the Loan Quote Result; the ✕ closes it', async ({ page }) => {
   await boot(page);

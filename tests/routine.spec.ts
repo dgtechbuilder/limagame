@@ -86,7 +86,7 @@ test('planting in the farm world turns scheduled care on, from the second cycle'
   const s: GameState = { ...initialState, coins: 1_000_000, trial: t };
   expect(reducer({ ...s, view: 'world' }, { type: 'trialPlant', clock: 'daily' }).trial?.routine).toEqual([]);
   // the classic farm screen has no field work: no scheduled care
-  expect(reducer({ ...s, view: 'classic' }, { type: 'trialPlant', clock: 'daily' }).trial?.routine).toBeUndefined();
+  expect(reducer({ ...s, view: 'classic', viewPicked: true }, { type: 'trialPlant', clock: 'daily' }).trial?.routine).toBeUndefined();
   // nor the guided first cycle
   const g = newTrial(1, true, COMMON_PLAN);
   const guided: GameState = { ...s, view: 'world', trial: { ...g, plans: [COMMON_PLAN, { ...COMMON_PLAN, pest: 'scout' }] } };

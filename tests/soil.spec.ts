@@ -194,7 +194,7 @@ const climate = (page: Page) => page.getByRole('dialog', { name: 'Climate' });
 test('Climate Smart Agriculture shows the farms’ soil and rests the advised farms in the plan; the plan’s Use row', async ({ page }) => {
   await boot(page);
   const t = newTrial(3, false, COMMON_PLAN);
-  await jump(page, { view: 'classic', coins: 500_000, trial: t, trialHistory: [{ cycle: 2, farms: 6, best: 0, bags: [], profit: [] }], soil: { health: [40, 85, 50, 80, 80, 80], streak: [4, 1, 3, 1, 1, 1] } });
+  await jump(page, { view: 'classic', viewPicked: true, coins: 500_000, trial: t, trialHistory: [{ cycle: 2, farms: 6, best: 0, bags: [], profit: [] }], soil: { health: [40, 85, 50, 80, 80, 80], streak: [4, 1, 3, 1, 1, 1] } });
   await expect.poll(() => page.evaluate(() => location.hash)).toBe('#/farm');
   await page.evaluate(() => (location.hash = '#/climate/climate-smart-agriculture'));
   const panel = climate(page).getByLabel('Your six farms\' soil');
@@ -213,7 +213,7 @@ test('Climate Smart Agriculture shows the farms’ soil and rests the advised fa
 
 test('Resting the land: the lesson and its rotation game played to the end', async ({ page }) => {
   await boot(page);
-  await jump(page, { view: 'classic', coins: 5000 });
+  await jump(page, { view: 'classic', viewPicked: true, coins: 5000 });
   await expect.poll(() => page.evaluate(() => location.hash)).toBe('#/farm');
   await page.evaluate(() => (location.hash = '#/climate/climate-smart-agriculture/resting-the-land'));
   await expect(climate(page).getByText('Rest in turns', { exact: false }).first()).toBeVisible();

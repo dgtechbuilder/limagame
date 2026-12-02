@@ -157,7 +157,7 @@ test('a save from before achievements loads with everything in place', () => {
 
 test('My Progress: a badge won on the farm is claimed on the page, and today’s reward with it', async ({ page }) => {
   await boot(page);
-  await page.evaluate(() => (window as unknown as Win).__lima.jump({ view: 'classic', coins: 5000, points: 0 }));
+  await page.evaluate(() => (window as unknown as Win).__lima.jump({ view: 'classic', viewPicked: true, coins: 5000, points: 0 }));
   // a farming task: the pop-up says a badge was won
   await page.evaluate(() => (window as unknown as Win).__lima.dispatch({ type: 'task', step: 'landprep', id: 'clearing', price: 40, name: 'Clearing' }));
   await expect(page.locator('.award-pop')).toContainText('badges won');

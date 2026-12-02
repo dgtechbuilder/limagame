@@ -40,7 +40,7 @@ test('the CLIMATE button sits in the column under MISSION and opens the Climate 
 
 test('a Farm Moja task is tracked: manure stores carbon, earns credits and shows in Activity', async ({ page }) => {
   await boot(page);
-  await jump(page, { view: 'classic', modal: { kind: 'steps', step: 'landprep' } });
+  await jump(page, { view: 'classic', viewPicked: true, modal: { kind: 'steps', step: 'landprep' } });
   await page.getByRole('button', { name: `Organic Manure, ${money(200)}` }).click();
   await expect.poll(async () => (await climate(page)).total.stored).toBe(40);
   const c = await climate(page);
@@ -61,7 +61,7 @@ test('six farms: planting records each plan; tractor work and drives burn diesel
   await boot(page);
   // a planned cycle (the first one plants itself: maize and sukuma wiki), so the plans can differ
   // farm day 3: every option open (src/unlock/model.ts)
-  await jump(page, { view: 'classic', coins: 100000, life: { day: 3, date: null, started: 2 }, trialHistory: [{ cycle: 1, farms: 2, best: 0, bags: [5, 5], profit: [0, 0] }] });
+  await jump(page, { view: 'classic', viewPicked: true, coins: 100000, life: { day: 3, date: null, started: 2 }, trialHistory: [{ cycle: 1, farms: 2, best: 0, bags: [5, 5], profit: [0, 0] }] });
   await act(page, { type: 'trialNew' });
   // six farms may not share a plan: one change each, then Farm 2's own
   await act(page, { type: 'trialSuggest' });
@@ -120,7 +120,7 @@ test('selling Farm Moja: transport and storage, food lost, and the rating appear
 test('credits past a climate level pay points once', async ({ page }) => {
   await boot(page);
   const base = (await state(page)).climate;
-  await jump(page, { view: 'classic', points: 0, climate: { ...base, credits: 9.5 } });
+  await jump(page, { view: 'classic', viewPicked: true, points: 0, climate: { ...base, credits: 9.5 } });
   await act(page, { type: 'task', step: 'landprep', id: 'lp-manure', price: 40, name: 'Organic Manure' });
   // the state is read once the game has drawn the action
   await expect.poll(async () => (await state(page)).climate.level).toBe(1);
@@ -132,7 +132,7 @@ test('credits past a climate level pay points once', async ({ page }) => {
 test('Land & pay and Farm areas: the six farms plot by plot, every area, and the day’s credits paid in dollars at midnight', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-15T23:57:00') });
   await boot(page);
-  await jump(page, { view: 'classic', coins: 1000 });
+  await jump(page, { view: 'classic', viewPicked: true, coins: 1000 });
   // today's work: organic manure stores 40 kg (4 credits); the first action starts the day's count
   await act(page, { type: 'task', step: 'landprep', id: 'lp-manure', price: 40, name: 'Organic Manure' });
   // the state is read once the game has drawn the action

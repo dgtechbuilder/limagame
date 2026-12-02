@@ -81,7 +81,7 @@ test('a gift: paid from the game’s money, in the wallet, points earned, the ap
 
 test('on the farm: the menu opens Special events, a region takes a gift, Donate links out', async ({ page }) => {
   await boot(page);
-  await page.evaluate(() => (window as unknown as Win).__lima.jump({ view: 'classic', coins: 20000 }));
+  await page.evaluate(() => (window as unknown as Win).__lima.jump({ view: 'classic', viewPicked: true, coins: 20000 }));
   await page.evaluate(() => (window as unknown as Win).__lima.dispatch({ type: 'open', modal: { kind: 'menu' } }));
   await page.getByRole('button', { name: /^Special events/ }).click();
   await expect(dialog(page)).toBeVisible();

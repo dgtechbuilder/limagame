@@ -472,7 +472,7 @@ test('levels, partners and the fleet open as the business grows', () => {
 
 test('the tractor business screen: book farms, order the route, run the day', async ({ page }) => {
   await boot(page);
-  await page.evaluate(() => (window as unknown as Win).__lima.jump({ view: 'classic' }));
+  await page.evaluate(() => (window as unknown as Win).__lima.jump({ view: 'classic', viewPicked: true }));
   // from the main menu
   await page.getByRole('button', { name: 'Main menu' }).first().click();
   await page.getByRole('button', { name: 'Tractor business', exact: true }).click();

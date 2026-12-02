@@ -165,7 +165,7 @@ test('PARTNERS on the farm opens Partners; a way to partner goes on the shortlis
 
 test('See it in the game opens the screen a way to partner is about', async ({ page }) => {
   await boot(page);
-  await page.evaluate(() => (window as unknown as Win).__lima.jump({ view: 'classic' }));
+  await page.evaluate(() => (window as unknown as Win).__lima.jump({ view: 'classic', viewPicked: true }));
   await page.getByRole('button', { name: /^Partners:/ }).click();
   await type(page, '#/partners/partner-with-us');
   await dialog(page).locator('.pj-card', { hasText: 'Fertilizer brand' }).click();

@@ -28,7 +28,7 @@ const tick = (s: GameState) => reducer(s, { type: 'climateTick' });
 
 test('day one has a rating, before any harvest', () => {
   day = today;
-  const s = tick(farm({ view: 'classic', trial: TRIAL_SAMPLES.sixGrowing }));
+  const s = tick(farm({ view: 'classic', viewPicked: true, trial: TRIAL_SAMPLES.sixGrowing }));
   expect(s.climate.total.yieldKg).toBe(0);
   const r = todayRating(s, day);
   expect(r.score).toBeGreaterThan(0);
@@ -48,7 +48,7 @@ test('each part moves the day’s percentage the right way', () => {
 
 test('today’s work counts in today’s rating, and the day that ends keeps its rating', () => {
   day = today;
-  let s = tick(farm({ view: 'classic', trial: TRIAL_SAMPLES.sixGrowing }));
+  let s = tick(farm({ view: 'classic', viewPicked: true, trial: TRIAL_SAMPLES.sixGrowing }));
   const before = dayFootprint(s, day);
   s = reducer(s, { type: 'task', step: 'landprep', id: 'lp-manure', price: 40, name: 'Organic Manure' });
   expect(dayFootprint(s, day).stored).toBeGreaterThan(before.stored);

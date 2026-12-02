@@ -8,7 +8,7 @@ import { boot, type Win } from './helpers';
 
 const animalsDay2 = () => {
   const L = (window as unknown as Win).__lima;
-  L.jump({ view: 'classic', coins: 20000, life: { day: 2, started: 2, date: new Date().toISOString().slice(0, 10) } });
+  L.jump({ view: 'classic', viewPicked: true, coins: 20000, life: { day: 2, started: 2, date: new Date().toISOString().slice(0, 10) } });
 };
 
 test('an activity that cannot download shows the card, and opens on Try again', async ({ page }) => {
@@ -101,7 +101,7 @@ test('Data saver: Settings turns it on; the farm picture is 1× and the crop pho
   await boot(page);
   await page.evaluate(() => {
     const L = (window as unknown as Win).__lima;
-    L.jump({ view: 'classic', modal: { kind: 'settings', tab: 'display' } });
+    L.jump({ view: 'classic', viewPicked: true, modal: { kind: 'settings', tab: 'display' } });
   });
   await expect(page.getByText('Play offline')).toBeVisible();
   await page.getByRole('radiogroup', { name: 'Data saver' }).getByRole('radio', { name: 'On' }).click();

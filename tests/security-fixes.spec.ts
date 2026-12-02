@@ -92,7 +92,7 @@ test('in the game: a theft last night shows on PROGRESS, and Security shows the 
     ([power]) => {
       const L = (window as unknown as Win).__lima;
       L.jump({
-        view: 'classic',
+        view: 'classic', viewPicked: true,
         coins: 20000,
         power,
         life: { day: 3, started: 2, date: new Date().toISOString().slice(0, 10) },
@@ -106,7 +106,7 @@ test('in the game: a theft last night shows on PROGRESS, and Security shows the 
   await page.evaluate(
     ([power]) => {
       const L = (window as unknown as Win).__lima;
-      L.jump({ view: 'classic', coins: 20000, power, life: { day: 9, started: 2, date: new Date().toISOString().slice(0, 10) }, modal: { kind: 'security', tab: 'protect' } });
+      L.jump({ view: 'classic', viewPicked: true, coins: 20000, power, life: { day: 9, started: 2, date: new Date().toISOString().slice(0, 10) }, modal: { kind: 'security', tab: 'protect' } });
     },
     [LIT] as const,
   );
@@ -119,7 +119,7 @@ test('Protect shows each measure as a card with a real photo of what is bought, 
   await boot(page);
   await page.evaluate(() => {
     const L = (window as unknown as Win).__lima;
-    L.jump({ view: 'classic', coins: 20000, life: { day: 9, started: 2, date: new Date().toISOString().slice(0, 10) }, modal: { kind: 'security', tab: 'protect' } });
+    L.jump({ view: 'classic', viewPicked: true, coins: 20000, life: { day: 9, started: 2, date: new Date().toISOString().slice(0, 10) }, modal: { kind: 'security', tab: 'protect' } });
   });
   const cards = page.locator('.sc-card');
   await expect(cards).toHaveCount(9); // the GPS tracker shows only with the tractor business

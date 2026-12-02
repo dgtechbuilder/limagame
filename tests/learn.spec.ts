@@ -117,7 +117,7 @@ test('the farm update teaches fertilizer, pesticide and herbicide; an ⓘ opens 
 
 test('in the Shop, an ⓘ explains a fertilizer without buying it; the Farm words page finds any word', async ({ page }) => {
   await boot(page);
-  await page.evaluate(() => (window as unknown as Win).__lima.jump({ fs: { phase: 'done', at: 'first', opened: true }, view: 'classic', coins: 500 }));
+  await page.evaluate(() => (window as unknown as Win).__lima.jump({ fs: { phase: 'done', at: 'first', opened: true }, view: 'classic', viewPicked: true, coins: 500 }));
   await page.evaluate(() => (window as unknown as Win).__lima.dispatch({ type: 'open', modal: { kind: 'shop', tab: 'fertilizer' } }));
   const before = (await state(page)).coins;
   await page.locator('[data-option="npk"] [data-term="npk"]').click();
