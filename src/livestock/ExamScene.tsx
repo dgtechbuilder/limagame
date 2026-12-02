@@ -39,15 +39,15 @@ const SCENES: Partial<Record<SubjectId, Scene>> = {
 
 /* What is being examined, drawn in SVG on a 480 × 270 scene in the game's ink-outline style: a cow in her pen (a
    feed trough, a milk pail, a water trough and the tank), a hen in the coop (the perch, the nest boxes and the egg
-   tray), or one of the farm's machines and places (src/inspect/scenes). Each sign of a problem (exam.ts Mark) is drawn on the body where a vet would see it, and moves where it
-   moves: the flank heaves, tears and drips fall, a hurt foot is held up. Early signs (src/inspect/early.ts) are drawn
+   tray), or one of the farm's machines and places (src/inspect/scenes). The cow and the hen are real pictures with
+   nothing drawn over them: their signs are told on the card, pointed at on the picture. On the machines and places
+   each sign of a problem is drawn where it shows. Early signs (src/inspect/early.ts) are drawn
    smaller, where a full check finds them: ticks in an ear, a dripping valve, a cracked perch. The parts are where the
    subject's parts (src/inspect/subjects.ts) put the camera. */
 
 const W = 480;
 const H = 270;
 const SW = 1.3;
-const HOOF = '#4e3e31';
 
 export interface SceneProps {
   subject: SubjectId;
@@ -271,162 +271,18 @@ function Pen({ uid, m, e }: { uid: string; m: Set<Mark>; e: Set<string> }) {
 
 
 /* The cow: Dean's picture of a brown cow (its white and the generator's watermark cut away), placed on the 480 × 270
-   scene with her muzzle at the left and her hooves on the ground. Signs are drawn over the picture where a vet sees
-   them: tears and flies at the eye, a runny nose, an open mouth, the lump under the ear, ticks in the ear, a swollen
-   quarter, a sore or overgrown hoof, a bloated left flank, fast breathing, fever and the thermometer under the tail. */
+   scene with her muzzle at the left and her hooves on the ground. Nothing is drawn over her (Dean, 2026-12-01): the
+   examination points at the part on the picture itself and the card says what is seen there. Only her breathing
+   moves the picture, faster when she breathes hard. */
 const COW_IMG = { x: 66, y: 38.4, w: 320, h: 201.6 };
-const COW_COAT = '#a8561e';
 
-function Cow({ m, e }: { uid: string; m: Set<Mark>; e: Set<string> }) {
-  const fast = m.has('fastBreath');
-  const open = m.has('pant') || m.has('tongueBlisters');
+function Cow({ m }: { uid: string; m: Set<Mark>; e: Set<string> }) {
+  const fast = m.has('fastBreath') || m.has('pant');
   return (
     <g>
       <ellipse cx={262} cy={238} rx={116} ry={7} fill="rgba(60,40,30,0.18)" stroke="none" />
-      {/* her body, breathing */}
       <g className={`ex-breathe${fast ? ' is-fast' : ''}`}>
         <image href={cowUrl} x={COW_IMG.x} y={COW_IMG.y} width={COW_IMG.w} height={COW_IMG.h} preserveAspectRatio="none" />
-        {m.has('bloat') && (
-          <g transform="translate(-13 -16)">
-            <path d="M262,90 C266,56 330,52 346,90 Z" fill={COW_COAT} />
-            <path d="M282,74 C292,66 312,66 322,74" fill="none" stroke="#7a3a12" strokeWidth={1} />
-            <Drum />
-          </g>
-        )}
-        {/* the ribs, seen when she breathes hard */}
-        {fast && <path d="M188,104 C198,118 200,136 194,154 M202,100 C212,116 214,136 208,156 M216,98 C226,114 228,134 222,154" fill="none" stroke="#6e3210" strokeWidth={1.2} />}
-      </g>
-      {/* the udder: a swollen, hot quarter; a cracked teat */}
-      <g transform="translate(28 -26)">
-        {m.has('quarter') && (
-          <g>
-            <ellipse cx={304} cy={182} rx={12} ry={11} fill="#d28272" />
-            <rect x={304} y={190} width={4.5} height={9} rx={2} fill="#dda99f" />
-            <path className="ex-haze" d="M298,170 q2,-4 0,-8 q-2,-4 0,-8 M308,170 q2,-4 0,-8 q-2,-4 0,-8" fill="none" stroke="#ce6a56" strokeWidth={1} />
-          </g>
-        )}
-        {e.has('teatCrack') && (
-          <g>
-            <path d="M283.4,191 C285,192 286,193.6 287.4,194.6" fill="none" stroke="#9e4534" strokeWidth={0.9} />
-            <path d="M282.6,186 C285,185 288,186 289,189 L284,190 Z" fill="#836949" stroke="none" opacity={0.85} />
-          </g>
-        )}
-      </g>
-      {/* the front hoof: sore and blistered, or grown too long */}
-      {m.has('hoofBlisters') && (
-        <g>
-          <ellipse className="ex-glow" cx={206} cy={232} rx={12} ry={7} fill="rgba(229,84,63,0.3)" stroke="none" />
-          <g fill="#fdf6f0" strokeWidth={0.8}>
-            <circle cx={202} cy={232} r={1.8} />
-            <circle cx={208} cy={234} r={1.5} />
-            <circle cx={212} cy={231} r={1.3} />
-          </g>
-        </g>
-      )}
-      {/* kicking up at her belly: the back leg's swing */}
-      {m.has('kick') && <path className="ex-tap" d="M346,206 a14,14 0 0 0 4,-22 M354,212 a22,22 0 0 0 6,-34" fill="none" stroke="#964b3c" strokeWidth={1.4} />}
-      {e.has('longHoof') && <path d="M178,229 C171,232 167,236 165,239 C169,238 173,237 176,237 Z" fill={HOOF} strokeWidth={1} transform="translate(0 -1)" />}
-      {/* ticks in the ear */}
-      {e.has('ticks') && (
-        <g fill="#2e1d12" strokeWidth={0.6} transform="translate(-34 -33)">
-          <ellipse cx={148} cy={99.5} rx={2} ry={1.5} />
-          <ellipse cx={153.5} cy={98.4} rx={2.3} ry={1.7} />
-          <ellipse cx={157.6} cy={99.6} rx={1.7} ry={1.3} />
-        </g>
-      )}
-      {/* the swollen lymph node, under the ear behind the jaw */}
-      {m.has('lump') && (
-        <g transform="translate(-11 -33)">
-          <ellipse className="ex-glow" cx={138} cy={126} rx={15} ry={12} fill="rgba(229,84,63,0.3)" stroke="none" />
-          <path d="M126,124 C126,114 134,110 142,112 C152,114 154,126 150,134 C144,140 130,138 126,124 Z" fill="#c9733c" />
-          <path d="M131,119 C135,115 142,115 146,118" fill="none" stroke="#8a4318" strokeWidth={1} />
-        </g>
-      )}
-      {/* the mouth: open, panting or sore */}
-      {open && (
-        <g transform="translate(-11 -42)">
-          <path d="M78,155 C86,154 98,155 106,152 L104,162 C96,168 84,168 78,163 Z" fill="#623c35" />
-          <path d="M80,158 C80,170 86,178 92,176 C98,174 98,166 94,159 Z" fill={m.has('tongueBlisters') ? '#dba296' : '#e0a599'} />
-          {m.has('tongueBlisters') && (
-            <g fill="#fdf6f0" strokeWidth={0.8}>
-              <circle cx={86} cy={165} r={2.2} />
-              <circle cx={91} cy={170} r={1.8} />
-              <circle cx={84} cy={171} r={1.5} />
-              <circle cx={100} cy={157} r={1.4} />
-            </g>
-          )}
-          <path className="ex-drool" d="M88,176 C88,186 89,194 88,202 M95,172 C96,180 97,186 96,192" fill="none" stroke="#d0e1d0" strokeWidth={1.4} />
-        </g>
-      )}
-      {/* at the eye */}
-      <g transform="translate(-15 -27)">
-        {e.has('flies') && (
-          <g className="ex-fly">
-            {[
-              [119, 101],
-              [103, 113],
-              [117, 113],
-            ].map(([x, y]) => (
-              <g key={x * y}>
-                <circle cx={x} cy={y} r={1.3} fill={INK} stroke="none" />
-                <path d={`M${x - 1},${y - 1.6} l-1.6,-1.6 M${x + 1},${y - 1.6} l1.6,-1.6`} strokeWidth={0.6} />
-              </g>
-            ))}
-          </g>
-        )}
-        {m.has('tears') && (
-          <g>
-            <path d="M107,111 C104,118 104,126 101,134" fill="none" stroke="#adccad" strokeWidth={2} />
-            <path className="ex-drip" d="M101,134 c-2,3 -2,5 0,6 c2,-1 2,-3 0,-6 Z" fill="#adccad" strokeWidth={0.8} />
-          </g>
-        )}
-      </g>
-      {m.has('runny') && (
-        <g transform="translate(-12 -41)">
-          <path d="M80,148 C79,152 79,156 80,158" fill="none" stroke="#d0e1d0" strokeWidth={2.2} />
-          <path className="ex-drip is-slow" d="M80,158 c-2.4,3.4 -2.4,6 0,7 c2.4,-1 2.4,-3.6 0,-7 Z" fill="#d0e1d0" strokeWidth={0.8} />
-        </g>
-      )}
-      {m.has('pant') && <Puffs x={61} y={118} />}
-      {fast && <Puffs x={58} y={103} />}
-      {m.has('fever') && <Fever />}
-    </g>
-  );
-}
-
-function Drum() {
-  return (
-    <g className="ex-tap" fill="none" stroke="#964b3c" strokeWidth={1.2}>
-      <path d="M300,40 a8,8 0 0 1 0,14 M306,36 a14,14 0 0 1 0,22" />
-      <path d="M294,40 a8,8 0 0 0 0,14 M288,36 a14,14 0 0 0 0,22" />
-    </g>
-  );
-}
-
-function Puffs({ x, y }: { x: number; y: number }) {
-  return (
-    <g className="ex-puff" fill="rgba(255,255,255,0.75)" stroke="rgba(42,23,48,0.35)" strokeWidth={0.8}>
-      <circle cx={x - 8} cy={y} r={3} />
-      <circle cx={x - 15} cy={y - 3} r={4} />
-      <circle cx={x - 23} cy={y - 7} r={4.6} />
-    </g>
-  );
-}
-
-function Fever() {
-  return (
-    <g>
-      <g className="ex-haze" fill="none" stroke="#ce6a56" strokeWidth={1.2} opacity={0.75} transform="translate(0 -22)">
-        <path d="M200,74 q4,-6 0,-12 q-4,-6 0,-12" />
-        <path d="M250,72 q4,-6 0,-12 q-4,-6 0,-12" />
-        <path d="M300,72 q4,-6 0,-12 q-4,-6 0,-12" />
-        <path d="M120,78 q4,-6 0,-12 q-4,-6 0,-12" />
-      </g>
-      {/* the thermometer, under the tail */}
-      <g transform="translate(6 -32) rotate(-38 374 112)">
-        <rect x={372} y={84} width={6} height={30} rx={3} fill="#fbf8ee" />
-        <rect x={373.6} y={94} width={2.8} height={18} rx={1.4} fill="#ce6a56" stroke="none" className="ex-mercury" />
-        <circle cx={375} cy={114} r={4} fill="#ce6a56" />
       </g>
     </g>
   );
@@ -666,89 +522,16 @@ function Droppings({ kind }: { kind: 'normal' | 'green' | 'blood' }) {
 
 /* The hen: Dean's illustration (Unsplash, "A brown hen standing on a white background",
    https://unsplash.com/illustrations/a-brown-hen-standing-on-a-white-background-aKxMB1LBK3U), its white cut away,
-   placed on the 480 × 270 scene. The head is a second copy of the picture clipped to a circle, so a sick hen's pose can
-   move it (upside down, turned back to peck, stretched forward to gasp) while the body stays. Signs are drawn over
-   the picture where they show: a pale comb, a half-shut eye, egg on the beak, a bare vent, scaly legs. */
+   placed on the 480 × 270 scene. Nothing is drawn over her and her pose is not changed (Dean, 2026-12-01): the
+   examination points at the part on the picture itself and the card says what is seen there. */
 const HEN_IMG = { x: 150, y: 43, w: 171, h: 197 };
-/** the head's centre, and how far round it the head copy reaches */
-const HEN_HEAD = { x: 166, y: 64, r: 21 };
 
-function Hen({ uid, m, e }: { uid: string; m: Set<Mark>; e: Set<string> }) {
-  const ruffled = m.has('ruffled');
-  // the head's pose: upside down (a twisted neck), turned back to peck its feathers, stretched out gasping, or low and hunched
-  const head = m.has('twist')
-    ? `rotate(165 ${HEN_HEAD.x} ${HEN_HEAD.y})`
-    : m.has('pecking')
-      ? `translate(238 104) scale(-1 1) rotate(-20) translate(${-HEN_HEAD.x} ${-HEN_HEAD.y})`
-      : m.has('gasp')
-        ? 'translate(-6 -4)'
-        : ruffled
-          ? 'translate(0 10)'
-          : undefined;
-  const img = <image href={henUrl} x={HEN_IMG.x} y={HEN_IMG.y} width={HEN_IMG.w} height={HEN_IMG.h} preserveAspectRatio="none" />;
+function Hen(_: { uid: string; m: Set<Mark>; e: Set<string> }) {
   return (
     <g>
-      <defs>
-        <clipPath id={`${uid}-head`}>
-          <circle cx={HEN_HEAD.x} cy={HEN_HEAD.y} r={HEN_HEAD.r} />
-        </clipPath>
-        <clipPath id={`${uid}-body`}>
-          <path d={`M0,0 H480 V270 H0 Z M${HEN_HEAD.x - HEN_HEAD.r},${HEN_HEAD.y} a${HEN_HEAD.r},${HEN_HEAD.r} 0 1 0 ${HEN_HEAD.r * 2},0 a${HEN_HEAD.r},${HEN_HEAD.r} 0 1 0 ${-HEN_HEAD.r * 2},0 Z`} clipRule="evenodd" />
-        </clipPath>
-      </defs>
       <ellipse cx={228} cy={239} rx={58} ry={6} fill="rgba(60,40,30,0.18)" stroke="none" />
-      <g className={ruffled ? 'ex-shiver' : undefined} transform={ruffled ? 'translate(0 8)' : undefined}>
-        {ruffled && <path d={ruffle()} fill="#b5602f" opacity={0.9} />}
-        <g clipPath={head ? `url(#${uid}-body)` : undefined}>{img}</g>
-        {/* the neck under a head that has moved */}
-        {head && <path d="M156,70 C160,84 172,92 184,94 L190,76 C182,72 172,66 166,58 Z" fill="#9b3c15" stroke="none" />}
-        {e.has('scalyLegs') && <path d="M219,207 l6,-1 M219,213 l6,-1 M219,219 l6,-1 M237,210 l6,1 M237,216 l6,1 M237,222 l6,1" fill="none" stroke="#705222" strokeWidth={1.2} />}
-        {m.has('bareVent') ? (
-          <g>
-            <ellipse cx={276} cy={170} rx={12} ry={9} fill="#e7b8af" />
-            <g fill="#b55f4e" stroke="none">
-              <circle cx={272} cy={168} r={1.3} />
-              <circle cx={279} cy={173} r={1.1} />
-              <circle cx={282} cy={167} r={0.9} />
-            </g>
-          </g>
-        ) : null}
-      </g>
-      <g transform={head}>
-        {head && <g clipPath={`url(#${uid}-head)`}>{img}</g>}
-        {m.has('pale') && (
-          <g fill="#f4d3cb" stroke="none" opacity={0.82}>
-            <ellipse cx={166} cy={53} rx={11} ry={8.5} transform="rotate(-18 166 53)" />
-            <ellipse cx={166.5} cy={76} rx={6.5} ry={7} />
-          </g>
-        )}
-        {e.has('combScab') && <ellipse cx={170} cy={49} rx={2.2} ry={1.7} fill="#442c28" strokeWidth={0.6} />}
-        {m.has('halfShut') && <path d="M167,63.4 A4,4 0 0 1 175,63.4 Z" fill="#9b3c15" strokeWidth={0.9} />}
-        {m.has('eggBeak') && (
-          <g strokeWidth={0.8}>
-            <path d="M151,67 C155,63 163,64 165,69 C161,73 153,73 151,67 Z" fill="#e0ae2e" />
-            <path className="ex-drip is-slow" d="M157,72 c-1.6,2.6 -1.6,4.2 0,5 c1.6,-0.8 1.6,-2.4 0,-5 Z" fill="#e0ae2e" />
-          </g>
-        )}
-        {m.has('gasp') && <Puffs x={150} y={72} />}
-      </g>
-      {m.has('pecking') && (
-        <g className="ex-float" fill="#ba6d3e" strokeWidth={0.7}>
-          <path d="M252,126 c4,-4 10,-2 8,4 c-4,2 -8,0 -8,-4 Z" />
-          <path d="M226,118 c3,-3 8,-1 6,3 c-3,2 -6,0 -6,-3 Z" />
-        </g>
-      )}
+      <image href={henUrl} x={HEN_IMG.x} y={HEN_IMG.y} width={HEN_IMG.w} height={HEN_IMG.h} preserveAspectRatio="none" />
     </g>
   );
 }
 
-/** Feathers standing up round the body's top edge. */
-function ruffle() {
-  const pts: string[] = [];
-  for (let i = 0; i <= 16; i++) {
-    const a = Math.PI + (i / 16) * Math.PI;
-    const r = i % 2 ? 50 : 58;
-    pts.push(`${(240 + Math.cos(a) * (r + 22)).toFixed(1)},${(160 + Math.sin(a) * (r - 14)).toFixed(1)}`);
-  }
-  return `M${pts.join(' L')} Z`;
-}

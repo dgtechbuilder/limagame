@@ -2206,6 +2206,13 @@ button.card:active { transform: scale(0.98); }
 }
 /* the badge and its rays sit above the kicker, clear of every line of text */
 .success-badge { position: absolute; left: 50%; top: -40px; translate: -50% 0; width: 60px; height: 60px; display: grid; place-items: center; }
+.night-badge {
+  width: 46px; height: 46px; border-radius: 100px; background-color: #fbf3df; background-repeat: no-repeat;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+/* the brown cow's head and the brown hen's head and breast, from the examination pictures */
+.night-badge.is-cow { background-size: 330% auto; background-position: 0% 8%; }
+.night-badge.is-hen { background-size: 190% auto; background-position: 0% 4%; }
 .success-disc {
   position: relative; width: 56px; height: 56px; border-radius: 100px; display: grid; place-items: center;
   background: radial-gradient(circle at 35% 30%, #63d44a, #2f9b14 70%); border: 3px solid #fff;

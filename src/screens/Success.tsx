@@ -4,7 +4,8 @@ import { SuccessCard } from '../components/Success';
 import { Coin, Img, Stars, fmt } from '../components/ui';
 import { PROCESSES, SHOP_TABS, STORAGE_OPTIONS } from '../data';
 import { money } from '../money';
-import { NightScene, sceneOf } from '../security/NightScene';
+import { NightScene, animalOf, sceneOf } from '../security/NightScene';
+import { COW_PHOTO, HEN_PHOTO } from '../security/animalPhotos';
 import { courseOf, dayText } from '../training/data';
 import { MORNING_KINDS, type Action, type GameState, type Success } from '../state';
 
@@ -185,12 +186,15 @@ function NightNews({ x, dispatch, done }: Each<'night'>) {
     return () => clearTimeout(t);
   }, [at, scenes.length]);
   const shown = scenes[Math.min(at, scenes.length - 1)];
+  // the badge: the real picture of the animal the news is about (the brown cow or the brown hen)
+  const animal = shown ? animalOf(shown.scene) : null;
+  const photo = animal === 'cow' ? COW_PHOTO : animal === 'hen' ? HEN_PHOTO : '';
   return (
     <SuccessCard
       tone="gold"
       kicker={x.nights > 1 ? `While you were away: ${x.nights} nights` : `Good morning · day ${x.day}`}
       title={theft ? 'Trouble in the night' : sick ? 'News from the animals' : 'The night’s news'}
-      badge={<span style={{ fontSize: 20.5 }}>{theft ? '🛡' : '🐄'}</span>}
+      badge={photo ? <span className={`night-badge is-${animal}`} style={{ backgroundImage: `url(${photo})` }} aria-hidden="true" /> : <span style={{ fontSize: 20.5 }}>{theft ? '🛡' : '🐄'}</span>}
       highlight={lost ? { label: 'Lost in the night', value: coins(lost) } : undefined}
       actions={[
         { label: 'Back to the farm', plain: true, onClick: done },
