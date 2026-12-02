@@ -277,7 +277,20 @@ export function sellLarder<S extends LifeHost>(s: S): Patch<S> {
   return { state: { ...s, coins: s.coins + earned, life }, text: `${k.milk} L of milk to the dairy and ${k.eggs} eggs to the shop · +${earned}` };
 }
 
-/** Pick a fix for a problem showing: the right one clears it; a wrong one costs what it costs, and it stays. */
+/** The wrong fixes tried on the problem showing now (a right fix ends a bout: older saves kept the tries of the
+    bouts before it, which must not grey out today's choices). */
+export function triedNow(l: Pick<LifeState, 'tried'>, id: IssueId): string[] {
+  const all = l.tried[id] ?? [];
+  const fixes = issueOf(id).fixes;
+  let from = 0;
+  all.forEach((f, i) => {
+    if (fixes.find(x => x.id === f)?.right) from = i + 1;
+  });
+  return all.slice(from);
+}
+
+/** Pick a fix for a problem showing: the right one clears it; a wrong one costs what it costs, and it stays, with
+    the other fixes still there to pick. */
 export function fixIssue<S extends LifeHost>(s: S, id: IssueId, fixId: string): Patch<S> & { right?: boolean } {
   const l = lifeOf(s.life);
   if (!l.issues.some(i => i.id === id)) return { error: 'That has cleared up already' };
@@ -294,6 +307,8 @@ export function fixIssue<S extends LifeHost>(s: S, id: IssueId, fixId: string): 
   const life: LifeState = {
     ...base,
     issues: l.issues.filter(i => i.id !== id),
+    // the bout is over: when it comes back, every fix can be picked again
+    tried: Object.fromEntries(Object.entries(tried).filter(([k]) => k !== id)),
     health: { ...l.health, [g]: Math.min(100, l.health[g] + 10) },
     totals: { ...base.totals, fixed: base.totals.fixed + 1 },
     log: [{ day: l.day, text: `${issue.name}: ${fix.label.toLowerCase()}` }, ...l.log].slice(0, 20),
@@ -445,7 +460,8 @@ export function animalNight<S extends LifeHost>(s: S, seed: string): { state: S;
     health[g] = h;
     if (herd[g] <= 0) issues = issues.filter(i => issueOf(i.id).group !== g);
   }
-  // a new problem, by its signs, for the morning
+  // a new problem, by its signs, for the morning (its fixes all open again)
+  const tried = { ...l.tried };
   const fresh = { ...s, life: { ...l, health, issues }, tank: { ...tank, herd } } as S;
   for (const g of ['cows', 'hens'] as Group[]) {
     if (herd[g] <= 0) continue;
@@ -458,12 +474,14 @@ export function animalNight<S extends LifeHost>(s: S, seed: string): { state: S;
     const pick = pool.find(x => (r -= x.w) < 0) ?? pool[pool.length - 1];
     if (!pick) continue;
     issues.push({ id: pick.id, since: l.day + 1 });
+    delete tried[pick.id];
     events.push({ kind: 'issue', text: `In the morning, the ${g}: ${issueOf(pick.id).signs}`, tip: 'Open Animals › Health to choose what to do.', scene: g === 'cows' ? 'sickCow' : 'sickHen' });
   }
   const life: LifeState = {
     ...l,
     health,
     issues,
+    tried,
     today: { milk: 0, eggs: 0, earned: 0, spent: 0 },
     totals: { ...l.totals, deaths: l.totals.deaths + deaths },
     log: [...events.filter(e => e.kind === 'death' || e.kind === 'issue').map(e => ({ day: l.day, text: e.text })), ...l.log].slice(0, 20),
