@@ -8,7 +8,7 @@ import { COMMON_PLAN, harvestFarm, newTrial, type Trial } from '../src/trials/mo
 import { tankOf } from '../src/water/model';
 import { WATER } from '../src/water/config';
 import { CARE, LIFE, coopOption, issueOf } from '../src/livestock/config';
-import { animalNight, animalWater, careLeft, eggsToday, giveCows, lifeOf, milkToday, type LifeState } from '../src/livestock/model';
+import { animalNight, animalWater, careLeft, eggsToday, giveCows, lifeOf, milkToday, triedNow, type LifeState } from '../src/livestock/model';
 import { MEASURES, STORE_THEFT, measureOf } from '../src/security/config';
 import { cutFor, exposure, harvestLessTheft, securityOf, theftNight } from '../src/security/model';
 
@@ -432,4 +432,46 @@ test('in the game on day 1: the Animals page sells the first milk and eggs', asy
   await expect(page.getByRole('group', { name: "The farm's first milk and eggs" })).toHaveCount(0);
   const s = await state(page);
   expect(s.coins).toBe(20000 + Math.round(16 * LIFE.milk.price + 12 * LIFE.eggs.price));
+});
+
+test('a wrong fix says why and leaves the other fixes to pick, even when the problem came back after an earlier bout', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => {
+    const L = (window as unknown as Win).__lima;
+    // mastitis was treated once before (a wrong try, then the tube): those tries belong to that bout
+    L.jump({ view: 'classic', viewPicked: true, coins: 20000, life: { day: 12, started: 2, date: new Date().toISOString().slice(0, 10), issues: [{ id: 'mastitis', since: 11 }], tried: { mastitis: ['sell', 'tube'] } }, modal: { kind: 'animals', tab: 'health' } });
+  });
+  await page.getByRole('button', { name: 'Examine the cow up close' }).click();
+  const exam = page.getByRole('dialog', { name: 'Examine the cow' });
+  await exam.getByRole('button', { name: /Start the examination/ }).click();
+  await exam.locator('.ex-hit.is-next').click();
+  await exam.getByRole('button', { name: 'Next ›' }).click();
+  await exam.locator('.ex-hit.is-next').click();
+  await exam.getByRole('button', { name: 'Finish ›' }).click();
+  const side = exam.locator('.ex-side');
+  // a new bout: every fix open
+  for (const b of await side.locator('.lv-fixes button').all()) await expect(b).toBeEnabled();
+  await side.getByRole('button', { name: /Rub salt/ }).click();
+  await expect(side.locator('.lv-wrong')).toContainText('it does not clear the infection');
+  await expect(side.getByRole('button', { name: /Rub salt/ })).toBeDisabled();
+  await expect(side.getByRole('button', { name: /Rub salt/ })).toContainText('tried');
+  await expect(side.getByRole('button', { name: /Keep milking/ })).toBeEnabled();
+  await side.getByRole('button', { name: /Keep milking/ }).click();
+  await expect(side.getByRole('button', { name: /tube of mastitis medicine/ })).toBeEnabled();
+  await side.getByRole('button', { name: /tube of mastitis medicine/ }).click();
+  await expect(exam).toHaveCount(0);
+  const l = lifeOf((await state(page)).life);
+  expect(l.issues).toHaveLength(0);
+  expect(l.tried.mastitis).toBeUndefined();
+});
+
+test('a problem that comes back starts with every fix open', () => {
+  let s = inCare({ issues: [{ id: 'mastitis', since: 2 }] });
+  s = act(s, { type: 'animalFix', issue: 'mastitis', fix: 'salt' });
+  expect(lifeOf(s.life).tried.mastitis).toEqual(['salt']);
+  s = act(s, { type: 'animalFix', issue: 'mastitis', fix: 'tube' });
+  expect(lifeOf(s.life).tried.mastitis).toBeUndefined();
+  // an old save's tries from an earlier bout count only after its right fix
+  expect(triedNow({ tried: { mastitis: ['sell', 'tube', 'salt'] } }, 'mastitis')).toEqual(['salt']);
+  expect(triedNow({ tried: { mastitis: ['sell', 'tube'] } }, 'mastitis')).toEqual([]);
 });

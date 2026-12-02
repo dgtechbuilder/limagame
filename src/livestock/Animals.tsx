@@ -36,6 +36,7 @@ import {
   milkToday,
   preventCost,
   preventLeft,
+  triedNow,
 } from './model';
 import { roll } from './rand';
 import { Exam } from './Exam';
@@ -142,9 +143,9 @@ function Meter({ value, label }: { value: number; label: string }) {
   );
 }
 
-function Btn({ children, onClick, disabled, label, tone }: { children: ReactNode; onClick: () => void; disabled?: boolean; label?: string; tone?: 'go' | 'quiet' }) {
+function Btn({ children, onClick, disabled, label, tone, tried }: { children: ReactNode; onClick: () => void; disabled?: boolean; label?: string; tone?: 'go' | 'quiet'; tried?: boolean }) {
   return (
-    <button type="button" className={`lv-btn${tone ? ` is-${tone}` : ''}`} onClick={onClick} disabled={disabled} aria-label={label}>
+    <button type="button" className={`lv-btn${tone ? ` is-${tone}` : ''}${tried ? ' is-tried' : ''}`} onClick={onClick} disabled={disabled} aria-label={label}>
       {children}
     </button>
   );
@@ -260,23 +261,33 @@ function shuffled(id: IssueId, since: number) {
   return [...issueOf(id).fixes].map((f, i) => ({ f, k: roll(`${id}:${since}:${i}`) })).sort((a, b) => a.k - b.k).map(x => x.f);
 }
 
-/** The fix to choose for a problem: the last wrong one's lesson, the three fixes, and its name once one was tried. */
+/** The fix to choose for a problem: the last wrong one's lesson, the fixes (a wrong one tried is marked and greyed,
+    the rest stay open until the right one is picked), and its name once one was tried. */
 function Fixes({ s, dispatch, id, since }: { s: GameState; dispatch: Dispatch<Action>; id: IssueId; since: number }) {
   const l = lifeOf(s.life);
   const open = careOpen(s);
   const def = issueOf(id);
-  const tried = l.tried[id] ?? [];
+  const tried = triedNow(l, id);
   const last = tried.length ? def.fixes.find(f => f.id === tried[tried.length - 1]) : null;
   return (
     <>
-      {last && !last.right && <p className="lv-wrong">Not that: {last.lesson}</p>}
+      {last && !last.right && (
+        <p className="lv-wrong" role="status">
+          Not that: {last.lesson} Pick again.
+        </p>
+      )}
       <div className="lv-fixes" role="group" aria-label="Choose the fix">
-        {shuffled(id, since).map(f => (
-          <Btn key={f.id} disabled={!open || tried.includes(f.id)} onClick={() => dispatch({ type: 'animalFix', issue: id, fix: f.id })}>
-            {f.label}
-            {f.cost ? ` · ${money(f.cost)}` : ''}
-          </Btn>
-        ))}
+        {shuffled(id, since).map(f => {
+          const wrong = tried.includes(f.id);
+          return (
+            <Btn key={f.id} tried={wrong} disabled={!open || wrong} onClick={() => dispatch({ type: 'animalFix', issue: id, fix: f.id })}>
+              {wrong ? '✕ ' : ''}
+              {f.label}
+              {f.cost ? ` · ${money(f.cost)}` : ''}
+              {wrong ? ' · tried' : ''}
+            </Btn>
+          );
+        })}
       </div>
       {tried.length > 0 && (
         <p className="lv-hint">

@@ -3028,6 +3028,8 @@ a.ach-claim.pj-mail { display: inline-flex; align-items: center; text-decoration
 .lv-signs { margin: 4px 0; font-size: 8px; line-height: 1.45; }
 .lv-fixes { display: flex; flex-direction: column; gap: 4px; }
 .lv-fixes .lv-btn { width: 100%; }
+/* a wrong fix already tried: crossed and greyed; the others stay bright to pick */
+.lv-fixes .lv-btn.is-tried { background: #f3e4dc; border-color: #e2c3b4; color: #9a3b26; text-decoration: line-through; text-decoration-color: rgba(154, 59, 38, 0.5); }
 .lv-wrong { margin: 2px 0 5px; padding: 4px 8px; border-radius: 8px; background: #fcefe8; color: #9a3b26; font-size: 7.5px; line-height: 1.4; }
 .lv-hint { margin: 5px 0 0; font-size: 7px; opacity: 0.85; }
 .lv-log { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 7px; line-height: 1.35; }
