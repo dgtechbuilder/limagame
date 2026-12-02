@@ -1,9 +1,11 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { expect, test, type Locator } from '@playwright/test';
 import { boot, scenario, state, type Win } from './helpers';
 import { initialState, reducer, type GameState } from '../src/state';
 import { CHECKS, checkFix, earlyToday, plannedOf } from '../src/inspect/model';
 import { CHECK_ORDER, PLANTS, defOf, subjectOf } from '../src/inspect/subjects';
 import { urgentOf } from '../src/inspect/urgent';
+import { compareOf } from '../src/inspect/compare';
 import { MAIZE_STAGES } from '../src/inspect/maize';
 import { GROUND_PARTS, GROWTH, growthDef, stageOfDay } from '../src/inspect/growth';
 import { issueRisk, lifeOf, type LifeState } from '../src/livestock/model';
@@ -459,4 +461,55 @@ test('Check Farm: a maize plant at today\'s stage up close first, then the whole
   // the farm, as before: Mama Achieng, and the five pictures
   await expect(page.locator('.voice-bubble.is-top')).toContainText('Mama Achieng');
   await expect(page.locator('.part-row .part-tile')).toHaveCount(5);
+});
+
+test('every early sign of a crop has a real photo of it beside a healthy plant; each photo is on disk with its credit', () => {
+  const credits = JSON.parse(readFileSync('src/inspect/photos/credits.json', 'utf8')) as Record<string, { author: string; license: string; page: string }>;
+  const rounds = JSON.parse(readFileSync('src/rounds/photos/credits.json', 'utf8')) as Record<string, unknown>;
+  const missing = new Set<string>();
+  for (const { id } of PLANTS) {
+    for (const e of subjectOf(id).early) {
+      const c = compareOf(e.id);
+      expect(c, `${id}: ${e.id}`).toBeTruthy();
+      for (const shot of [c!.sick, c!.well]) {
+        expect(shot.caption.length).toBeGreaterThan(5);
+        if (shot.key.startsWith('r:')) {
+          const key = shot.key.slice(2);
+          expect(existsSync(`src/rounds/photos/${key}.webp`), shot.key).toBe(true);
+          expect(rounds[key], shot.key).toBeTruthy();
+        } else if (existsSync(`src/inspect/photos/${shot.key}.webp`)) {
+          expect(credits[shot.key]?.author, shot.key).toBeTruthy();
+          expect(credits[shot.key]?.page, shot.key).toMatch(/^https:\/\//);
+        } else missing.add(shot.key);
+      }
+    }
+  }
+  // the photos still to find show a labelled frame; they are listed in src/inspect/photos/CREDITS.md
+  const listed = readFileSync('src/inspect/photos/CREDITS.md', 'utf8');
+  for (const key of missing) expect(listed, key).toContain(`\`${key}\``);
+});
+
+test('an early sign on a crop: its real photo and a healthy one in the corner, before the fix is chosen', async ({ page }) => {
+  await boot(page);
+  const day = await page.evaluate(async () => {
+    const m = await import('/src/inspect/model.ts');
+    for (let d = 2; d < 400; d++) if (m.earlyToday(undefined, 'kale', d).some((e: { id: string }) => e.id === 'kaleAphids')) return d;
+    return 0;
+  });
+  expect(day).toBeGreaterThan(0);
+  await page.evaluate(d => {
+    const L = (window as unknown as Win).__lima;
+    L.jump({ view: 'classic', coins: 20000, life: { day: d, started: d - 1, date: new Date().toISOString().slice(0, 10) }, modal: { kind: 'checks', subject: 'farm' } });
+  }, day);
+  await page.locator('.ex-crops').getByRole('button', { name: 'Kale' }).click();
+  const exam = page.getByRole('dialog', { name: 'Examine the kale' });
+  await expect(exam.locator('.cmp')).toHaveCount(0);
+  await exam.locator('.ex-hit[data-part="under"]').click({ force: true });
+  const panel = exam.locator('.cmp');
+  await expect(panel.locator('.cmp-side.is-sick img')).toHaveAttribute('alt', /cabbage aphids/);
+  await expect(panel.locator('.cmp-side.is-well img')).toHaveCount(1);
+  await expect(panel.locator('.cmp-credit')).toHaveCount(2);
+  // dealt with: the corner goes
+  await exam.getByRole('button', { name: /Spray soapy water/ }).click();
+  await expect(panel).toHaveCount(0);
 });

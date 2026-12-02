@@ -9,6 +9,8 @@ import { CHECKS, checksOf, earlyToday, keyOf, type Shown } from '../inspect/mode
 import { defOf } from '../inspect/subjects';
 import { growthOf, type Stage } from '../inspect/growth';
 import { artOf } from '../inspect/growthArt';
+import { ComparePanel } from '../inspect/ComparePanel';
+import { compareOf } from '../inspect/compare';
 import type { Part, SubjectId } from '../inspect/types';
 import { LIFE, type IssueId } from './config';
 import { ExamScene } from './ExamScene';
@@ -439,11 +441,14 @@ export function Exam({ s, dispatch, subject, issue = null, since = 0, onClose, d
   const amber = [...new Set(showing.filter(e => seen.has(e.part)).map(e => e.part))];
   const redSeen = [...red].filter(id => seen.has(id)).length;
   const focus = lookPart?.id ?? sweepPart ?? null;
+  // the sign waiting for a choice (fix, plan or leave): a crop's has real photos of it beside a healthy plant
+  const choosing = work ? undefined : mode === 'sweep' ? sweepSign : lookSigns.find(e => !isFixed(e));
+  const compare = choosing && compareOf(choosing.id) ? choosing.id : null;
 
   // over the whole game screen, not just the page under it (the stage is the phone-shaped frame)
   const host = typeof document !== 'undefined' ? document.querySelector('.stage') : null;
   const view = (
-    <div className={`ex is-${mode}${film ? ' is-film' : ''}`} role="dialog" aria-modal="true" aria-label={def.title}>
+    <div className={`ex is-${mode}${film ? ' is-film' : ''}${compare ? ' has-cmp' : ''}`} role="dialog" aria-modal="true" aria-label={def.title}>
       <div
         ref={stage}
         className={`ex-stage is-${subject}${dragging ? ' is-dragging' : ''}${canLook ? ' can-look' : ''}`}
@@ -681,6 +686,7 @@ export function Exam({ s, dispatch, subject, issue = null, since = 0, onClose, d
           )}
         </div>
       )}
+      {compare && <ComparePanel id={compare} />}
       {canLook && (
         <div className="ex-zoom">
           <button type="button" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.4)}>
