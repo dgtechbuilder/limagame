@@ -165,6 +165,11 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
   const [today, setToday] = useState(dayNumber());
   const [hint, setHint] = useState<{ text: string; id: number } | null>(null);
   const [atSign, setAtSign] = useState(-1);
+  /** the planted farm whose beds the farmer is on (-1: none) */
+  const [atBed, setAtBed] = useState(-1);
+  /** the check that popped up when the farmer walked onto a farm's beds: offered once per farm a day, until answered */
+  const [bedOffer, setBedOffer] = useState<number | null>(null);
+  const bedOffered = useRef(new Set<string>());
   /** a farm being checked: step 1, one of its plants up close (`plant`), then step 2, the whole farm */
   const [checking, setChecking] = useState<{ farm: number; day: number; second: boolean; plant?: boolean } | null>(null);
   const [checkedAt, setCheckedAt] = useState<Record<string, number>>({});
@@ -256,6 +261,7 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
           openCheck(f);
         }
       },
+      bed: f => setAtBed(f),
       hint: say,
       arrived: () => {
         // walked to the tractor from the HUD or the menu: hop on
@@ -1108,12 +1114,28 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
     }
   };
 
+  // Walking onto (or across) a farm's beds pops up that farm's check, so the farmer need not find the clipboard sign
+  // first. Once per farm a day, and only before the first look of the day; not on a walk the task card is leading.
+  useEffect(() => {
+    if (atBed < 0 || !t || t.phase !== 'growing' || day < 1 || day > CHECK_DAYS) return;
+    if (intent.current !== null || t.checks[checkKey(atBed, day)]) return;
+    const key = `${t.cycle}:${atBed}:${day}`;
+    if (bedOffered.current.has(key)) return;
+    bedOffered.current.add(key);
+    setBedOffer(atBed);
+  }, [atBed, day, t]);
+
   /* ---------------- the HUD ---------------- */
 
   const signFarm = atSign;
   const signRec = t && signFarm >= 0 && day >= 1 && day <= CHECK_DAYS ? t.checks[checkKey(signFarm, day)] : undefined;
   const wait = signFarm >= 0 && signRec && !signRec.right ? Math.max(0, CHECK_WAIT_S - Math.floor((now - (checkedAt[`${signFarm}:${day}`] ?? 0)) / 1000)) : 0;
   const showCheck = !!t && t.phase === 'growing' && signFarm >= 0 && day >= 1 && day <= CHECK_DAYS && !signRec?.right && !checking;
+  // the bed pop-up gives way once the farm has had its look today, or at its sign (the sign's own button is there)
+  const offerFarm =
+    bedOffer !== null && !!t && t.phase === 'growing' && day >= 1 && day <= CHECK_DAYS && !t.checks[checkKey(bedOffer, day)] && !(showCheck && signFarm === bedOffer)
+      ? bedOffer
+      : null;
   // Mama Achieng says what she has noticed when the farmer reaches a sign with a check to do
   const signVoice = useMemo(
     () => (t && showCheck && !signRec ? voiceFor(t.cycle, signFarm, day, hazardFor(t, signFarm, day), !!returnedProblem(t, signFarm, day)) : null),
@@ -1518,6 +1540,33 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
         </button>
       )}
 
+      {offerFarm !== null && !working && !tidying && !jobWork && !overlay && !(s.roundsOpen || s.trialsOpen || s.bizOpen || s.modal) && (
+        <div
+          className="bed-check"
+          role="dialog"
+          aria-label={`Check ${farmName(offerFarm)}`}
+        >
+          <ClipboardIcon />
+          <span className="bed-check-text">
+            <b>Check {farmName(offerFarm)}?</b>
+            <i>{CROP_NAME[trialRounds(t!, day)[offerFarm].crop]} · day {day} of {CHECK_DAYS}</i>
+          </span>
+          <button
+            type="button"
+            data-pad-primary
+            className="bed-check-go"
+            onClick={() => {
+              setBedOffer(null);
+              openCheck(offerFarm);
+            }}
+          >
+            Check now
+          </button>
+          <button type="button" className="bed-check-x" aria-label="Not now" onClick={() => setBedOffer(null)}>
+            ×
+          </button>
+        </div>
+      )}
 
       {hub && (
         <div className="abs world-check" style={{ inset: 0 }}>

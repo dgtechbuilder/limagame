@@ -373,6 +373,8 @@ export interface WorldEvents {
   place: (p: Place) => void;
   /** the farmer is at a farm's sign (or left it: -1) */
   sign: (farm: number) => void;
+  /** the farmer walked onto a planted farm's beds (or off them: -1), on foot or just passing across */
+  bed?: (farm: number) => void;
   hint: (text: string) => void;
   arrived?: () => void;
 }
@@ -501,6 +503,7 @@ export class FarmWorld {
   private lastHint = 0;
   private inPlace: Place | null = null;
   private atSign = -1;
+  private atBed = -1;
   private pending = new Map<string, number>();
   /** walking speed multiplier (automated play-tests run faster) */
   speedScale = 1;
@@ -3139,6 +3142,16 @@ export class FarmWorld {
     if (sign !== this.atSign) {
       this.atSign = sign;
       this.ev.sign(sign);
+    }
+    // a farm's beds: walking onto them (or across them) can offer that farm's check (World.tsx)
+    let bed = -1;
+    if (t && t.phase === 'growing' && !this.riding) {
+      const on = plotAt(this.pos.x, this.pos.y);
+      if (on && on.farm < t.plans.length && !isResting(t, on.farm)) bed = on.farm;
+    }
+    if (bed !== this.atBed) {
+      this.atBed = bed;
+      this.ev.bed?.(bed);
     }
   }
 
