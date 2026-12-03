@@ -267,6 +267,14 @@ export function farmAnimals(cows: number, hens: number) {
   } else if (!on && was) window.clearInterval(farmTimer);
 }
 
+/** New animals came in at their enclosure (bought on the 3D farm): a moo or a cluck to greet them. */
+export function arrived(group: 'cows' | 'hens') {
+  log(`arrived:${group}`);
+  if (!running() || gainOf('animals') <= 0) return;
+  if (group === 'cows') moo();
+  else cluck();
+}
+
 /** Settings → Sound's buttons to hear each sound. */
 export function preview(what: 'grass' | 'soil' | 'moo' | 'cluck' | 'music') {
   startAudio();

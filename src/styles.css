@@ -5121,3 +5121,35 @@ button.pp-card:active { transform: scale(0.98); }
 }
 .bed-check-go:active { transform: scale(0.96); }
 .bed-check-x { width: 24px; height: 24px; border-radius: 100px; background: var(--brown-20, #eee); color: var(--brown); font-size: 14px; font-weight: 800; line-height: 1; }
+
+/* the card at an empty enclosure on the 3D farm (src/livestock/BuyAnimals.tsx): how many cows or hens to buy there */
+.buy-an-shade { display: grid; place-items: center; }
+.buy-an {
+  position: relative; display: flex; width: 430px; border-radius: 18px; overflow: hidden; background: #fff; color: var(--brown);
+  box-shadow: 0 0 0 3px var(--gold), 0 10px 26px rgba(0, 0, 0, 0.35); animation: buy-an-in 0.2s ease both;
+}
+.buy-an-x { right: 8px; top: 8px; }
+.buy-an-photo { position: relative; flex: 0 0 176px; background: radial-gradient(ellipse at 50% 78%, #cfe7a4 0 34%, transparent 35%), linear-gradient(#fdf3e0, #f5e4cb); }
+.buy-an-photo img { display: block; position: absolute; inset: 12px 10px 30px; width: calc(100% - 20px); height: calc(100% - 42px); object-fit: contain; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.18)); }
+.buy-an-tag {
+  position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.6); color: #fff;
+  font-size: 9px; font-weight: 800; white-space: nowrap;
+}
+.buy-an-body { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 16px 14px 14px; }
+.buy-an-body h2 { margin: 0; font-size: 17px; font-weight: 900; line-height: 1.1; }
+.buy-an-line { margin: 0; font-size: 10px; font-weight: 600; line-height: 1.35; color: var(--ink-2, var(--brown-70)); padding-right: 22px; }
+.buy-an-count { display: flex; align-items: center; gap: 10px; }
+.buy-an-count b { min-width: 68px; text-align: center; font-size: 14px; font-weight: 900; }
+.buy-an-step {
+  width: 30px; height: 30px; border-radius: 100px; background: var(--cream); color: var(--brown); font-size: 18px; font-weight: 900; line-height: 1;
+  box-shadow: inset 0 0 0 1.5px var(--brown-20);
+}
+.buy-an-step:disabled { opacity: 0.4; }
+.buy-an-sum { margin: 0; font-size: 10px; font-weight: 700; color: var(--brown-70); }
+.buy-an-sum.is-short { color: #b23a26; }
+.buy-an-go {
+  align-self: stretch; padding: 9px 14px; border-radius: 100px; background: var(--gold); color: var(--ink-on-gold, var(--brown)); font-size: 12px; font-weight: 900;
+  box-shadow: var(--button-shadow), var(--gold-inset);
+}
+.buy-an-go:active { transform: scale(0.97); }
+@keyframes buy-an-in { from { opacity: 0; transform: scale(0.94); } }
