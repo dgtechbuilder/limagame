@@ -8,6 +8,7 @@ import { NavBar } from '../components/Nav';
 import { CloseX } from '../components/Success';
 import { money } from '../money';
 import { WATER } from '../water/config';
+import { CARE_IDS as FISH_CARE, FISH, careDone as fishCareDone, feedsLeft, fishOf, taskOf as fishTaskOf } from '../fish/model';
 import { capacityOf, tankOf, useToday } from '../water/model';
 import type { Action, AnimalsTab, GameState } from '../state';
 import { LockTag, OpenLine } from '../unlock/Lock';
@@ -30,6 +31,10 @@ import {
   crowded,
   dirty,
   eggsToday,
+  fishCareLeft,
+  fishGrowth,
+  fishToNet,
+  homeOf,
   issueRisk,
   larderValue,
   lifeOf,
@@ -63,11 +68,14 @@ const TABS: { id: AnimalsTab; label: string; icon: string }[] = [
 
 const L = (n: number) => `${Math.round(n).toLocaleString('en-US')} L`;
 const pct = (n: number) => `${Math.round(n * 100)}%`;
-const GROUP_NAME: Record<Group, string> = { cows: 'Cows', hens: 'Hens' };
+const GROUP_NAME: Record<Group, string> = { cows: 'Cows', hens: 'Hens', fish: 'Fish' };
+const GROUPS: Group[] = ['cows', 'hens', 'fish'];
+/** The animal's picture on its check card: the real cow and hen (the fish is the exam's drawing of the pond). */
+const PIC: Record<'cows' | 'hens', string> = { cows: cowUrl, hens: henUrl };
 
 
 /** The farm word (learn/glossary.ts) behind a daily job or a prevention, for its ⓘ. */
-const CARE_TERM: Record<string, string> = { cowFeed: 'napier', henFeed: 'layersMash', coopClean: 'litter', dip: 'acaricide', fmdVax: 'fmd', ncdVax: 'newcastle', deworm: 'deworm' };
+const CARE_TERM: Record<string, string> = { cowFeed: 'napier', henFeed: 'layersMash', coopClean: 'litter', dip: 'acaricide', fmdVax: 'fmd', ncdVax: 'newcastle', deworm: 'deworm', feedAm: 'fishPellets', feedPm: 'fishPellets', water: 'secchi', net: 'birdNet' };
 
 export function AnimalsPage({ s, dispatch, tab: startTab }: Props) {
   const tab: AnimalsTab = startTab ?? 'today';
@@ -171,8 +179,8 @@ function Today({ s, dispatch, go }: { s: GameState; dispatch: Dispatch<Action>; 
           </Btn>
         </div>
       )}
-      <div className="cl-tiles">
-        {(['cows', 'hens'] as Group[]).map(g => (
+      <div className="cl-tiles is-five">
+        {GROUPS.map(g => (
           <div key={g} className="cl-tile">
             <p className="cl-tile-label">
               {GROUP_NAME[g]} · {countOf(s, g)}
@@ -181,7 +189,7 @@ function Today({ s, dispatch, go }: { s: GameState; dispatch: Dispatch<Action>; 
             <p className="cl-tile-sub">
               Health {Math.round(l.health[g])}/100
               {l.issues.filter(i => issueOf(i.id).group === g).length ? ' · a problem showing' : ''}
-              {dirty(s, g) ? ` · ${g === 'cows' ? 'pen' : 'coop'} dirty` : ''}
+              {dirty(s, g) ? (g === 'fish' ? ' · water unchecked' : ` · ${homeOf(g)} dirty`) : ''}
             </p>
           </div>
         ))}
@@ -189,7 +197,7 @@ function Today({ s, dispatch, go }: { s: GameState; dispatch: Dispatch<Action>; 
           <p className="cl-tile-label">Today</p>
           <p className="cl-tile-value">{money(l.today.earned)}</p>
           <p className="cl-tile-sub">
-            {l.today.milk} L milk · {l.today.eggs} eggs · care {money(l.today.spent)}
+            {l.today.milk} L milk · {l.today.eggs} eggs{l.today.fish ? ` · ${l.today.fish} kg fish` : ''} · care {money(l.today.spent)}
           </p>
         </div>
         <div className="cl-tile">
@@ -203,7 +211,7 @@ function Today({ s, dispatch, go }: { s: GameState; dispatch: Dispatch<Action>; 
           </p>
         </div>
       </div>
-      <div className="lv-jobs">
+      <div className="lv-jobs is-three">
         {(['cows', 'hens'] as Group[]).map(g => (
           <div key={g} className="lv-col">
             <p className="set-title">
@@ -249,7 +257,87 @@ function Today({ s, dispatch, go }: { s: GameState; dispatch: Dispatch<Action>; 
             )}
           </div>
         ))}
+        <FishJobs s={s} dispatch={dispatch} />
       </div>
+    </div>
+  );
+}
+
+/** The fish's day: the pond's own care (two feeds, the water, the bird net: src/fish), and a few netted for the farm
+    gate once they are big enough, as the eggs are collected. */
+function FishJobs({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) {
+  const l = lifeOf(s.life);
+  const f = fishOf(s.fish);
+  const open = careOpen(s);
+  const due = fishCareLeft(s);
+  const net = fishToNet(s);
+  const grow = fishGrowth(s);
+  const left = feedsLeft(f);
+  return (
+    <div className="lv-col" aria-label="The fish's jobs">
+      <p className="set-title">
+        Fish
+        {f.stocked !== null && f.fish > 0 ? ` · ${f.grams} g each${left ? `, ${left} feeds to plate size` : ', plate size'}${grow < 1 ? ` · growing at ${Math.round(grow * 100)}%` : ''}` : ''}
+      </p>
+      {f.stocked === null || f.fish <= 0 ? (
+        <p className="cl-empty">
+          No fish in the pond. Buy fingerlings in Herd, or{' '}
+          <button type="button" className="set-link cl-inline" onClick={() => dispatch({ type: 'open', modal: { kind: 'fish', tab: 'steps' } })}>
+            prepare the pond step by step
+          </button>
+          .
+        </p>
+      ) : (
+        <>
+          {FISH_CARE.map(id => {
+            const t = fishTaskOf(id);
+            const done = fishCareDone(f, id, l.day);
+            return (
+              <div key={id} className={`lv-job${done ? ' is-done' : ''}`}>
+                <span className="lv-job-text">
+                  <b>
+                    {t.label}
+                    <Info term={CARE_TERM[id]} size={14} />
+                  </b>
+                  <small>{t.does}</small>
+                </span>
+                {done ? (
+                  <span className="lv-done" aria-label={`${t.label}: done today`}>
+                    ✓ Done
+                  </span>
+                ) : jobWaiting(s, `fish:${id}`) ? (
+                  <span className="lv-done is-later" aria-label={`${t.label}: on your jobs list`}>
+                    🚶 On your list
+                  </span>
+                ) : (
+                  <Btn tone="go" disabled={!open || !due.includes(id)} onClick={() => act(s, dispatch, { type: 'fishCare', id })} label={`Fish: ${t.label}${t.cost ? ` for ${money(t.cost)}` : ''}`}>
+                    Do it{t.cost ? ` · ${money(t.cost)}` : ''}
+                  </Btn>
+                )}
+              </div>
+            );
+          })}
+          <div className={`lv-job${f.netted === l.day ? ' is-done' : ''}`}>
+            <span className="lv-job-text">
+              <b>Net fish for the farm gate</b>
+              <small>
+                {f.grams < LIFE.fishCatch.fromG
+                  ? `From ${LIFE.fishCatch.fromG} g: the ${LIFE.fishCatch.most} biggest, sold fresh. Or wait for the full harvest at ${FISH.harvestG} g.`
+                  : `The ${LIFE.fishCatch.most} biggest, sold fresh at ${money(FISH.pricePerKg)} a kilo.`}
+              </small>
+            </span>
+            {f.netted === l.day ? (
+              <span className="lv-done">✓ Done</span>
+            ) : f.grams < LIFE.fishCatch.fromG ? (
+              <span className="lv-done is-later">Not yet</span>
+            ) : (
+              <Btn tone="go" disabled={!open || net <= 0} onClick={() => dispatch({ type: 'fishNet' })} label={`Net ${net} fish for the farm gate`}>
+                Collect
+              </Btn>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -325,22 +413,22 @@ function Health({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) {
   const [routine, setRoutine] = useState<SubjectId | null>(null);
   const exam = examining ? l.issues.find(i => i.id === examining) : null;
   const ch = checksOf(s.checks);
-  const planned = plannedOf(s.checks).filter(p => p.subject === 'cow' || p.subject === 'hen');
+  const planned = plannedOf(s.checks).filter(p => p.subject === 'cow' || p.subject === 'hen' || p.subject === 'fish');
   return (
     <div className="lv-health">
-      <div className="lv-checks" role="group" aria-label="Full checks">
-        {(['cows', 'hens'] as Group[]).map(g => {
+      <div className="lv-checks is-three" role="group" aria-label="Full checks">
+        {GROUPS.map(g => {
           const sub = subjectFor(g);
           const last = ch.full[sub];
           return (
             <button key={g} type="button" className={`lv-check is-big${last === l.day ? ' is-done' : ''}`} onClick={() => setRoutine(sub)} disabled={countOf(s, g) === 0}>
-              <span className="lv-check-pic" aria-hidden="true">
-                <img src={g === 'cows' ? cowUrl : henUrl} alt="" draggable={false} />
+              <span className={`lv-check-pic${g === 'fish' ? ' fp-pic' : ''}`} aria-hidden="true">
+                {g === 'fish' ? <ExamScene subject="fish" marks={new Set()} /> : <img src={PIC[g]} alt="" draggable={false} />}
               </span>
               <span>
                 <em className="lv-check-go">🔍 Tap to examine</em>
                 <b>{subjectOf(sub).title}</b>
-                <small>{last === l.day ? '✓ Checked today' : last ? `Last full check: day ${last}` : `Every part of the ${g === 'cows' ? 'cows' : 'hens'}, a few seconds each`}</small>
+                <small>{last === l.day ? '✓ Checked today' : last ? `Last full check: day ${last}` : g === 'fish' ? 'One fish netted, every part, then the pond' : `Every part of the ${g}, a few seconds each`}</small>
               </span>
             </button>
           );
@@ -356,7 +444,7 @@ function Health({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) {
                   <span className="cl-where">{p.day < l.day ? `Overdue · day ${p.day}` : p.day === l.day ? 'Today' : `Day ${p.day}`}</span> {p.early.fix.label}
                 </b>
                 <small>
-                  {subjectOf(p.subject).name === 'cow' ? 'Cows' : 'Hens'}: {p.early.title.toLowerCase()}. {p.early.risk}
+                  {p.subject === 'cow' ? 'Cows' : p.subject === 'hen' ? 'Hens' : 'Fish'}: {p.early.title.toLowerCase()}. {p.early.risk}
                 </small>
               </span>
               <Btn tone="go" disabled={!open} onClick={() => dispatch({ type: 'checkFix', subject: p.subject, id: p.early.id })} label={`${p.early.fix.label}${p.early.fix.cost ? ` for ${money(p.early.fix.cost)}` : ''}`}>
@@ -368,13 +456,13 @@ function Health({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) {
       )}
       {l.issues.length === 0 ? (
         <p className="cl-tip">
-          No problems showing. Cows: {pct(issueRisk(s, 'cows').chance)} chance of one tonight; hens: {pct(issueRisk(s, 'hens').chance)}. Clean, fed, watered and vaccinated animals get sick
-          less.
+          No problems showing. Cows: {pct(issueRisk(s, 'cows').chance)} chance of one tonight; hens: {pct(issueRisk(s, 'hens').chance)}
+          {countOf(s, 'fish') > 0 ? `; fish: ${pct(issueRisk(s, 'fish').chance)}` : ''}. Clean, fed, watered and vaccinated animals get sick less.
         </p>
       ) : (
         l.issues.map(i => {
           const def = issueOf(i.id);
-          const who = def.group === 'cows' ? 'cow' : 'hens';
+          const who = def.group === 'cows' ? 'cow' : def.group === 'hens' ? 'hens' : 'fish';
           return (
             <div key={i.id} className="lv-issue" aria-label={`A problem with the ${def.group}`}>
               <button type="button" className="lv-thumb" onClick={() => setExamining(i.id)} aria-label={`Examine the ${who} up close`}>
@@ -741,10 +829,38 @@ function Herd({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) {
           </span>
         </div>
       ))}
+      <FishHerd s={s} dispatch={dispatch} />
       <p className="cl-tip cl-note">
         Keep new animals apart for two weeks before they join the herd: most diseases come in with them. More animals mean more milk and eggs, and more water, feed, work and emissions
         (Climate › Farm areas).
       </p>
+    </div>
+  );
+}
+
+/** The pond's school in the herd: bought as fingerlings in bags, sold by netting the biggest (Today) or harvesting the
+    lot at plate size (the fish pond). */
+function FishHerd({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) {
+  const f = fishOf(s.fish);
+  const n = f.stocked === null ? 0 : f.fish;
+  const bag = Math.min(FISH.bag, FISH.maxFish - n);
+  return (
+    <div className="lv-job">
+      <span className="lv-job-text">
+        <b>Fish: {n}</b>
+        <small>
+          Tilapia fingerlings, {money(FISH.fingerling)} each in bags of {FISH.bag}: they grow from {FISH.startG} g to {FISH.harvestG} g on two feeds a day, then sell at {money(FISH.pricePerKg)} a kilo.
+          At most {FISH.maxFish}; more than {FISH.stock} crowds the pond.
+        </small>
+      </span>
+      <span className="lv-pair">
+        <Btn tone="quiet" disabled={n <= 0} onClick={() => dispatch({ type: 'open', modal: { kind: 'fish', tab: 'harvest' } })} label="Sell fish: harvest or net them">
+          Sell
+        </Btn>
+        <Btn tone="go" disabled={bag <= 0} onClick={() => dispatch({ type: 'fishStock', n: bag })} label={`Buy ${bag} fingerlings for ${money(bag * FISH.fingerling)}`}>
+          Buy {bag} · {money(bag * FISH.fingerling)}
+        </Btn>
+      </span>
     </div>
   );
 }

@@ -64,7 +64,7 @@ test('a game saved without cows gets the starting cows once when it opens; a far
   expect(got.tank.cowsGiven).toBe(true);
   expect(got.tank.level).toBe(300);
   expect(got.coins).toBe(9000);
-  expect(lifeOf(got.life).health).toEqual({ cows: LIFE.health.start, hens: 60 });
+  expect(lifeOf(got.life).health).toEqual({ cows: LIFE.health.start, hens: 60, fish: LIFE.health.start });
   expect(lifeOf(got.life).issues.map(i => i.id)).toEqual(['newcastle']);
   expect(lifeOf(got.life).log[0]).toMatchObject({ day: 9, text: expect.stringMatching(/cows came home/) });
   // once only: if they are sold again, they stay sold

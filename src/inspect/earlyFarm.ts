@@ -864,7 +864,8 @@ export const POWER_EARLY: Early[] = [
   },
 ];
 
-/** The fish pond (src/fish): a tilapia netted and looked over, then the pond round it. */
+/** The fish pond (src/fish): a tilapia netted and looked over, then the pond round it. Each sign dealt with keeps the
+    fish problem it grows into (src/livestock/config.ts ISSUES) away for a few days, as the cows' and hens' do. */
 export const FISH_EARLY: Early[] = [
   {
     id: 'cloudyEye',
@@ -872,6 +873,7 @@ export const FISH_EARLY: Early[] = [
     title: 'A cloudy eye on one fish',
     see: 'One eye is milky white instead of clear and dark.',
     risk: 'Bacteria spread fast through a crowded pond.',
+    leads: 'strep',
     fix: { label: 'Give it a salt bath, away from the rest', doing: 'Salt bath, 3 spoons in a bucket…', cost: 2, secs: 3 },
   },
   {
@@ -880,6 +882,7 @@ export const FISH_EARLY: Early[] = [
     title: 'Gills pale pink, not deep red',
     see: 'Lift the gill cover: the gills are pale and a little slimy.',
     risk: 'The fish are short of oxygen, or carry gill parasites.',
+    leads: 'lowOxygen',
     fix: { label: 'Let fresh water in, feed less today', doing: 'Opening the inlet…', cost: 0, secs: 3 },
   },
   {
@@ -896,6 +899,7 @@ export const FISH_EARLY: Early[] = [
     title: 'White cotton tufts on the tail',
     see: 'Fluffy white threads on a torn tail fin.',
     risk: 'Fungus spreads to every fish with a scrape.',
+    leads: 'fungus',
     fix: { label: 'Salt bath; net more gently', doing: 'Salt bath for the fish…', cost: 3, secs: 3 },
   },
   {
@@ -904,6 +908,7 @@ export const FISH_EARLY: Early[] = [
     title: 'Pellets still floating after 10 minutes',
     see: 'Soggy pellets drift at the feeding spot.',
     risk: 'Left feed rots, uses up the oxygen and fouls the water.',
+    leads: 'bloom',
     fix: { label: 'Scoop them out and feed less', doing: 'Scooping the pellets out…', cost: 0, secs: 2 },
   },
   {
@@ -928,6 +933,7 @@ export const FISH_EARLY: Early[] = [
     title: 'Water seeping through the bank',
     see: 'A wet, muddy patch on the outside of the dyke.',
     risk: 'The leak grows and the pond level drops.',
+    leads: 'pondLeak',
     fix: { label: 'Pack clay into the leak', doing: 'Packing clay…', cost: 5, secs: 4 },
   },
 ];

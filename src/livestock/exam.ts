@@ -1,4 +1,5 @@
 import { LIFE, issueOf, type Group, type IssueId } from './config';
+import { FISH } from '../fish/model';
 
 /* Examining a sick animal: the signs of a problem (config.ts ISSUES) seen on the animal itself, part by part, as a vet
    checks one. Each group has one standard set of PARTS in the order they are checked (head to tail, then what is round
@@ -9,7 +10,8 @@ import { LIFE, issueOf, type Group, type IssueId } from './config';
 
 export type CowPart = 'eyes' | 'nose' | 'mouth' | 'ears' | 'breath' | 'belly' | 'udder' | 'milk' | 'hooves' | 'temp' | 'dung' | 'stance' | 'feed' | 'water' | 'tank';
 export type HenPart = 'comb' | 'eye' | 'beak' | 'neck' | 'feathers' | 'vent' | 'feet' | 'droppings' | 'perch' | 'nest' | 'eggs';
-export type PartId = CowPart | HenPart;
+export type FishPart = 'mouth' | 'eyes' | 'gills' | 'fins' | 'scales' | 'belly' | 'tail' | 'swim' | 'surface' | 'colour' | 'feed' | 'inlet' | 'bank';
+export type PartId = CowPart | HenPart | FishPart;
 
 export interface Part {
   id: PartId;
@@ -51,6 +53,22 @@ export const PARTS: Record<Group, Part[]> = {
     { id: 'nest', label: 'Nest boxes', at: { x: 66, y: 206, z: 1.9 }, normal: 'Dry straw and whole, clean eggs.' },
     { id: 'eggs', label: 'Egg tray', at: { x: 66, y: 78, z: 2.1 }, normal: 'About 4 eggs a day from 5 hens, every day the same.' },
   ],
+  // a tilapia netted and held up in the pond (src/inspect/scenes/Fish.tsx), then the water and the pond round it
+  fish: [
+    { id: 'mouth', label: 'Mouth', at: { x: 120, y: 150, z: 2.6 }, normal: 'Closed and whole, no sores at the lips. It gulps air only when the water is short of oxygen.' },
+    { id: 'eyes', label: 'Eyes', at: { x: 151, y: 132, z: 2.8 }, normal: 'Clear, dark and bright. Not cloudy, not bulging.' },
+    { id: 'gills', label: 'Gills', at: { x: 188, y: 148, z: 2.6 }, normal: 'Lift the gill cover: deep red and clean. Pale or brown gills are a sign.' },
+    { id: 'fins', label: 'Fins', at: { x: 262, y: 98, z: 2.2 }, normal: 'Whole and spread wide, not ragged or frayed at the edges.' },
+    { id: 'scales', label: 'Skin & scales', at: { x: 262, y: 150, z: 2.2 }, normal: 'Scales flat and shiny under a thin coat of slime: no red spots, no white tufts.' },
+    { id: 'belly', label: 'Belly', at: { x: 250, y: 190, z: 2.4 }, normal: 'Firm and pale, not swollen or red.' },
+    { id: 'tail', label: 'Tail', at: { x: 362, y: 148, z: 2.4 }, normal: 'Whole, with a strong flick when the fish is held.' },
+    { id: 'swim', label: 'How they swim', at: { x: 400, y: 228, z: 1.9 }, normal: 'Together in a school, darting off when your shadow falls on the water.' },
+    { id: 'surface', label: 'Water surface', at: { x: 250, y: 54, z: 2.0 }, normal: 'Calm at dawn: no fish gulping air at the top.' },
+    { id: 'colour', label: 'Water colour', at: { x: 70, y: 214, z: 2.0 }, normal: 'Pea-green: a Secchi disc goes out of sight at 30 to 40 cm.' },
+    { id: 'feed', label: 'Feeding spot', at: { x: 372, y: 72, z: 2.2 }, normal: 'The pellets are gone in 5 minutes, the fish boiling at the top for them.' },
+    { id: 'inlet', label: 'Inlet screen', at: { x: 40, y: 80, z: 2.4 }, normal: 'The mesh whole and clear of leaves, fresh water trickling in.' },
+    { id: 'bank', label: 'Bank', at: { x: 160, y: 26, z: 2.0 }, normal: 'Firm and grassed, with no wet patches or holes.' },
+  ],
 };
 
 export const partOf = (g: Group, id: PartId) => PARTS[g].find(p => p.id === id)!;
@@ -61,7 +79,9 @@ export type Mark =
   | 'lump' | 'fever' | 'fastBreath' | 'tears' | 'runny' | 'noFeed' | 'tongueBlisters' | 'hoofBlisters' | 'milkLow' | 'quarter' | 'clots'
   | 'bloat' | 'kick' | 'pant' | 'shade' | 'drinkMore' | 'mud' | 'tankDrop'
   // hens
-  | 'gasp' | 'greenDrop' | 'twist' | 'dead' | 'bloodDrop' | 'ruffled' | 'halfShut' | 'pale' | 'pecking' | 'bareVent' | 'specks' | 'brokenEggs' | 'eggBeak' | 'fewerEggs';
+  | 'gasp' | 'greenDrop' | 'twist' | 'dead' | 'bloodDrop' | 'ruffled' | 'halfShut' | 'pale' | 'pecking' | 'bareVent' | 'specks' | 'brokenEggs' | 'eggBeak' | 'fewerEggs'
+  // fish (drawn by src/inspect/scenes/Fish.tsx; 'gasp' is the fish at the surface there)
+  | 'paleGills' | 'leftFeed' | 'crowdInlet' | 'fungus' | 'finTufts' | 'rub' | 'popEye' | 'darkSkin' | 'spin' | 'deadFloat' | 'scum' | 'bankLeak' | 'lowLevel';
 
 /** A measure the examination shows beside the finding: the reading, and what is normal. */
 export type Reading =
@@ -82,6 +102,7 @@ export interface Finding {
   at?: { x: number; y: number };
 }
 
+const fishLeft = (id: IssueId) => Math.round(FISH.perFeed * issueOf(id).output);
 const milkLeft = (id: IssueId) => Math.round(LIFE.milk.perCow * issueOf(id).output);
 
 export const FINDINGS: Record<IssueId, Finding[]> = {
@@ -139,6 +160,32 @@ export const FINDINGS: Record<IssueId, Finding[]> = {
     { part: 'beak', mark: 'eggBeak', title: 'Egg on her beak', see: 'Yolk dried on her beak and face.' },
     { part: 'nest', mark: 'brokenEggs', title: 'Broken shells and yolk in the nest', see: 'Pecked shells and yolk smeared on the straw.' },
     { part: 'eggs', mark: 'fewerEggs', title: 'Fewer eggs every day', see: 'Fewer reach the tray each day.', reading: { kind: 'days', what: 'eggs' } },
+  ],
+  lowOxygen: [
+    { part: 'gills', mark: 'paleGills', title: 'Pale gills', see: 'Under the gill cover the gills are pink, not deep red: the fish cannot get enough oxygen.' },
+    { part: 'surface', mark: 'gasp', title: 'Fish gulping air at the top', see: 'At first light, mouths at the surface all over the pond, gulping.' },
+    { part: 'feed', mark: 'leftFeed', title: 'Last night’s pellets still floating', see: 'Short of breath, they would not eat: the feed is going soft on the water.' },
+    { part: 'inlet', mark: 'crowdInlet', title: 'Crowding the inlet', see: 'Fish packed where the fresh water trickles in: it holds the most oxygen.' },
+  ],
+  fungus: [
+    { part: 'fins', mark: 'finTufts', title: 'White tufts on the fins', see: 'Soft white threads like cotton wool on the back fin, where it was scraped.' },
+    { part: 'tail', mark: 'fungus', title: 'Cotton wool on the tail', see: 'Fluffy white patches on the tail; underneath, the skin is raw.' },
+    { part: 'swim', mark: 'rub', title: 'Rubbing on the bottom', see: 'Some fish flash and scrape their sides on the bottom and the bank.' },
+  ],
+  strep: [
+    { part: 'eyes', mark: 'popEye', title: 'A bulging, cloudy eye', see: 'The eye stands out of its socket, milky white.' },
+    { part: 'scales', mark: 'darkSkin', title: 'Dark skin', see: 'The fish has gone dark all over, and the scales lie rough.' },
+    { part: 'swim', mark: 'spin', title: 'Spinning in circles', see: 'A few fish swim in tight circles near the top and cannot keep upright.' },
+    { part: 'surface', mark: 'deadFloat', title: 'Dead fish floating in the morning', see: 'Belly up at the edge of the pond, a few more each day.' },
+  ],
+  bloom: [
+    { part: 'colour', mark: 'scum', title: 'Thick, dark water with a scum', see: 'Dark green turning brown, a smelly scum on top: the Secchi disc vanishes at once.', reading: { kind: 'amount', value: 10, usual: 35, unit: 'cm before the disc vanishes' } },
+    { part: 'surface', mark: 'gasp', title: 'Fish gasping at dawn', see: 'The dying algae use the oxygen up in the night: mouths at the top at first light.' },
+    { part: 'belly', mark: 'leftFeed', title: 'Thin fish', see: `Off their feed for days: each feed puts on about ${fishLeft('bloom')} g, not ${FISH.perFeed}.`, reading: { kind: 'amount', value: fishLeft('bloom'), usual: FISH.perFeed, unit: 'g a feed' } },
+  ],
+  pondLeak: [
+    { part: 'bank', mark: 'bankLeak', title: 'A wet, soft patch below the bank', see: 'Water seeps out through a burrow: the ground outside is soft and muddy.' },
+    { part: 'colour', mark: 'lowLevel', title: 'The water line has dropped', see: 'A band of bare, wet bank shows above the water: it drops every day.', reading: { kind: 'amount', value: 250, usual: 0, unit: 'L topped up from the tank a day' } },
   ],
 };
 

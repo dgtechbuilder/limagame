@@ -7,6 +7,7 @@ import { WATER, type Herd } from '../water/config';
 import { animalsUse, tankOf, type TankState } from '../water/model';
 import type { Forecast, Trial } from '../trials/model';
 import { roll } from './rand';
+import { CARE_IDS as FISH_CARE, FISH, careDone as fishCareDone, fishOf, takeFish, taskOf as fishTaskOf, waterOverdue, type FishCareId, type FishState } from '../fish/model';
 import { idBlock, type UnlockHost } from '../unlock/model';
 import { caughtEarly, earlyRisk, type ChecksState } from '../inspect/model';
 import {
@@ -49,7 +50,7 @@ export interface LifeEvent {
 }
 
 /** What the morning dialog can show happening: who got in, what was taken, which animal is unwell. */
-export type NightSceneId = 'mongoose' | 'henThief' | 'cowThief' | 'fishThief' | 'pondBirds' | 'crops' | 'shed' | 'house' | 'water' | 'diesel' | 'sickCow' | 'sickHen' | 'deadCow' | 'deadHen' | 'thirst';
+export type NightSceneId = 'mongoose' | 'henThief' | 'cowThief' | 'fishThief' | 'pondBirds' | 'crops' | 'shed' | 'house' | 'water' | 'diesel' | 'sickCow' | 'sickHen' | 'sickFish' | 'deadCow' | 'deadHen' | 'deadFish' | 'thirst';
 
 /** The full farming period, in farm days: the HUD counts the day out of this (Day 5/30). */
 export const FARM_PERIOD_DAYS = 30;
@@ -70,9 +71,9 @@ export interface LifeState {
   issues: ActiveIssue[];
   /** each prevention, and the last farm day it still covers */
   prevent: Partial<Record<PreventId, number>>;
-  /** today's milk (litres) and eggs, and what they and today's care earned and cost */
-  today: { milk: number; eggs: number; earned: number; spent: number };
-  totals: { milk: number; eggs: number; earned: number; spent: number; deaths: number; fixed: number; wrong: number };
+  /** today's milk (litres), eggs and fish netted for the farm gate (kg), and what they and today's care earned and cost */
+  today: { milk: number; eggs: number; fish: number; earned: number; spent: number };
+  totals: { milk: number; eggs: number; fish: number; earned: number; spent: number; deaths: number; fixed: number; wrong: number };
   /** the last fix picked for each problem showing: the lesson stays on screen */
   tried: Partial<Record<IssueId, string[]>>;
   /** newest first: what happened to the animals */
@@ -86,14 +87,14 @@ export const newLife = (): LifeState => ({
   day: 1,
   date: null,
   started: null,
-  health: { cows: LIFE.health.start, hens: LIFE.health.start },
+  health: { cows: LIFE.health.start, hens: LIFE.health.start, fish: LIFE.health.start },
   done: {},
   coop: null,
   shed: null,
   issues: [],
   prevent: {},
-  today: { milk: 0, eggs: 0, earned: 0, spent: 0 },
-  totals: { milk: 0, eggs: 0, earned: 0, spent: 0, deaths: 0, fixed: 0, wrong: 0 },
+  today: { milk: 0, eggs: 0, fish: 0, earned: 0, spent: 0 },
+  totals: { milk: 0, eggs: 0, fish: 0, earned: 0, spent: 0, deaths: 0, fixed: 0, wrong: 0 },
   tried: {},
   log: [],
   larder: { ...LIFE.larder },
@@ -113,6 +114,8 @@ export interface LifeHost {
   coins: number;
   /** full checks: early signs dealt with or planned (src/inspect/model.ts) */
   checks?: Partial<ChecksState>;
+  /** the fish pond: how many tilapia, how big, their feeds and water check (src/fish) */
+  fish?: Partial<FishState>;
 }
 
 export const herdOf = (s: Pick<LifeHost, 'tank'>): Herd => tankOf(s.tank).herd;
@@ -139,7 +142,8 @@ export function giveCows<T extends { tank?: Partial<TankState>; life?: Partial<L
   }
   return out;
 }
-export const countOf = (s: Pick<LifeHost, 'tank'>, g: Group) => herdOf(s)[g];
+/** How many cows, hens or fish the farm has (the fish are counted in their pond, src/fish). */
+export const countOf = (s: Pick<LifeHost, 'tank' | 'fish'>, g: Group) => (g === 'fish' ? fishOf(s.fish).fish : herdOf(s)[g]);
 /** The animals are in the player's care (from day 2). */
 export const careOpen = (s: Pick<LifeHost, 'life'>) => lifeOf(s.life).day >= LIFE.startDay;
 const forecastOf = (s: Pick<LifeHost, 'trial'>): Forecast => s.trial?.forecast ?? 'normal';
@@ -176,11 +180,43 @@ export function careDue(s: LifeHost, id: CareId): boolean {
 export const careDoneToday = (s: LifeHost, id: CareId) => lifeOf(s.life).done[id] === lifeOf(s.life).day;
 /** Every job waiting today. */
 export const careLeft = (s: LifeHost) => CARE.filter(c => careDue(s, c.id));
-/** A pen or coop left past its cleaning day. */
+/** A pen or coop left past its cleaning day; for the fish, the pond's water left unchecked too long (src/fish). */
 export const dirty = (s: LifeHost, g: Group) => {
   const l = lifeOf(s.life);
+  if (g === 'fish') return careOpen(s) && waterOverdue(fishOf(s.fish), l.day);
   return careOpen(s) && since(l, g === 'cows' ? 'pen' : 'coopClean') > LIFE.cleanEvery;
 };
+/** The place each group lives, for the page's words. */
+export const homeOf = (g: Group) => (g === 'cows' ? 'pen' : g === 'hens' ? 'coop' : 'pond');
+
+/* ---------------- the fish's day (their jobs are the pond's: src/fish) ---------------- */
+
+/** The fish were fed today (either feed). */
+export const fishFed = (s: Pick<LifeHost, 'life' | 'fish'>) => {
+  const f = fishOf(s.fish);
+  const day = lifeOf(s.life).day;
+  return f.care.feedAm === day || f.care.feedPm === day;
+};
+/** The pond's care jobs still waiting today (none until there are fish in it). */
+export function fishCareLeft(s: LifeHost): FishCareId[] {
+  const f = fishOf(s.fish);
+  const day = lifeOf(s.life).day;
+  if (!careOpen(s) || f.stocked === null || f.fish <= 0) return [];
+  return FISH_CARE.filter(id => !fishCareDone(f, id, day));
+}
+/** What a pond care job costs (a feed of pellets; checks are free). */
+export const fishCareCost = (id: FishCareId) => fishTaskOf(id).cost;
+/** The share of a good feed the fish grow on today: their health, and what their problems leave. */
+export function fishGrowth(s: LifeHost): number {
+  const l = lifeOf(s.life);
+  return Math.round(Math.min(1, (l.health.fish / 100) * 1.1) * issuesOutput(l, 'fish') * 100) / 100;
+}
+/** Fish can be netted for the farm gate today (from LIFE.fishCatch.fromG grams, once a day). */
+export function fishToNet(s: LifeHost): number {
+  const f = fishOf(s.fish);
+  if (f.stocked === null || f.fish <= 0 || f.grams < LIFE.fishCatch.fromG || f.netted === lifeOf(s.life).day) return 0;
+  return Math.min(LIFE.fishCatch.most, f.fish);
+}
 
 export const careCost = (s: LifeHost, id: CareId) => Math.round((careOf(id).costEach ?? 0) * countOf(s, careOf(id).group) * 10) / 10;
 
@@ -321,7 +357,7 @@ export function preventCost(s: LifeHost, id: PreventId): number {
   const h = herdOf(s);
   if (id === 'deworm') return Math.round(h.cows * DEWORM.cow + h.hens * DEWORM.hen);
   const p = preventOf(id);
-  return Math.round(p.costEach * (p.group === 'hens' ? h.hens : h.cows));
+  return Math.round(p.costEach * (p.group === 'both' ? 0 : countOf(s, p.group)));
 }
 export const preventLeft = (s: LifeHost, id: PreventId) => Math.max(0, (lifeOf(s.life).prevent[id] ?? 0) - lifeOf(s.life).day + 1);
 
@@ -386,6 +422,10 @@ const issueWeight = (s: LifeHost, l: LifeState, id: IssueId) => {
   if (id === 'eggEating' && crowded(s)) w *= 2;
   if (id === 'cocci') w *= 1 - (coopOption(l.coop)?.disease ?? 0);
   if (i.group === 'cows' && id !== 'leak') w *= 1 - (shedOption(l.shed)?.disease ?? 0);
+  // the pond: water left unchecked lets the oxygen and the bloom go; a crowded pond brings strep
+  if ((id === 'lowOxygen' || id === 'bloom') && dirty(s, 'fish')) w *= 2.5;
+  if (id === 'lowOxygen' && forecastOf(s) === 'dry') w *= 1.6;
+  if (id === 'strep' && countOf(s, 'fish') > FISH.stock) w *= 2;
   // an early sign of it found on a full check and dealt with keeps it away for a few days
   if (caughtEarly(s.checks, id, l.day)) w *= 0.05;
   return w;
@@ -396,11 +436,13 @@ export function issueRisk(s: LifeHost, g: Group): { chance: number; why: string[
   const l = lifeOf(s.life);
   let p: number = LIFE.issueChance[g];
   const why: string[] = [];
-  if (dirty(s, g)) (p *= 1.8), why.push(g === 'cows' ? 'the pen is dirty' : 'the coop is dirty');
-  if (l.done[g === 'cows' ? 'cowFeed' : 'henFeed'] !== l.day) (p *= 1.3), why.push('not fed today');
+  if (dirty(s, g)) (p *= 1.8), why.push(g === 'cows' ? 'the pen is dirty' : g === 'hens' ? 'the coop is dirty' : 'the pond’s water is not checked');
+  if (g === 'fish' ? !fishFed(s) : l.done[g === 'cows' ? 'cowFeed' : 'henFeed'] !== l.day) (p *= 1.3), why.push('not fed today');
+  if (g === 'fish' && countOf(s, 'fish') > FISH.stock) (p *= LIFE.crowded), why.push(`${countOf(s, 'fish')} fish in a pond for ${FISH.stock}`);
+  if (g === 'fish' && (l.prevent.pondSalt ?? 0) >= l.day) (p *= 0.85), why.push('the pond is salted');
   if (g === 'hens' && crowded(s)) (p *= LIFE.crowded), why.push(`${countOf(s, 'hens')} hens in room for ${coopRoom(l.coop)}`);
   if (g === 'hens' && l.coop) (p *= 1 - (coopOption(l.coop)!.disease * 0.5)), why.push('the coop keeps them dry');
-  if ((l.prevent.deworm ?? 0) >= l.day) (p *= 0.85), why.push('dewormed');
+  if (g !== 'fish' && (l.prevent.deworm ?? 0) >= l.day) (p *= 0.85), why.push('dewormed');
   if (l.health[g] >= 85) (p *= 0.8), why.push('in good health');
   const early = earlyRisk(s.checks, g, l.day);
   p *= early.factor;
@@ -408,13 +450,27 @@ export function issueRisk(s: LifeHost, g: Group): { chance: number; why: string[
   return { chance: Math.min(0.6, p), why };
 }
 
-/** The animals' night: their health from the day's care, the problems left untreated, deaths, and any new problem. */
+/** The words for a number of animals of a group: 1 cow, 3 hens, 12 fish. */
+const many = (g: Group, n: number) => (g === 'cows' ? (n === 1 ? 'cow' : 'cows') : g === 'hens' ? (n === 1 ? 'hen' : 'hens') : 'fish');
+/** What one animal lost is worth (a fish: its weight at the pond's price a kilo, at least a fingerling's price). */
+const worth = (s: LifeHost, g: Group) => {
+  if (g !== 'fish') return LIFE.price[g === 'cows' ? 'cow' : 'hen'];
+  return Math.max(LIFE.price.fish, (fishOf(s.fish).grams / 1000) * FISH.pricePerKg);
+};
+const DEAD: Record<Group, NightSceneId> = { cows: 'deadCow', hens: 'deadHen', fish: 'deadFish' };
+const SICK: Record<Group, NightSceneId> = { cows: 'sickCow', hens: 'sickHen', fish: 'sickFish' };
+export const GROUPS: Group[] = ['cows', 'hens', 'fish'];
+
+/** The animals' night: their health from the day's care, the problems left untreated, deaths, and any new problem.
+    The fish's care is the pond's (fed, the water checked: src/fish); fish lost come out of the pond. */
 export function animalNight<S extends LifeHost>(s: S, seed: string): { state: S; events: LifeEvent[] } {
   const l = lifeOf(s.life);
   if (!careOpen(s)) return { state: s, events: [] };
   const events: LifeEvent[] = [];
   let tank = tankOf(s.tank);
   const herd = { ...tank.herd };
+  let pond = fishOf(s.fish);
+  const count: Record<Group, number> = { cows: herd.cows, hens: herd.hens, fish: pond.stocked === null ? 0 : pond.fish };
   // what the animals' problems waste, and what a dry season makes them drink, comes out of the tank tonight
   const w = animalWater(s);
   const wasted = w.heatDrink + w.extra;
@@ -424,47 +480,63 @@ export function animalNight<S extends LifeHost>(s: S, seed: string): { state: S;
   const health = { ...l.health };
   let issues = [...l.issues];
   let deaths = 0;
-  for (const g of ['cows', 'hens'] as Group[]) {
-    if (herd[g] <= 0) continue;
+  for (const g of GROUPS) {
+    if (count[g] <= 0) continue;
     let h = health[g];
     let ok = true;
-    const feed = g === 'cows' ? 'cowFeed' : 'henFeed';
-    const water = g === 'cows' ? 'cowWater' : 'henWater';
-    if (l.done[feed] !== l.day) (h -= LIFE.health.missFeed), (ok = false);
-    if (l.done[water] !== l.day) (h -= LIFE.health.missWater), (ok = false);
-    if (thirsty) (h -= LIFE.health.thirst), (ok = false);
-    if (dirty(s, g)) (h -= LIFE.health.dirty), (ok = false);
+    if (g === 'fish') {
+      // fish put in today have had no day to be cared for yet
+      if (pond.stocked !== l.day) {
+        if (!fishFed(s)) (h -= LIFE.health.missFeed), (ok = false);
+        if (waterOverdue(pond, l.day)) (h -= LIFE.health.missWater), (ok = false);
+      }
+    } else {
+      const feed = g === 'cows' ? 'cowFeed' : 'henFeed';
+      const water = g === 'cows' ? 'cowWater' : 'henWater';
+      if (l.done[feed] !== l.day) (h -= LIFE.health.missFeed), (ok = false);
+      if (l.done[water] !== l.day) (h -= LIFE.health.missWater), (ok = false);
+      if (thirsty) (h -= LIFE.health.thirst), (ok = false);
+      if (dirty(s, g)) (h -= LIFE.health.dirty), (ok = false);
+    }
     const mine = issues.filter(i => issueOf(i.id).group === g);
     for (const i of mine) {
       const def = issueOf(i.id);
       h -= def.health;
       ok = false;
       // left too long, some problems kill
-      if (def.kills && l.day - i.since >= def.kills.after && herd[g] > 0) {
-        const lost = Math.min(herd[g], Math.max(1, Math.round(herd[g] * def.kills.share)));
-        herd[g] -= lost;
+      if (def.kills && l.day - i.since >= def.kills.after && count[g] > 0) {
+        const lost = Math.min(count[g], Math.max(1, Math.round(count[g] * def.kills.share)));
+        count[g] -= lost;
         deaths += lost;
-        const value = lost * LIFE.price[g === 'cows' ? 'cow' : 'hen'];
-        events.push({ kind: 'death', text: `${def.name} was left untreated: ${lost} ${g === 'cows' ? (lost === 1 ? 'cow' : 'cows') : lost === 1 ? 'hen' : 'hens'} died.`, value, tip: def.prevent, scene: g === 'cows' ? 'deadCow' : 'deadHen' });
+        events.push({ kind: 'death', text: `${def.name} was left untreated: ${lost} ${many(g, lost)} died.`, value: Math.round(lost * worth(s, g)), tip: def.prevent, scene: DEAD[g] });
       }
     }
     if (ok) h += LIFE.health.recover;
     h = Math.max(0, Math.min(100, h));
-    if (h < LIFE.health.deathAt && herd[g] > 0) {
-      const lost = g === 'cows' ? 1 : Math.max(1, Math.round(herd[g] * 0.1));
-      herd[g] -= Math.min(herd[g], lost);
+    if (h < LIFE.health.deathAt && count[g] > 0) {
+      const lost = Math.min(count[g], g === 'cows' ? 1 : Math.max(1, Math.round(count[g] * 0.1)));
+      count[g] -= lost;
       deaths += lost;
-      events.push({ kind: 'death', text: `Weak from missed care, ${lost} ${g === 'cows' ? (lost === 1 ? 'cow' : 'cows') : lost === 1 ? 'hen' : 'hens'} died in the night.`, value: lost * LIFE.price[g === 'cows' ? 'cow' : 'hen'], tip: 'Feed, water and clean every day: health comes back slowly.', scene: g === 'cows' ? 'deadCow' : 'deadHen' });
+      events.push({
+        kind: 'death',
+        text: `Weak from missed care, ${lost} ${many(g, lost)} died in the night.`,
+        value: Math.round(lost * worth(s, g)),
+        tip: g === 'fish' ? 'Feed the fish twice a day and check the water every day: health comes back slowly.' : 'Feed, water and clean every day: health comes back slowly.',
+        scene: DEAD[g],
+      });
       h = LIFE.health.afterDeath;
     }
     health[g] = h;
-    if (herd[g] <= 0) issues = issues.filter(i => issueOf(i.id).group !== g);
+    if (count[g] <= 0) issues = issues.filter(i => issueOf(i.id).group !== g);
   }
+  herd.cows = count.cows;
+  herd.hens = count.hens;
+  if (pond.stocked !== null && count.fish < pond.fish) pond = takeFish(pond, pond.fish - count.fish);
   // a new problem, by its signs, for the morning (its fixes all open again)
   const tried = { ...l.tried };
-  const fresh = { ...s, life: { ...l, health, issues }, tank: { ...tank, herd } } as S;
-  for (const g of ['cows', 'hens'] as Group[]) {
-    if (herd[g] <= 0) continue;
+  const fresh = { ...s, life: { ...l, health, issues }, tank: { ...tank, herd }, fish: pond } as S;
+  for (const g of GROUPS) {
+    if (count[g] <= 0) continue;
     const mine = issues.filter(i => issueOf(i.id).group === g);
     if (mine.length >= LIFE.maxIssues) continue;
     if (roll(`${seed}:issue:${g}`) >= issueRisk(fresh, g).chance) continue;
@@ -475,19 +547,19 @@ export function animalNight<S extends LifeHost>(s: S, seed: string): { state: S;
     if (!pick) continue;
     issues.push({ id: pick.id, since: l.day + 1 });
     delete tried[pick.id];
-    events.push({ kind: 'issue', text: `In the morning, the ${g}: ${issueOf(pick.id).signs}`, tip: 'Open Animals › Health to choose what to do.', scene: g === 'cows' ? 'sickCow' : 'sickHen' });
+    events.push({ kind: 'issue', text: `In the morning, the ${g}: ${issueOf(pick.id).signs}`, tip: 'Open Animals › Health to choose what to do.', scene: SICK[g] });
   }
   const life: LifeState = {
     ...l,
     health,
     issues,
     tried,
-    today: { milk: 0, eggs: 0, earned: 0, spent: 0 },
+    today: { milk: 0, eggs: 0, fish: 0, earned: 0, spent: 0 },
     totals: { ...l.totals, deaths: l.totals.deaths + deaths },
     log: [...events.filter(e => e.kind === 'death' || e.kind === 'issue').map(e => ({ day: l.day, text: e.text })), ...l.log].slice(0, 20),
   };
-  return { state: { ...s, life, tank: { ...tank, herd } }, events };
+  return { state: { ...s, life, tank: { ...tank, herd }, ...(s.fish !== undefined || pond.stocked !== null ? { fish: pond } : {}) }, events };
 }
 
 /** Jobs waiting and problems showing: the number on the ANIMALS button. */
-export const animalsBadge = (s: LifeHost) => (careOpen(s) ? careLeft(s).length + lifeOf(s.life).issues.length : 0);
+export const animalsBadge = (s: LifeHost) => (careOpen(s) ? careLeft(s).length + fishCareLeft(s).length + lifeOf(s.life).issues.length : 0);

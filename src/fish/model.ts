@@ -71,6 +71,10 @@ export const FISH = {
   /** stored money: a feed of floating pellets (about 7 kg at KSh 130), and a kilo of fish at the farm gate (KSh 380) */
   feedCost: 90,
   pricePerKg: 38,
+  /** stored money: a fingerling bought on its own (KSh 10), the most fish the pond holds, and how many come in a bag */
+  fingerling: 1,
+  maxFish: 600,
+  bag: 50,
   /** points: a one-off job, a day's care job, the harvest */
   points: { task: 15, care: 5, harvest: 60 },
 } as const;
@@ -172,6 +176,8 @@ export interface FishState {
   /** fish lost this cycle */
   lost: number;
   harvests: FishHarvest[];
+  /** the farm day fish were last netted for the farm gate (src/livestock: once a day, like the eggs) */
+  netted?: number;
 }
 
 export const newFish = (): FishState => ({ cycle: 1, done: [], learned: [], stocked: null, fish: 0, grams: 0, care: {}, lost: 0, harvests: [] });
@@ -229,8 +235,10 @@ export function doTask(f0: Partial<FishState> | undefined, id: FishTaskId, day: 
   return { f: next, cost: t.cost, points: FISH.points.task, text: `${t.label}: done. ${t.tip}` };
 }
 
-/** A day's care: a feed (the fish grow; a dawn with the water unchecked too long loses some), or the water check. */
-export function doCare(f0: Partial<FishState> | undefined, id: FishCareId, day: number, coins: number): Result {
+/** A day's care: a feed (the fish grow; a dawn with the water unchecked too long loses some), or the water check.
+    `grow`: the share of a good feed the fish put on, from their health and any problem showing (src/livestock
+    fishGrowth: 1 for healthy fish). */
+export function doCare(f0: Partial<FishState> | undefined, id: FishCareId, day: number, coins: number, grow = 1): Result {
   const f = fishOf(f0);
   const t = taskOf(id);
   if (f.stocked === null) return { error: 'No fish in the pond yet: stock the fingerlings first (step 2)' };
@@ -250,7 +258,9 @@ export function doCare(f0: Partial<FishState> | undefined, id: FishCareId, day: 
     next = { ...next, fish: f.fish - dead, lost: f.lost + dead };
     text = `${dead} fish died gasping at dawn: the water was not checked for ${day - (f.care.water ?? f.stocked)} days. Check it every day`;
   }
-  next = { ...next, grams: Math.min(FISH.maxG, next.grams + FISH.perFeed) };
+  const gain = Math.max(1, Math.round(FISH.perFeed * Math.max(0, Math.min(1, grow))));
+  if (gain < FISH.perFeed) text = `${text} · sickly fish grow slowly: +${gain} g, not ${FISH.perFeed}`;
+  next = { ...next, grams: Math.min(FISH.maxG, next.grams + gain) };
   return { f: next, cost: t.cost, points: FISH.points.care, text: `${text} · fish ${next.grams} g` };
 }
 
@@ -265,6 +275,43 @@ export function takeFish(f0: Partial<FishState> | undefined, n: number): FishSta
   const f = fishOf(f0);
   const k = Math.min(f.fish, Math.max(0, n));
   return { ...f, fish: f.fish - k, lost: f.lost + k };
+}
+
+/** Fingerlings bought and put in the pond (from the pond's buy card or Animals › Herd). Into an empty pond, the
+    hatchery's team gets it ready first (the training's steps 1 and 2 count as done this cycle, not as learned), and
+    the fish's daily care starts; into a stocked pond they join the school, and the average weight drops. */
+export function stockFish(f0: Partial<FishState> | undefined, n: number, day: number, coins: number): { f: FishState; cost: number; text: string } | { error: string } {
+  const f = fishOf(f0);
+  const add = Math.round(n);
+  if (add <= 0) return { error: 'Net fish to sell them (Animals › Today)' };
+  const room = FISH.maxFish - (f.stocked === null ? 0 : f.fish);
+  if (room <= 0) return { error: `The pond holds at most ${FISH.maxFish} fish` };
+  const k = Math.min(add, room);
+  const cost = k * FISH.fingerling;
+  if (coins < cost) return { error: `You need ${cost - coins} more for ${k} fingerlings` };
+  if (f.stocked === null || f.fish <= 0) {
+    const ready = STEPS.filter(s => s.id === 'pond' || s.id === 'stock').flatMap(s => s.tasks.map(t => t.id));
+    return {
+      f: { ...f, done: [...new Set([...f.done, ...ready])], stocked: day, fish: k, grams: FISH.startG, care: {}, lost: 0 },
+      cost,
+      text: `${k} tilapia fingerlings into the pond: feed them twice a day`,
+    };
+  }
+  const grams = Math.round((f.fish * f.grams + k * FISH.startG) / (f.fish + k));
+  return { f: { ...f, fish: f.fish + k, grams }, cost, text: `${k} more fingerlings join the school · ${f.fish + k} fish` };
+}
+
+/** Net a few of the biggest fish for the farm gate, once a day, as eggs are collected (`most`, from `fromG` grams).
+    What they fetch is the pond's price a kilo. */
+export function netForSale(f0: Partial<FishState> | undefined, day: number, most: number, fromG: number): { f: FishState; fish: number; kg: number; coins: number; text: string } | { error: string } {
+  const f = fishOf(f0);
+  if (f.stocked === null || f.fish <= 0) return { error: 'No fish in the pond yet' };
+  if (f.netted === day) return { error: 'Fish netted for the farm gate today already' };
+  if (f.grams < fromG) return { error: `Not yet: the fish are ${f.grams} g; net some from ${fromG} g` };
+  const fish = Math.min(most, f.fish);
+  const kg = Math.round((fish * f.grams) / 100) / 10;
+  const coins = Math.round(kg * FISH.pricePerKg);
+  return { f: { ...f, fish: f.fish - fish, netted: day }, fish, kg, coins, text: `${fish} tilapia netted and sold fresh at the farm gate: ${kg} kg` };
 }
 
 /** Net and sell the fish at plate size; the pond is drained and the next cycle starts at step 1. */

@@ -84,7 +84,7 @@ export function caughtEarly(c: Partial<ChecksState> | undefined, issue: IssueId,
 /** What the checks do to the night's chance of an animal problem: the factor, and why. */
 export function earlyRisk(c: Partial<ChecksState> | undefined, group: Group, day: number): { factor: number; why: string[] } {
   const ch = checksOf(c);
-  const subject: SubjectId = group === 'cows' ? 'cow' : 'hen';
+  const subject: SubjectId = group === 'cows' ? 'cow' : group === 'hens' ? 'hen' : 'fish';
   const def = subjectOf(subject);
   let factor = 1;
   const why: string[] = [];

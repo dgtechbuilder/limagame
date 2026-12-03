@@ -7,7 +7,9 @@
    missed costs health; low health costs milk and eggs, and in the end an animal. Diseases and problems (ISSUES) show
    by their signs: the player picks the fix, as with the crops. Vaccines and tick control (PREVENT) keep them away. */
 
-export type Group = 'cows' | 'hens';
+/** The farm's animals: the cows in their pen, the hens in their coop, and the tilapia in the fish pond (src/fish: how
+    many fish there are, how big they are, and their daily feeds, water check and bird net are the pond's own). */
+export type Group = 'cows' | 'hens' | 'fish';
 
 export const LIFE = {
   /** the farm day the animals come into the player's care */
@@ -27,7 +29,10 @@ export const LIFE = {
       to be sold on day 1, before the daily care starts (about KSh 1,000). */
   larder: { milk: 16, eggs: 12 },
   /** what a cow or a hen costs to buy (KSh 80,000 and KSh 700), and the share of it a sale brings back */
-  price: { cow: 8000, hen: 70, sellShare: 0.8 },
+  price: { cow: 8000, hen: 70, fish: 1, sellShare: 0.8 },
+  /** fish netted from the pond and sold fresh at the farm gate, once a day like the eggs: at most this many, once the
+      fish weigh this many grams (the full harvest at plate size is the pond's own: src/fish) */
+  fishCatch: { most: 12, fromG: 200 },
   health: {
     start: 90,
     /** lost for each day the feed, the water or the cleaning was missed */
@@ -43,7 +48,7 @@ export const LIFE = {
     afterDeath: 55,
   },
   /** the chance a night brings a new problem to a group, before what raises or lowers it */
-  issueChance: { cows: 0.14, hens: 0.16 },
+  issueChance: { cows: 0.14, hens: 0.16, fish: 0.12 },
   /** at most this many problems at once in a group */
   maxIssues: 2,
   /** hens over the coop's room: problems this much likelier */
@@ -152,10 +157,11 @@ export const shedOption = (id: ShedId | null | undefined) => SHEDS.find(c => c.i
 
 /* ---------------- prevention ---------------- */
 
-export type PreventId = 'fmdVax' | 'dip' | 'ncdVax' | 'deworm';
+export type PreventId = 'fmdVax' | 'dip' | 'ncdVax' | 'deworm' | 'pondSalt';
 
 export interface Prevent {
   id: PreventId;
+  /** 'both': the cows and the hens (deworming); the fish have their own */
   group: Group | 'both';
   label: string;
   does: string;
@@ -170,6 +176,7 @@ export const PREVENT: Prevent[] = [
   { id: 'fmdVax', group: 'cows', label: 'Vaccinate against foot-and-mouth', does: 'The county vet’s vaccine, every six months (30 farm days here).', costEach: 30, days: 30 },
   { id: 'ncdVax', group: 'hens', label: 'Vaccinate the hens against Newcastle', does: 'An eye drop for every bird, every three months (21 farm days here).', costEach: 1, days: 21 },
   { id: 'deworm', group: 'both', label: 'Deworm every animal', does: 'Worms take milk, eggs and weight before they show.', costEach: 0, days: 21 },
+  { id: 'pondSalt', group: 'fish', label: 'Salt the pond and cut back its edges', does: 'A light dose of pond salt every two weeks, and the grass on the bank kept short: fewer snails, frogs and skin infections.', costEach: 0.05, days: 14 },
 ];
 /** Deworming: what a cow and a hen take. */
 export const DEWORM = { cow: 12, hen: 0.5 };
@@ -177,7 +184,7 @@ export const preventOf = (id: PreventId) => PREVENT.find(p => p.id === id)!;
 
 /* ---------------- diseases and problems ---------------- */
 
-export type IssueId = 'ecf' | 'mastitis' | 'fmd' | 'bloat' | 'heat' | 'leak' | 'newcastle' | 'cocci' | 'mites' | 'eggEating';
+export type IssueId = 'ecf' | 'mastitis' | 'fmd' | 'bloat' | 'heat' | 'leak' | 'newcastle' | 'cocci' | 'mites' | 'eggEating' | 'lowOxygen' | 'fungus' | 'strep' | 'bloom' | 'pondLeak';
 
 export interface Fix {
   id: string;
@@ -203,7 +210,7 @@ export interface Issue {
   weight: number;
   /** health lost each day it is left */
   health: number;
-  /** milk or eggs left while it lasts (a share: 0.6 = 60%) */
+  /** milk or eggs left while it lasts, or for the fish how much of each feed they still grow on (a share: 0.6 = 60%) */
   output: number;
   /** from this many days left, it kills: the share of the group lost each further day (at least one animal) */
   kills?: { after: number; share: number };
@@ -380,6 +387,91 @@ export const ISSUES: Issue[] = [
       { id: 'grit', label: 'Oyster-shell grit in the feed, dark nest boxes, and collect eggs twice a day', right: true, cost: 25, lesson: 'Strong shells and quick collection break the habit.' },
       { id: 'more', label: 'Buy more hens to make up the eggs', right: false, cost: 0, lesson: 'More hens in the same coop crowd it, and they learn the habit too.' },
       { id: 'nothing', label: 'Nothing: they will stop', right: false, cost: 0, lesson: 'It spreads: the other hens copy it.' },
+    ],
+  },
+  {
+    id: 'lowOxygen',
+    group: 'fish',
+    name: 'Low oxygen',
+    signs: 'At first light the fish hang at the top gulping air and crowd the inlet; last night’s pellets are still floating.',
+    cause: 'Rotting left-over feed, a thick bloom and still, warm nights use up the oxygen in the water.',
+    prevent: 'Feed only what they clear in 5 minutes; check the water every day and let fresh water in.',
+    weight: 3,
+    health: 14,
+    output: 0.5,
+    kills: { after: 1, share: 0.12 },
+    fixes: [
+      { id: 'fresh', label: 'Stop feeding today, let fresh water run in and splash the surface with a paddle', right: true, cost: 10, lesson: 'Moving, fresh water carries oxygen in; feed now would only rot and use more of it.' },
+      { id: 'feed', label: 'Feed them more: they are at the top asking for food', right: false, cost: 0, lesson: 'They are gasping, not begging: more feed rots and takes even more oxygen.' },
+      { id: 'manure', label: 'Hang a bag of manure in the water to green it', right: false, cost: 5, lesson: 'Manure feeds the bloom that used the oxygen up in the night: dawn gets worse.' },
+    ],
+  },
+  {
+    id: 'fungus',
+    group: 'fish',
+    name: 'Fungus (saprolegnia)',
+    signs: 'White tufts like cotton wool on the fins and tails of some fish, where the skin was scraped; they rub on the bottom.',
+    cause: 'Fungus spores live in every pond and take hold where netting or handling scraped the skin, mostly in cool, dirty water.',
+    prevent: 'Net gently; salt the pond every two weeks; keep the water clean.',
+    preventBy: 'pondSalt',
+    weight: 2,
+    health: 8,
+    output: 0.7,
+    kills: { after: 3, share: 0.08 },
+    fixes: [
+      { id: 'salt', label: 'A salt bath for the sick fish, salt the pond, and take out any dead ones', right: true, cost: 20, lesson: 'Salt kills the fungus and helps the fish grow new slime over the wound.' },
+      { id: 'antibiotic', label: 'Antibiotics in the feed', right: false, cost: 40, lesson: 'It is a fungus: antibiotics do not touch it, and they end up in the fish people eat.' },
+      { id: 'scrape', label: 'Net every fish and scrape the tufts off', right: false, cost: 0, lesson: 'More handling means more scraped skin, and more fungus.' },
+    ],
+  },
+  {
+    id: 'strep',
+    group: 'fish',
+    name: 'Strep (streptococcus)',
+    signs: 'Fish spinning in circles near the top, eyes bulging and cloudy, skin gone dark, and a few dead floating each morning.',
+    cause: 'A germ that strikes stressed fish in warm, crowded water with too much feed in it.',
+    prevent: 'Do not stock or feed more than the pond takes; keep the water clean; buy fingerlings from a certified hatchery.',
+    weight: 2,
+    health: 16,
+    output: 0.5,
+    kills: { after: 2, share: 0.15 },
+    fixes: [
+      { id: 'officer', label: 'Take out the sick and dead fish, halve the feed, and call the county fisheries officer for medicated feed', right: true, cost: 120, lesson: 'Only a vet or a fisheries officer can prescribe the medicated feed; less feed and clean water take the stress off.' },
+      { id: 'sell', label: 'Net the sick ones and sell them cheaply at the market', right: false, cost: 0, lesson: 'Sick fish carry it to other ponds, and they are not fit to eat.' },
+      { id: 'more', label: 'Stock more fingerlings to make up the losses', right: false, cost: 0, lesson: 'More fish crowd the pond, and crowding is what let it in.' },
+    ],
+  },
+  {
+    id: 'bloom',
+    group: 'fish',
+    name: 'Algae crash',
+    signs: 'The water went thick, dark green with a smelly scum, then brown overnight; fish gasp at the top.',
+    cause: 'Too much manure or feed grows too much algae; on a cloudy day it dies all at once and rots.',
+    prevent: 'Add manure only while the Secchi disc shows deeper than 40 cm; never overfeed.',
+    weight: 2,
+    health: 10,
+    output: 0.6,
+    fixes: [
+      { id: 'change', label: 'Stop the manure and the feed, and change a third of the water for fresh', right: true, cost: 30, lesson: 'Fresh water thins the rotting bloom and brings oxygen; the algae come back slowly, the right amount.' },
+      { id: 'lime', label: 'Throw in more lime', right: false, cost: 20, lesson: 'Lime is for acid soil before stocking: it does not clear a dead bloom.' },
+      { id: 'manure', label: 'More manure to grow the green back', right: false, cost: 5, lesson: 'The dead bloom is still rotting: more manure feeds the next crash.' },
+    ],
+  },
+  {
+    id: 'pondLeak',
+    group: 'fish',
+    name: 'Leaking pond',
+    signs: 'The water level drops every day though it is not hot, and the ground below the bank is wet and soft.',
+    cause: 'Crabs and rats burrow through the bank, or roots open a crack: water seeps away and is topped up from the tank.',
+    prevent: 'Walk the bank every day; fill burrows at once; keep trees off the bank.',
+    weight: 1,
+    health: 3,
+    output: 0.9,
+    water: 250,
+    fixes: [
+      { id: 'clay', label: 'Find the hole, pack it with wet clay and tread it firm', right: true, cost: 40, lesson: 'Packed clay seals it: a pond that holds its water saves 250 L a day from the tank.' },
+      { id: 'topup', label: 'Top it up from the tank every day', right: false, cost: 0, lesson: 'The leak goes on, and empties the tank.' },
+      { id: 'plastic', label: 'Lay plastic over the wet patch outside the bank', right: false, cost: 15, lesson: 'The water leaks from the inside: covering the outside does not stop it.' },
     ],
   },
 ];

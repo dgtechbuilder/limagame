@@ -13,8 +13,8 @@ import type { Ledger } from './credits/ledger';
 import { trackWater } from './water/track';
 import { DIMENSIONS, ROWS_PER_FARM } from './strategy/data';
 import { riskReduce, type RiskAction, type RiskState } from './risk/model';
-import { LIFE, type CareId, type CoopId, type Group, type IssueId, type PreventId, type ShedId } from './livestock/config';
-import { buildCoop, buildShed, doCare, doPrevent, fixIssue, giveCows, lifeOf, sellLarder, type LifeEvent, type LifeState } from './livestock/model';
+import { LIFE, issueOf, type CareId, type CoopId, type Group, type IssueId, type PreventId, type ShedId } from './livestock/config';
+import { buildCoop, buildShed, doCare, doPrevent, fishGrowth, fixIssue, giveCows, lifeOf, sellLarder, type LifeEvent, type LifeState } from './livestock/model';
 import { checkDone, checkFix, checkPlan, type ChecksState } from './inspect/model';
 import type { SubjectId } from './inspect/types';
 import { addEntry, trackWallet, type WalletState } from './wallet/model';
@@ -30,7 +30,7 @@ import { PRODUCE, produceOf, sell as sellProduce, sellGrades, sellTo, stock, typ
 import { STORAGE, methodsFor, isGraded, canUse, type StorageId } from './produce/quality';
 import { cook as cookMeal, dishOf, RESTAURANT, type DishId } from './produce/restaurant';
 import { harvestLine, nutritionOf, peopleDays } from './nutrition/data';
-import { FISH, doCare as fishCare, doTask as fishTask, examined as fishExamined, harvest as fishHarvest, type FishCareId, type FishState, type FishTab, type FishTaskId } from './fish/model';
+import { FISH, doCare as fishCare, doTask as fishTask, examined as fishExamined, fishOf, harvest as fishHarvest, netForSale, stockFish, type FishCareId, type FishState, type FishTab, type FishTaskId } from './fish/model';
 import { FOREST, PLANTING, canPlant, grownRate, keepStanding, keptToday, plantOf, plantTree, plantedCount, quoteSale, saplingOf, sell, type ForestTab, type PlantId, type SaplingId, type ForestState } from './forest/model';
 import { BED_NAMES, GREENHOUSE, ghCropOf, greenhouseOf, pickBed, plantBed, type GhCropId, type GreenhouseState } from './greenhouse/model';
 import { make as makeProduct, recipeOf, STOREHOUSE, type RecipeId, type StorehouseState } from './storehouse/model';
@@ -797,6 +797,10 @@ export type Action =
   | { type: 'fishTask'; id: FishTaskId }
   | { type: 'fishCare'; id: FishCareId }
   | { type: 'fishHarvest' }
+  /** fingerlings bought and put in the pond (an empty pond is made ready for them), and a few fish netted for the
+      farm gate, once a day like the eggs (src/fish stockFish, netForSale) */
+  | { type: 'fishStock'; n: number }
+  | { type: 'fishNet' }
   /** the storehouse: make some batches of a product from the store (score: the making mini-game) */
   | { type: 'storeMake'; recipe: RecipeId; batches: number; score: number }
   /** at the shed: a seed, fertilizer or sprayer chosen for every farm that can still take it, then picked up */
@@ -905,7 +909,7 @@ function trackFinance(prev: GameState, next: GameState): GameState {
 /** Flows: finishing one of these ends a whole piece of play. */
 const FLOWS = new Set<Action['type']>(['checkDone', 'achClaimAll', 'completeSale', 'trialHarvest', 'bizRun', 'bizHireOut', 'bizContract', 'bizGraduate', 'tractorDone']);
 /** Actions: finishing one of these is one thing done. Some only count when they earned something (their message). */
-const ACTIONS = new Set<Action['type']>(['achClaim', 'achDaily', 'levelClaim', 'partnerSave', 'buy', 'sell', 'bookTraining', 'task', 'finishStep', 'water', 'harvest', 'redeem', 'collect', 'newSeason', 'trialNew', 'trialPlant', 'trialNextDay', 'trialRecipe', 'plotSet', 'bizPartner', 'bizBuy', 'bizDemo', 'tidyClear', 'csaDone', 'animalCare', 'animalLarder', 'animalPrevent', 'checkFix', 'coopBuild', 'shedBuild', 'herdBuy', 'securityBuy', 'powerInstall', 'powerFuel', 'tractorHub', 'produceSell', 'produceSellGrades', 'storageSet', 'restaurantCook', 'shopSell', 'shopMeal', 'ghPlant', 'ghWater', 'ghHarvest', 'forestPlant', 'forestSell', 'fishTask', 'fishCare', 'storeMake', 'shedChoose', 'kakumaGive', 'kakumaGiveStore', 'give']);
+const ACTIONS = new Set<Action['type']>(['achClaim', 'achDaily', 'levelClaim', 'partnerSave', 'buy', 'sell', 'bookTraining', 'task', 'finishStep', 'water', 'harvest', 'redeem', 'collect', 'newSeason', 'trialNew', 'trialPlant', 'trialNextDay', 'trialRecipe', 'plotSet', 'bizPartner', 'bizBuy', 'bizDemo', 'tidyClear', 'csaDone', 'animalCare', 'animalLarder', 'animalPrevent', 'checkFix', 'coopBuild', 'shedBuild', 'herdBuy', 'securityBuy', 'powerInstall', 'powerFuel', 'tractorHub', 'produceSell', 'produceSellGrades', 'storageSet', 'restaurantCook', 'shopSell', 'shopMeal', 'ghPlant', 'ghWater', 'ghHarvest', 'forestPlant', 'forestSell', 'fishTask', 'fishCare', 'fishStock', 'fishNet', 'storeMake', 'shedChoose', 'kakumaGive', 'kakumaGiveStore', 'give']);
 const EARNED = new Set<Action['type']>(['roundResult', 'trialCheck', 'fieldMark']);
 const FS_ORDER: FsPhase[] = ['create', 'story', 'walk1', 'update', 'review1', 'walkRetry', 'retry', 'walk2', 'review2', 'done'];
 
@@ -1738,6 +1742,8 @@ function play(s: GameState, a: Action): GameState {
       return { ...s, coins: s.coins - cost, tank: { ...tank, herd: { cows, hens } } };
     }
     case 'herdBuy': {
+      // the fish live in the pond, not the herd: bought as fingerlings, sold by netting them
+      if (a.group === 'fish') return a.n > 0 ? play(s, { type: 'fishStock', n: a.n }) : play(s, { type: 'fishNet' });
       const herd = tankOf(s.tank).herd;
       const max = a.group === 'cows' ? WATER.herd.maxCows : WATER.herd.maxHens;
       const to = Math.max(0, Math.min(max, herd[a.group] + a.n));
@@ -2068,9 +2074,31 @@ function play(s: GameState, a: Action): GameState {
     case 'fishTask':
     case 'fishCare': {
       const day = lifeOf(s.life).day;
-      const r = a.type === 'fishTask' ? fishTask(s.fish, a.id, day, s.coins) : fishCare(s.fish, a.id, day, s.coins);
+      const r = a.type === 'fishTask' ? fishTask(s.fish, a.id, day, s.coins) : fishCare(s.fish, a.id, day, s.coins, fishGrowth(s));
       if ('error' in r) return { ...s, toast: toast(r.error) };
       return { ...s, fish: r.f, coins: s.coins - r.cost, points: s.points + r.points, ...gainXp(s, 0.02), toast: toast(`${r.text} · +${r.points} points`) };
+    }
+    case 'fishStock': {
+      const day = lifeOf(s.life).day;
+      const was = fishOf(s.fish);
+      const r = stockFish(s.fish, a.n, day, s.coins);
+      if ('error' in r) return { ...s, toast: toast(r.error) };
+      const l = lifeOf(s.life);
+      // a new school in an empty pond starts healthy, with the last school's problems gone
+      const empty = was.stocked === null || was.fish <= 0;
+      const life: LifeState = empty ? { ...l, health: { ...l.health, fish: LIFE.health.start }, issues: l.issues.filter(i => issueOf(i.id).group !== 'fish') } : l;
+      return { ...s, fish: r.f, life: { ...life, totals: { ...life.totals, spent: life.totals.spent + r.cost } }, coins: s.coins - r.cost, toast: toast(`${r.text} · −${money(r.cost)}`) };
+    }
+    case 'fishNet': {
+      const l = lifeOf(s.life);
+      const r = netForSale(s.fish, l.day, LIFE.fishCatch.most, LIFE.fishCatch.fromG);
+      if ('error' in r) return { ...s, toast: toast(r.error) };
+      const life: LifeState = {
+        ...l,
+        today: { ...l.today, fish: Math.round((l.today.fish + r.kg) * 10) / 10, earned: l.today.earned + r.coins },
+        totals: { ...l.totals, fish: Math.round((l.totals.fish + r.kg) * 10) / 10, earned: l.totals.earned + r.coins },
+      };
+      return { ...s, fish: r.f, life, coins: s.coins + r.coins, ...gainXp(s, 0.02), toast: toast(`${r.text} · +${money(r.coins)}`) };
     }
     case 'fishHarvest': {
       const day = lifeOf(s.life).day;
