@@ -14,6 +14,7 @@ import { trackWater } from './water/track';
 import { DIMENSIONS, ROWS_PER_FARM } from './strategy/data';
 import { riskReduce, type RiskAction, type RiskState } from './risk/model';
 import { LIFE, type CareId, type CoopId, type Group, type IssueId, type PreventId, type ShedId } from './livestock/config';
+import { emptyHerd } from './livestock/buy';
 import { buildCoop, buildShed, doCare, doPrevent, fixIssue, giveCows, lifeOf, sellLarder, type LifeEvent, type LifeState } from './livestock/model';
 import { checkDone, checkFix, checkPlan, type ChecksState } from './inspect/model';
 import type { SubjectId } from './inspect/types';
@@ -1603,6 +1604,8 @@ function play(s: GameState, a: Action): GameState {
     case 'fs':
       return {
         ...s,
+        // walking onto the farm after the harvest review: the pen and the coop stand empty, the animals to buy there
+        ...(a.phase === 'done' && s.fs.phase !== 'done' ? { tank: emptyHerd(tankOf(s.tank)) } : {}),
         fs: { phase: a.phase, at: a.at ?? s.fs.at, opened: a.opened ?? s.fs.opened, page: a.page ?? s.fs.page ?? 0 },
         note: a.note ?? s.note,
         // passing the first review completes onboarding, so it never repeats
@@ -1764,8 +1767,11 @@ function play(s: GameState, a: Action): GameState {
       const max = a.group === 'cows' ? WATER.herd.maxCows : WATER.herd.maxHens;
       const to = Math.max(0, Math.min(max, herd[a.group] + a.n));
       if (to === herd[a.group]) return { ...s, toast: toast(a.n > 0 ? `The farm keeps at most ${max} ${a.group}` : `You have no ${a.group} to sell`) };
-      const next = play(s, { type: 'herdSet', cows: a.group === 'cows' ? to : herd.cows, hens: a.group === 'hens' ? to : herd.hens });
+      let next = play(s, { type: 'herdSet', cows: a.group === 'cows' ? to : herd.cows, hens: a.group === 'hens' ? to : herd.hens });
       if (tankOf(next.tank).herd[a.group] !== to) return next;
+      // the first animals bought for an enclosure: it is stocked
+      const tk = tankOf(next.tank);
+      if (to > herd[a.group] && tk.toBuy?.includes(a.group)) next = { ...next, tank: { ...tk, toBuy: tk.toBuy.filter(g => g !== a.group) } };
       const n = Math.abs(to - herd[a.group]);
       const word = a.group === 'cows' ? (n === 1 ? 'cow' : 'cows') : n === 1 ? 'hen' : 'hens';
       return { ...next, toast: toast(`${to > herd[a.group] ? 'Bought' : 'Sold'} ${n} ${word} · ${money(Math.abs(s.coins - next.coins))}`) };

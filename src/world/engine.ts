@@ -12,7 +12,7 @@ import { COOP_BIN, COW_SHED, FEEDER, WATER_TROUGH } from '../onsite/spots';
 import { JOB_INFO, ROUTINE, TRACTOR_PLOT, toolJobs, toolName, type PlotJob, type TractorId } from '../plots/data';
 import { CHECK_DAYS, CROP_WORDS, checkKey, cropOf, farmName, harvestFarm, hazardFor, isResting, plotGrowth, restOf, type Trial, type TrialCrop, type TrialHazard } from '../trials/model';
 import { REST } from '../soil/model';
-import { footstep, type Ground } from '../audio/ambience';
+import { arrived, footstep, type Ground } from '../audio/ambience';
 import { SB } from '../art/storybook';
 import { edgeMeshes } from './edges';
 import { Diners, RESTAURANT_AT, RESTAURANT_DOOR, RESTAURANT_DOOR_GAP, RESTAURANT_FRIDGE, RESTAURANT_FURNITURE, restaurantInside, restaurantShell } from './restaurant';
@@ -2210,6 +2210,11 @@ export class FarmWorld {
   setLife(l: FarmLife) {
     const key = `${l.cows}:${l.hens}:${l.coop}:${l.shed}:${l.eggs}`;
     if (key === this.lifeKey) return;
+    // animals just bought (src/livestock/buy.ts): the ones that were not showing before drop in, one after another
+    const had = this.settled() ? this.lifeHad : null;
+    const grew = !!had && (l.cows > had.cows || l.hens > had.hens);
+    const animalsNow = () => [...this.cows.map(c => c.m.root), ...this.hens.map(h => h.m.root), ...this.perched.basic, ...this.perched.secure].filter(o => o.visible);
+    const before = grew ? new Set(animalsNow()) : null;
     // the coop or the cow shed just built
     if (this.settled() && this.lifeHad) {
       if (l.coop && l.coop !== this.lifeHad.coop) built(`coop:${l.coop}`);
@@ -2233,7 +2238,61 @@ export class FarmWorld {
     this.sheds.roofed.visible = l.shed === 'roofed';
     this.sheds.zero.visible = l.shed === 'zero';
     this.sheds.basic.visible = l.shed !== 'roofed' && l.shed !== 'zero';
+    if (before) {
+      const fresh = animalsNow().filter(o => !before.has(o));
+      // the cows first, then the hens; a quick beat between each so every new animal is seen arriving
+      fresh.forEach((o, k) => this.popIn(o, 0.15 + k * (fresh.length > 8 ? 0.12 : 0.3)));
+      if (l.cows > had!.cows) arrived('cows');
+      if (l.hens > had!.hens) window.setTimeout(() => arrived('hens'), l.cows > had!.cows ? 700 : 0);
+    }
     this.dirty = true;
+  }
+
+  /** New animals arriving: each drops in from above with a little bounce, in a puff of sparkles and dust. */
+  private pops: { o: THREE.Object3D; t: number; y: number; s: number; landed: boolean }[] = [];
+  private popIn(o: THREE.Object3D, delay: number) {
+    if (this.pops.some(p => p.o === o)) return;
+    this.pops.push({ o, t: -delay, y: o.position.y, s: o.scale.x, landed: false });
+    o.scale.setScalar(0.0001);
+  }
+  /** How many animals are still arriving (the play-tests wait for none). */
+  arriving() {
+    return this.pops.length;
+  }
+  private animatePops(dt: number) {
+    if (!this.pops.length) return;
+    const DROP = 0.7;
+    const w = new THREE.Vector3();
+    this.pops = this.pops.filter(p => {
+      const was = p.t;
+      p.t += dt;
+      if (p.t < 0) {
+        p.o.scale.setScalar(0.0001);
+        return true;
+      }
+      p.o.getWorldPosition(w);
+      // a sparkle where it appears
+      if (was < 0) this.burst('spark', w.x, w.z, 8);
+      const k = Math.min(1, p.t / DROP);
+      // falls with a bounce (ease out bounce), growing to full size on the way down
+      const n1 = 7.5625;
+      const d1 = 2.75;
+      let b: number;
+      if (k < 1 / d1) b = n1 * k * k;
+      else if (k < 2 / d1) b = n1 * (k - 1.5 / d1) * (k - 1.5 / d1) + 0.75;
+      else if (k < 2.5 / d1) b = n1 * (k - 2.25 / d1) * (k - 2.25 / d1) + 0.9375;
+      else b = n1 * (k - 2.625 / d1) * (k - 2.625 / d1) + 0.984375;
+      p.o.position.y = p.y + (1 - b) * 2.4;
+      p.o.scale.setScalar(p.s * Math.min(1, 0.35 + k * 1.3));
+      if (!p.landed && k >= 1 / d1) {
+        p.landed = true;
+        this.burst('hay', w.x, w.z, 6);
+      }
+      if (k < 1) return true;
+      p.o.position.y = p.y;
+      p.o.scale.setScalar(p.s);
+      return false;
+    });
   }
 
   private buildParticles() {
@@ -2965,6 +3024,7 @@ export class FarmWorld {
     this.animateFarmer(dt, time);
     hearAt(this.pos.x, this.pos.y);
     this.animateAnimals(dt, time);
+    this.animatePops(dt);
     this.dinerCrowd?.update(dt, time);
     this.animateHire(dt);
     this.animateParticles(dt);
@@ -2991,7 +3051,7 @@ export class FarmWorld {
     if (!this.renderer.shadowMap.autoUpdate) this.renderer.shadowMap.needsUpdate = this.shadowTick++ % 2 === 0;
     this.renderer.render(this.scene, this.camera);
     this.cpu.drawn++;
-    this.busy = this.walking > 0.01 || this.work > 0 || this.pouring > 0 || !!this.hire || this.ringLife > 0 || this.pData.some(d => d.life > 0);
+    this.busy = this.walking > 0.01 || this.work > 0 || this.pouring > 0 || !!this.hire || this.ringLife > 0 || this.pops.length > 0 || this.pData.some(d => d.life > 0);
   }
 
   /** Auto graphics: while things move, if frames come slowly for a few seconds, draw less: first a computer's

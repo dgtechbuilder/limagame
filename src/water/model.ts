@@ -50,6 +50,8 @@ export interface TankState {
   /** the farm has had its cows: every new game starts with them, and a save from before gets them once
       (src/livestock/model.ts giveCows) */
   cowsGiven?: boolean;
+  /** a new game's enclosures still waiting for their first animals, bought there on the 3D farm (src/livestock/buy.ts) */
+  toBuy?: ('cows' | 'hens')[];
 }
 
 export const newTank = (): TankState => ({
