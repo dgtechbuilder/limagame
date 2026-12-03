@@ -75,6 +75,8 @@ import { TIDY, TIDY_TOTAL, tidyCount, tidyLeft, tidyStreak, type TidyItem } from
 import { FARM_PERIOD_DAYS, careOpen, coopOpen, lifeOf, shedOpen } from '../livestock/model';
 import { tankOf } from '../water/model';
 import { LIFE, coopOption, shedOption } from '../livestock/config';
+import { BUY, toBuyOf, type BuyGroup } from '../livestock/buy';
+import { BuyAnimals } from '../livestock/BuyAnimals';
 import { lightsLit, nextStep, powerOf, powerOn } from '../power/model';
 import { cannotDrive, hubOf, speedOf, type HubSection } from '../tractor/hub';
 import { BED_NAMES, GREENHOUSE, bedStage, ghNeeds, greenhouseOf } from '../greenhouse/model';
@@ -170,6 +172,8 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
   /** the check that popped up when the farmer walked onto a farm's beds: offered once per farm a day, until answered */
   const [bedOffer, setBedOffer] = useState<number | null>(null);
   const bedOffered = useRef(new Set<string>());
+  /** the buy card at an empty enclosure (the cow pen, the coop): its animals come in once paid */
+  const [buying, setBuying] = useState<BuyGroup | null>(null);
   /** a farm being checked: step 1, one of its plants up close (`plant`), then step 2, the whole farm */
   const [checking, setChecking] = useState<{ farm: number; day: number; second: boolean; plant?: boolean } | null>(null);
   const [checkedAt, setCheckedAt] = useState<Record<string, number>>({});
@@ -320,7 +324,7 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
   const jobRef = useRef(job);
   jobRef.current = job;
 
-  const overlay = paused || !!checking || !!night || !!care || !!hub;
+  const overlay = paused || !!checking || !!night || !!care || !!hub || !!buying;
 
   // the first planting period starts as soon as the farm opens: Farm 1's maize to clear, Farm 2's sukuma wiki to plant
   useEffect(() => {
@@ -716,6 +720,16 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
     w.walkTo(p.x, p.z);
   };
 
+  /** Walk to a place's white square (the build chip: an empty enclosure to buy animals at); already there, open it. */
+  function walkToPlace(p: Place) {
+    const w = eng.current;
+    if (!w) return;
+    if (w.isRiding()) w.dismount();
+    intent.current = null;
+    if (w.placeHere() === p) return onPlace(p);
+    w.walkTo(PLACES[p].x, PLACES[p].z);
+  }
+
   /** The button on a place's white square: the farmer opts into that activity (nothing starts by just walking in). */
   function enterPlace() {
     const w = eng.current;
@@ -783,6 +797,9 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
     if (p === 'fishpond') return dispatch({ type: 'open', modal: { kind: 'fish', tab: fishOf(st.fish).stocked === null ? 'steps' : 'today' } });
     if (p === 'pen' || p === 'coop') {
       const l = lifeOf(st.life);
+      // an empty pen or coop: buy its animals here, then watch them come in
+      const g: BuyGroup = p === 'pen' ? 'cows' : 'hens';
+      if (tankOf(st.tank).herd[g] === 0) return setBuying(g);
       // the coop is upgraded from day 1, the cow shed from day 3; the daily care starts on day 2
       if (p === 'coop' && coopOpen(st) && (!l.coop || !careOpen(st))) return dispatch({ type: 'open', modal: { kind: 'animals', tab: 'coop' } });
       if (p === 'pen' && shedOpen(st) && !l.shed) return dispatch({ type: 'open', modal: { kind: 'animals', tab: 'shed' } });
@@ -1145,6 +1162,9 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
   // today's build: the next power part, the coop (day 1), the cow shed (day 3), the greenhouse (day 4)
   const build = useMemo(() => {
     if (s.fs.phase !== 'done') return null;
+    // a new game's empty enclosures: walk to each and buy its animals there
+    const buy = toBuyOf(s.tank)[0];
+    if (buy) return { icon: BUY[buy].emoji, title: `Buy ${BUY[buy].many} at ${BUY[buy].where}`, walk: BUY[buy].place, sub: 'tap to walk there' };
     const step = nextStep(s);
     if (step && farmDay >= step.day) return { icon: step.icon, title: step.id === 'switchOn' ? 'Switch on the power' : `Put in the ${step.name.toLowerCase()}`, go: { kind: 'power', tab: 'build' } as const, power: true };
     const l = lifeOf(s.life);
@@ -1154,7 +1174,16 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
     if (empty >= 0) return { icon: '🍅', title: `Plant greenhouse ${BED_NAMES[empty].toLowerCase()}`, go: { kind: 'greenhouse', bed: empty } as const };
     return null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s.power, s.life, s.greenhouse, s.fs.phase, farmDay]);
+  }, [s.power, s.life, s.greenhouse, s.fs.phase, farmDay, s.tank]);
+  // a new game walks in to an empty pen and coop: say so once, after the farm has opened
+  const greeted = useRef(false);
+  useEffect(() => {
+    if (greeted.current || s.fs.phase !== 'done' || !toBuyOf(s.tank).length) return;
+    greeted.current = true;
+    const id = window.setTimeout(() => say('Your cow pen and coop stand empty: walk to each one and buy your animals there.'), 3200);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.fs.phase]);
   const shedKind: PlotKind | null = anchors.place === 'shed-seeds' ? 'seed' : anchors.place === 'shed-fertilizer' ? 'fert' : anchors.place === 'shed-sprayer' ? 'sprayer' : null;
   // the sustainability score on the home screen (src/tracking): worked out again only when what it reads changes
   const sus = useMemo(
@@ -1162,7 +1191,7 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [s.climate, s.tank, s.power, s.csa, s.wallet, s.finance, s.life, s.security, s.trialHistory, s.inventory, s.coins, date],
   );
-  const placeBtn = anchors.place ? placeButton(anchors.place, s.field.carry) : null;
+  const placeBtn = anchors.place ? placeButton(anchors.place, s.field.carry, tankOf(s.tank).herd) : null;
   // at the greenhouse's door: what its beds need now
   const placeSub =
     anchors.place === 'greenhouse'
@@ -1407,11 +1436,11 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
       {/* the first days: today's Farm basics lesson, until it is read */}
       {hs('basics') && <BasicsChip day={lifeOf(s.life).day} read={s.basics ?? []} />}
       {build && !anchors.riding && !job && hs('build') && (
-        <button type="button" className="hud-build" onClick={() => dispatch({ type: 'open', modal: build.go })} aria-label={`Today: ${build.title}`}>
+        <button type="button" className="hud-build" onClick={() => (build.walk ? walkToPlace(build.walk) : build.go && dispatch({ type: 'open', modal: build.go }))} aria-label={`Today: ${build.title}`}>
           <i aria-hidden="true">{build.icon}</i>
           <span>
             {build.title}
-            <small>Day {farmDay} · tap to start</small>
+            <small>Day {farmDay} · {build.walk ? build.sub : 'tap to start'}</small>
           </span>
         </button>
       )}
@@ -1565,6 +1594,23 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
           <button type="button" className="bed-check-x" aria-label="Not now" onClick={() => setBedOffer(null)}>
             ×
           </button>
+        </div>
+      )}
+
+      {buying && (
+        <div className="abs world-check buy-an-shade" style={{ inset: 0 }} onClick={e => e.target === e.currentTarget && setBuying(null)}>
+          <BuyAnimals
+            key={buying}
+            group={buying}
+            have={tankOf(s.tank).herd[buying]}
+            coins={s.coins}
+            onClose={() => setBuying(null)}
+            onBuy={n => {
+              // paid at the enclosure: the card closes and the new animals come in where the farmer can see them
+              dispatch({ type: 'herdBuy', group: buying, n });
+              setBuying(null);
+            }}
+          />
         </div>
       )}
 
@@ -1740,7 +1786,7 @@ function PlotTimer({ at, start, ms, verb, what }: { at: { x: number; y: number }
 /* ---------------- icons ---------------- */
 
 /** What the button on each place's white square says: the player taps it to start that activity. */
-function placeButton(p: Place, carry: GameState['field']['carry']): { label: string; sub: string; aria: string; icon?: TaskIcon; emoji?: string; forest?: true } {
+function placeButton(p: Place, carry: GameState['field']['carry'], herd: { cows: number; hens: number }): { label: string; sub: string; aria: string; icon?: TaskIcon; emoji?: string; forest?: true } {
   const pick = (item: 'seeds' | 'fertilizer' | 'sprayer' | 'water', label: string, icon: TaskIcon) => {
     const held = carry === item;
     return { label, sub: held ? 'In your hands' : 'Tap to pick up', aria: `${label}${held ? ' (already carrying it)' : ''}`, icon };
@@ -1765,8 +1811,10 @@ function placeButton(p: Place, carry: GameState['field']['carry']): { label: str
     case 'mission':
       return { label: 'Plan the farms', sub: 'Mission board', aria: 'Plan the farms', icon: 'plan' };
     case 'pen':
+      if (herd.cows === 0) return { label: 'Buy cows', sub: `Empty pen · ${money(BUY.cows.price)} each`, aria: 'Buy cows for the cow pen', emoji: '🐄' };
       return { label: 'See the cows', sub: 'Cow pen', aria: 'See the cows', emoji: '🐄' };
     case 'coop':
+      if (herd.hens === 0) return { label: 'Buy hens', sub: `Empty coop · ${money(BUY.hens.price)} each`, aria: 'Buy hens for the chicken coop', emoji: '🐔' };
       return { label: 'See the hens', sub: 'Chicken coop', aria: 'See the hens', emoji: '🐔' };
     case 'power':
       return { label: 'Open power', sub: 'Power yard', aria: 'Open the power yard', emoji: '⚡' };
