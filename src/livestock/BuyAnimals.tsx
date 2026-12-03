@@ -5,21 +5,48 @@ import { CloseX } from '../components/Success';
 import { money } from '../money';
 import { BUY, buyRoom, type BuyGroup } from './buy';
 
-const PHOTO: Record<BuyGroup, string> = { cows: cowUrl, hens: henUrl };
+const PHOTO: Record<Exclude<BuyGroup, 'fish'>, string> = { cows: cowUrl, hens: henUrl };
+
+/** A bag of tilapia fingerlings: a clear hatchery bag of water with small fish in it (there is no photo of the fish). */
+function FingerlingBag() {
+  const fish = [
+    [46, 62, 1],
+    [70, 74, -1],
+    [52, 88, 1],
+    [78, 98, -1],
+    [58, 108, 1],
+    [42, 80, -1],
+  ];
+  return (
+    <svg viewBox="0 0 120 140" className="buy-an-svg" aria-hidden="true">
+      <path d="M48 14h24l-4 12c18 6 30 22 30 46v42c0 12-8 20-20 20H42c-12 0-20-8-20-20V72c0-24 12-40 30-46z" fill="#d8f1fb" stroke="#7cc4e4" strokeWidth="2.5" />
+      <path d="M26 60c20 6 48 6 68 0v54c0 10-6 16-16 16H42c-10 0-16-6-16-16z" fill="#8fd3ef" opacity="0.75" />
+      <rect x="45" y="8" width="30" height="8" rx="3" fill="#c0432f" />
+      {fish.map(([x, y, d], i) => (
+        <g key={i} transform={`translate(${x},${y}) scale(${d},1)`}>
+          <ellipse cx="0" cy="0" rx="9" ry="4.2" fill="#7c8b6a" />
+          <path d="M8 0l6-4v8z" fill="#6a7858" />
+          <circle cx="-5.5" cy="-1" r="1" fill="#1d2a1a" />
+        </g>
+      ))}
+      <path d="M34 40c-4 10-5 22-4 34" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity="0.7" fill="none" />
+    </svg>
+  );
+}
 
 /** The card at an empty enclosure on the 3D farm (the cow pen, the coop): how many to buy, what they cost, then Buy.
     The animals come in as soon as it is paid (World.tsx closes the card so the farmer sees them arrive). */
-export function BuyAnimals({ group, have, coins, onBuy, onClose }: { group: BuyGroup; have: number; coins: number; onBuy: (n: number) => void; onClose: () => void }) {
+export function BuyAnimals({ group, have, coins, onBuy, onClose, onLearn }: { group: BuyGroup; have: number; coins: number; onBuy: (n: number) => void; onClose: () => void; onLearn?: () => void }) {
   const b = BUY[group];
   const room = buyRoom(group, have, coins);
-  const [n, setN] = useState(Math.max(room > 0 ? 1 : 0, Math.min(b.start, room)));
+  const [n, setN] = useState(Math.max(room > 0 ? b.step : 0, Math.min(b.start, room)));
   const total = n * b.price;
   const name = (k: number) => (k === 1 ? b.one : b.many);
   return (
     <div className="buy-an" role="dialog" aria-label={`Buy ${b.many} for ${b.where}`}>
       <CloseX onClick={onClose} label="Not now" className="buy-an-x" />
       <div className="buy-an-photo">
-        <img src={PHOTO[group]} alt="" draggable={false} />
+        {group === 'fish' ? <FingerlingBag /> : <img src={PHOTO[group]} alt="" draggable={false} />}
         <span className="buy-an-tag">{have === 0 ? `Empty ${b.where.replace(/^the /, '')}` : `${have} ${name(have)} here`}</span>
       </div>
       <div className="buy-an-body">
@@ -32,13 +59,13 @@ export function BuyAnimals({ group, have, coins, onBuy, onClose }: { group: BuyG
         {room > 0 ? (
           <>
             <div className="buy-an-count" role="group" aria-label={`How many ${b.many}`}>
-              <button type="button" className="buy-an-step" onClick={() => setN(k => Math.max(1, k - 1))} disabled={n <= 1} aria-label={`One ${b.one} fewer`}>
+              <button type="button" className="buy-an-step" onClick={() => setN(k => Math.max(b.step, k - b.step))} disabled={n <= b.step} aria-label={b.step > 1 ? `A bag of ${b.step} fewer` : `One ${b.one} fewer`}>
                 −
               </button>
               <b aria-live="polite">
                 {n} {name(n)}
               </b>
-              <button type="button" className="buy-an-step" onClick={() => setN(k => Math.min(room, k + 1))} disabled={n >= room} aria-label={`One more ${b.one}`}>
+              <button type="button" className="buy-an-step" onClick={() => setN(k => Math.min(room, k + b.step))} disabled={n >= room} aria-label={b.step > 1 ? `A bag of ${b.step} more` : `One more ${b.one}`}>
                 +
               </button>
             </div>
@@ -50,7 +77,12 @@ export function BuyAnimals({ group, have, coins, onBuy, onClose }: { group: BuyG
             </button>
           </>
         ) : (
-          <p className="buy-an-sum is-short">{have >= b.max ? `T${b.where.slice(1)} is full: at most ${b.max} ${b.many}.` : `You need ${money(b.price)} for one ${b.one}.`}</p>
+          <p className="buy-an-sum is-short">{have >= b.max ? `T${b.where.slice(1)} is full: at most ${b.max} ${b.many}.` : `You need ${money(b.price * b.step)} for ${b.step > 1 ? `a bag of ${b.step}` : `one ${b.one}`}.`}</p>
+        )}
+        {onLearn && (
+          <button type="button" className="set-link buy-an-learn" onClick={onLearn}>
+            Or learn it step by step: the pond training
+          </button>
         )}
       </div>
     </div>
