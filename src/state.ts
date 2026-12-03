@@ -68,6 +68,9 @@ import {
   type StepKey,
   type Trial,
   type TrialSummary,
+  CROP_WORDS,
+  isStarter,
+  type StarterCrop,
 } from './trials/model';
 import { soilAfter, soilOf, type RestKind, type SoilState } from './soil/model';
 import { FOLLOW_UP } from './care/data';
@@ -365,6 +368,9 @@ export interface GameState {
   farmer: { name: string; look: number } | null;
   /** page: the story page shown (0–2) while phase is 'story' */
   fs: { phase: FsPhase; at: 'first' | 'lower'; opened: boolean; page?: number };
+  /** the starter plant picked on walking into the farm for the first time (it grows on Farm 1 in the first planting
+      period); null: still to pick. Games from before the pick count as maize. */
+  starter: StarterCrop | null;
   /** reminder shown in Messages, e.g. the bean shamba to check tomorrow */
   note: string | null;
   // UI
@@ -501,6 +507,7 @@ export const initialState: GameState = {
   worldDemo: null,
   farmer: null,
   fs: { phase: 'create', at: 'first', opened: false },
+  starter: null,
   note: null,
   modal: null,
   plotSelected: false,
@@ -661,6 +668,7 @@ export type Action =
   | { type: 'rounds'; open: boolean; view?: RoundsView | null; demo?: string | null; trial?: boolean }
   | { type: 'trials'; open: boolean; tab?: TrialsTab }
   | { type: 'trialNew' }
+  | { type: 'starter'; crop: StarterCrop }
   | { type: 'trialPlan'; farm: number; key: StepKey; value: string }
   | { type: 'trialSuggest' }
   /** rest a farm this cycle instead of planting it (src/soil), or plant it again: rest null */
@@ -1268,7 +1276,7 @@ function play(s: GameState, a: Action): GameState {
     case 'trialNew': {
       if (s.trial && s.trial.phase !== 'done') return s;
       const guided = s.trialHistory.length === 0;
-      const made = newTrial(s.trialHistory.length + 1, guided, s.recipe ?? COMMON_PLAN);
+      const made = newTrial(s.trialHistory.length + 1, guided, s.recipe ?? COMMON_PLAN, s.starter ?? 'maize');
       // the seed, fertilizer and sprayer last chosen at the shed go on every farm
       const trial = s.prefs ? { ...made, plots: made.plots?.map(rows => rows.map(r => ({ ...r, ...s.prefs }) as typeof r)) } : made;
       if (!guided) return { ...s, trial };
@@ -1280,7 +1288,21 @@ function play(s: GameState, a: Action): GameState {
         coins: s.coins - cost,
         trial: { ...trial, phase: 'growing', clock: 'fast', planted: dayNumber(), day: 1, soil: soilOf(s.soil).health.slice(0, trial.plans.length) },
         field: emptyField(trial.cycle),
-        toast: toast(`Your first planting: maize on Farm 1, sukuma wiki on Farm 2 · −${money(cost)}`),
+        // still to pick the starter plant: its pop-up comes first, and says what is planted
+        toast: s.starter ? toast(`Your first planting: ${CROP_WORDS[s.starter].name} on Farm 1, sukuma wiki on Farm 2 · −${money(cost)}`) : null,
+      };
+    }
+    case 'starter': {
+      // picked once, on walking into the farm: it grows on Farm 1 of the first planting period, if nothing is sown there yet
+      if (s.starter || !isStarter(a.crop)) return s;
+      const t = s.trial;
+      const fresh = !!t && t.guided && t.cycle === 1 && t.phase !== 'done' && !doneMask(s.field, t.cycle, 0, 'sow');
+      const trial = fresh ? { ...t, crops: [a.crop, ...(t.crops ?? ['maize', 'kale']).slice(1)] } : t;
+      return {
+        ...s,
+        starter: a.crop,
+        trial,
+        toast: toast(fresh ? `Your first planting: ${CROP_WORDS[a.crop].name} on Farm 1, sukuma wiki on Farm 2` : `Your starter plant: ${CROP_WORDS[a.crop].name}`),
       };
     }
     case 'trialPlan': {
@@ -2397,6 +2419,7 @@ export const REVIEW_BASE: Partial<GameState> = {
   onboarded: true,
   farmer: { name: 'Wanjiku', look: 0 },
   fs: { phase: 'done', at: 'first', opened: true },
+  starter: 'maize',
 };
 
 /** The saved game, opened at the address in the browser's address bar (if the player may go there). */
@@ -2420,6 +2443,8 @@ function loadSaved(): GameState {
     // Saves from before the 3D farm was the home screen kept the classic painted farm (and every pop-up, like the
     // morning's news, opened over it): they open on the 3D farm, unless the player picked Classic in Settings.
     if (saved.view === 'classic' && !saved.viewPicked) saved.view = 'world';
+    // Saves from before the starter plant pick: a farmer already on the farm grew maize first, so keeps it
+    if (saved.starter === undefined && saved.fs?.phase === 'done') saved.starter = 'maize';
     return { ...initialState, ...saved, fromMenu: false, navSeq: 0, rideReq: 0, modal: null, plotSelected: false, toast: null, success: null, sfx: null, award: null, ach: achOfSave(saved.ach), roundsOpen: false, roundsView: null, roundsDemo: null, worldDemo: null, trialsOpen: false, bizOpen: false, roundsTrial: false, rounds: { ...initialState.rounds, ...(saved.rounds ?? {}) }, settings: { ...DEFAULT_SETTINGS, ...(saved.settings ?? {}), volume: volumeSettings(saved.settings?.volume) }, climate: { ...initialClimate, ...(saved.climate ?? {}) } };
   } catch {
     return initialState;

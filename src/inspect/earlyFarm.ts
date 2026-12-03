@@ -931,3 +931,51 @@ export const FISH_EARLY: Early[] = [
     fix: { label: 'Pack clay into the leak', doing: 'Packing clay…', cost: 5, secs: 4 },
   },
 ];
+
+export const YAM_EARLY: Early[] = [
+  {
+    id: 'yamMosaic',
+    part: 'tip',
+    stages: ['sprout', 'vine', 'leafy'],
+    title: 'Mottled, crinkled young leaves',
+    see: 'The newest leaves are patchy light and dark green, small and twisted.',
+    risk: 'Yam mosaic virus, spread by aphids: the tubers stay small.',
+    fix: { label: 'Pull the plant out; keep none of its tubers for seed', doing: 'Pulling it out…', cost: 0, secs: 3 },
+  },
+  {
+    id: 'anthracnose',
+    part: 'leaves',
+    stages: ['vine', 'leafy', 'tubers'],
+    title: 'Dark spots with yellow rings on the leaves',
+    see: 'Brown-black patches spreading from the leaf edges, the tips dying back.',
+    risk: 'Yam anthracnose: in wet weather it scorches the whole vine.',
+    fix: { label: 'Pick off the spotted leaves and burn them', doing: 'Picking leaves…', cost: 0, secs: 3 },
+  },
+  {
+    id: 'yamAphids',
+    part: 'under',
+    title: 'Small dark insects under the leaves',
+    see: 'Aphids packed on the leaf backs and the soft vine.',
+    risk: 'They suck the sap and carry mosaic from vine to vine.',
+    fix: { label: 'Spray soapy water under the leaves', doing: 'Spraying…', cost: 1, secs: 2 },
+  },
+  {
+    id: 'vineDown',
+    part: 'vine',
+    stages: ['vine', 'leafy'],
+    title: 'The vine slipping off the stake',
+    see: 'The vine lies over the mound instead of climbing.',
+    risk: 'On the ground its leaves get less sun and rot: smaller tubers.',
+    fix: { label: 'Twine it back round the stake; tie it loosely', doing: 'Tying the vine…', cost: 0, secs: 3 },
+  },
+  {
+    id: 'yamBeetle',
+    part: 'base',
+    stages: ['vine', 'leafy', 'tubers'],
+    title: 'Holes bored in the tuber',
+    see: 'Round holes in the tuber’s skin, a shiny black beetle in one.',
+    risk: 'Yam beetles tunnel the tubers: they rot in store and will not sell.',
+    fix: { label: 'Lift the beetles out; dust the mound with wood ash', doing: 'Clearing the mound…', cost: 1, secs: 3 },
+  },
+  ...FIELD_EARLY('Dry soil while the tubers fill keeps them small and woody.'),
+];

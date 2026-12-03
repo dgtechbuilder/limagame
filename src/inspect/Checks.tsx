@@ -98,7 +98,7 @@ export function CheckExam({ s, dispatch, subject, onClose }: { s: GameState; dis
   return <Exam s={s} dispatch={dispatch} subject={subject} onClose={onClose} />;
 }
 
-/** Checking the farm is two steps: a plant up close first (maize, beans, kale, tomatoes, cabbage or spinach, each
+/** Checking the farm is two steps: a plant up close first (maize, beans, kale, tomatoes, cabbage, spinach or yam, each
     drawn like the animals, at its stage of growth), then the farm itself. A plant's own card opens the first step
     alone. */
 function PlantsThenFarm({ s, dispatch, subject, onClose }: { s: GameState; dispatch: Dispatch<Action>; subject: SubjectId; onClose: () => void }) {

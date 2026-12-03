@@ -30,6 +30,7 @@ const SCENES: Partial<Record<SubjectId, Scene>> = {
   tomato: crop('tomato'),
   cabbage: crop('cabbage'),
   spinach: crop('spinach'),
+  yam: crop('yam'),
   tractor: TractorScene,
   farm: FarmScene,
   water: WaterScene,

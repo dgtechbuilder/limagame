@@ -18,6 +18,8 @@ export type ProduceId =
   | 'drybeans'
   | 'sukuma'
   | 'spinach'
+  | 'cabbage'
+  | 'yam'
   | 'tomatoes'
   | 'capsicum'
   | 'cucumber'
@@ -36,6 +38,8 @@ export const PRODUCE: Record<ProduceId, { name: string; icon: string; price: num
   drybeans: { name: 'Dry beans', icon: '🫘', price: 12, cost: 6, fresh: false },
   sukuma: { name: 'Sukuma wiki', icon: '🥬', price: 4, cost: 1.6, fresh: true },
   spinach: { name: 'Spinach', icon: '🥬', price: 5, cost: 2, fresh: true },
+  cabbage: { name: 'Cabbage', icon: '🥬', price: 3.5, cost: 1.4, fresh: true },
+  yam: { name: 'Yam', icon: '🍠', price: 9, cost: 4, fresh: false },
   tomatoes: { name: 'Tomatoes', icon: '🍅', price: 8, cost: 3.6, fresh: true },
   capsicum: { name: 'Capsicum', icon: '🫑', price: 12, cost: 5, fresh: true },
   cucumber: { name: 'Cucumbers', icon: '🥒', price: 6, cost: 2.4, fresh: true },

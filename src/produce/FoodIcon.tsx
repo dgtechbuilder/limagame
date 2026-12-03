@@ -93,6 +93,39 @@ const DRAW: Record<ProduceId, () => ReactNode> = {
       <Scribble x={10.5} y={13} w={5} width={0.6} />
     </>
   ),
+  cabbage: () => (
+    <>
+      <Shadow />
+      {/* the round head in its outer leaves */}
+      <ellipse cx={8.5} cy={20} rx={6} ry={7.5} transform="rotate(-30 8.5 20)" fill={SB.leaf} />
+      <ellipse cx={23.5} cy={20} rx={6} ry={7.5} transform="rotate(30 23.5 20)" fill={SB.leaf} />
+      <circle cx={16} cy={17} r={9.5} fill={SB.leafLight} />
+      <path d="M16 26.5 C21 26.5 25.5 22 25.5 17 C25.5 14.5 24.6 12.4 23 10.8 C24 16 21.5 23 16 26.5 Z" fill={SB.leafMid} />
+      <path d="M11 12 C14 9 19 9 21 12" stroke={SB.leafLine} strokeWidth={0.9} fill="none" strokeLinecap="round" />
+      <path d="M10 17 C13 14 19 14 22 17" stroke={SB.leafLine} strokeWidth={0.8} fill="none" strokeLinecap="round" opacity={0.7} />
+      <Shine x={12.5} y={13} r={1.6} />
+    </>
+  ),
+  yam: () => (
+    <>
+      <Shadow w={24} />
+      {/* two long, knobbly brown tubers */}
+      <path d="M5 22 C4 17 9 13 15 12 C21 11 27 13 27.5 17 C28 21 22 23.5 15 24 C9 24.5 5.6 24 5 22 Z" fill="#8a5a3a" />
+      <path d="M5 22 C8 23.6 12 24 16 23.6 C21 23.2 26 21.6 27.4 18.4 C27 22 21 24.6 15 25 C9.5 25.2 5.8 24 5 22 Z" fill="#6b4029" />
+      <path d="M8 15 C10 10.5 15 8.5 20 9 C24 9.4 26 11.4 25 13 C22 12 17 12 12.5 13.4 C10.5 14 9 14.8 8 15 Z" fill="#9c6a45" />
+      {[
+        [10, 18],
+        [15, 16.5],
+        [20, 17.5],
+        [24, 15.5],
+        [13, 21],
+        [19, 21],
+      ].map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r={0.7} fill="#4e2e1c" />
+      ))}
+      <ellipse cx={14} cy={11} rx={1.8} ry={0.8} fill={SB.white} opacity={0.35} />
+    </>
+  ),
   tomatoes: () => (
     <>
       <Shadow />

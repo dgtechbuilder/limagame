@@ -16,8 +16,10 @@ import {
   plotsOf,
   stageOfDay,
   type Trial,
+  type TrialCrop,
   type TrialHazard,
 } from '../trials/model';
+import type { Crop } from '../first/data';
 import { money } from '../money';
 
 /** Problems that come from outside the farm: the farmer's note tells what happened, not the plan. */
@@ -33,6 +35,9 @@ export interface TrialRound extends Round {
   after: { right: string; wrong: string };
 }
 
+/** The classic rounds draw four crops: the leafy starters are drawn as sukuma wiki, the yam's vine as beans. */
+const roundCrop = (c: TrialCrop): Crop => (c === 'spinach' || c === 'cabbage' ? 'kale' : c === 'yam' ? 'beans' : c);
+
 export function trialRounds(t: Trial, day: number): TrialRound[] {
   // a resting farm (src/soil) has no crop to check
   return t.plans.flatMap((plan, i) => {
@@ -43,7 +48,7 @@ export function trialRounds(t: Trial, day: number): TrialRound[] {
     const bed = FARMS[i];
     const round = checkFor({ ...bed, id: `t${i}`, n: i + 1, title: `{name}'s ${farmName(i)}`, short: farmName(i) }, elapsed, {
       hazard: h,
-      crop: cropOf(t, i),
+      crop: roundCrop(cropOf(t, i)),
       stage,
     });
     const outside = OUTSIDE.includes(h) || (h === 'flood' && !causeOf(h, plan, t.forecast).startsWith('This farm'));
