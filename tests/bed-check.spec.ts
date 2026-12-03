@@ -50,3 +50,22 @@ test('put off, the pop-up does not come back for that farm today', async ({ page
   // no check was recorded by the pop-up itself
   expect((await state(page)).trial.checks[`0:${c.day}`]).toBeUndefined();
 });
+
+test('walking from Farm 1 onto Farm 2 swaps the pop-up for Farm 2', async ({ page }) => {
+  await boot(page);
+  await scenario(page, 'voice');
+  const plots = await plotsOf(page);
+  const w = world(page);
+  await w.spawn(plots[0].x - 4, plots[0].z);
+  await w.walk(plots[0].x, plots[0].z);
+  const pop = page.locator('.bed-check');
+  await expect(pop).toContainText('Check Farm 1?');
+  // straight onto the next farm: Farm 1's pop-up goes, Farm 2's comes up
+  await w.walk(plots[1].x, plots[1].z);
+  await expect(pop).toContainText('Check Farm 2?', { timeout: 20_000 });
+  await expect(pop).toHaveCount(1);
+  await page.screenshot({ path: 'test-results/bed-check-farm2.png' });
+  // and back onto Farm 1 (already offered today): Farm 2's goes and nothing replaces it
+  await w.walk(plots[0].x, plots[0].z);
+  await expect(pop).toHaveCount(0, { timeout: 20_000 });
+});

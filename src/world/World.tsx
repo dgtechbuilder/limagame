@@ -1138,7 +1138,9 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
 
   // Walking onto (or across) a farm's beds pops up that farm's check, so the farmer need not find the clipboard sign
   // first. Once per farm a day, and only before the first look of the day; not on a walk the task card is leading.
+  // Stepping onto a different farm's beds takes the last farm's pop-up away (that farm's own can then show).
   useEffect(() => {
+    if (atBed >= 0) setBedOffer(o => (o !== null && o !== atBed ? null : o));
     if (atBed < 0 || !t || t.phase !== 'growing' || day < 1 || day > CHECK_DAYS) return;
     if (intent.current !== null || t.checks[checkKey(atBed, day)]) return;
     const key = `${t.cycle}:${atBed}:${day}`;
