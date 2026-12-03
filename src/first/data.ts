@@ -229,7 +229,7 @@ export const STORY: StoryPage[] = [
     id: 'bought',
     title: 'A farm of my own',
     lines: [
-      'For years, {name} saved from a job in town, and bought this farm: red soil, a water tank, a small hut, two cows and four hens.',
+      'For years, {name} saved from a job in town, and bought this farm: red soil, a water tank, a small hut, and two cows and four hens borrowed from a neighbour for the first season.',
       'The plan: plant maize and sukuma wiki, return at harvest, sell.',
     ],
     deed: {
