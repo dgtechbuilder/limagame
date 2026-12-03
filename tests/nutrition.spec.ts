@@ -159,11 +159,11 @@ test('the restaurant, the nutrition table and the markers on the seeds, in the b
   await expect(githeri.getByRole('list', { name: /One plate/ }).getByRole('listitem', { name: /^Protein/ })).toBeVisible();
   await githeri.getByRole('button', { name: 'Cook and sell 5 plates of Githeri' }).click();
   await expect.poll(async () => (await state(page)).produce.meals?.[0]?.dish).toBe('githeri');
-  // the nutrition table: every crop side by side
+  // the nutrition table: every crop side by side (a header row and 11 crops, cabbage and yam among them)
   await market.getByRole('button', { name: /Nutrition/ }).click();
   await expect(page).toHaveURL(/#\/market\/nutrition$/);
   const table = market.getByRole('table', { name: /Nutrition in 100 g/ });
-  await expect(table.getByRole('row')).toHaveCount(10);
+  await expect(table.getByRole('row')).toHaveCount(12);
   await table.getByRole('button', { name: /Dry beans/ }).click();
   await expect(market.locator('.nu-card').first()).toContainText('Dry beans');
   // the stall: the daily selling switch, and markers on every crop in the store
