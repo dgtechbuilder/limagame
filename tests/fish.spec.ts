@@ -226,8 +226,10 @@ test('on the farm: the fish pond opens its training; a job is walked to the pond
   await page.waitForFunction(() => !!(window as unknown as Win).__limaWorld);
   const places = await page.evaluate(() => (window as unknown as Win).__lima.places);
   await page.evaluate(at => (window as unknown as Win).__limaWorld!.spawn(at.x, at.z), places.fishpond);
-  await expect(page.locator('.hud-place .is-enter')).toContainText('See the fish pond', { timeout: 60_000 });
+  // an empty pond offers fingerlings to buy, or its training step by step
+  await expect(page.locator('.hud-place .is-enter')).toContainText('Buy fish', { timeout: 60_000 });
   await optIn(page);
+  await page.locator('.buy-an').getByRole('button', { name: /pond training/ }).click();
   const pond = page.getByRole('dialog', { name: 'Fish pond', exact: true });
   await expect(pond).toBeVisible();
   await expect(page).toHaveURL(/#\/fish-pond\/training$/);

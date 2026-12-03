@@ -1612,7 +1612,13 @@ export class FarmWorld {
   }
   /** `n`: fish in the pond; `grams`: an average fish's weight. */
   setFish(n: number, grams: number) {
+    const was = this.fishShown;
     this.fishShown = Math.min(this.fish.length, Math.ceil(n / 30));
+    // fingerlings just bought (src/livestock/buy.ts): each new fish drops into the pond with a splash
+    if (this.settled() && this.fishShown > was) {
+      for (let i = was; i < this.fishShown; i++) this.popIn(this.fish[i], 0.15 + (i - was) * 0.18, { y: 0.06, splash: true });
+      arrived('fish');
+    }
     this.fishSize = 0.7 + Math.min(1, grams / 250) * 0.6;
     this.fish.forEach((m, i) => (m.visible = i < this.fishShown));
     this.dirty = true;
@@ -2249,10 +2255,10 @@ export class FarmWorld {
   }
 
   /** New animals arriving: each drops in from above with a little bounce, in a puff of sparkles and dust. */
-  private pops: { o: THREE.Object3D; t: number; y: number; s: number; landed: boolean }[] = [];
-  private popIn(o: THREE.Object3D, delay: number) {
+  private pops: { o: THREE.Object3D; t: number; y: number; s: number; landed: boolean; splash?: boolean }[] = [];
+  private popIn(o: THREE.Object3D, delay: number, opt: { y?: number; splash?: boolean } = {}) {
     if (this.pops.some(p => p.o === o)) return;
-    this.pops.push({ o, t: -delay, y: o.position.y, s: o.scale.x, landed: false });
+    this.pops.push({ o, t: -delay, y: opt.y ?? o.position.y, s: o.scale.x || 1, landed: false, splash: opt.splash });
     o.scale.setScalar(0.0001);
   }
   /** How many animals are still arriving (the play-tests wait for none). */
@@ -2286,7 +2292,7 @@ export class FarmWorld {
       p.o.scale.setScalar(p.s * Math.min(1, 0.35 + k * 1.3));
       if (!p.landed && k >= 1 / d1) {
         p.landed = true;
-        this.burst('hay', w.x, w.z, 6);
+        this.burst(p.splash ? 'water' : 'hay', w.x, w.z, p.splash ? 10 : 6);
       }
       if (k < 1) return true;
       p.o.position.y = p.y;
@@ -3024,11 +3030,12 @@ export class FarmWorld {
     this.animateFarmer(dt, time);
     hearAt(this.pos.x, this.pos.y);
     this.animateAnimals(dt, time);
-    this.animatePops(dt);
     this.dinerCrowd?.update(dt, time);
     this.animateHire(dt);
     this.animateParticles(dt);
     this.animateFish(time);
+    // after the fish swim: a new fish's drop into the pond sits over its loop
+    this.animatePops(dt);
     this.animatePondBirds(time);
     this.sweepBillboards(time);
     if (this.dirty) {
