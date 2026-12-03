@@ -74,8 +74,8 @@ import { fieldClock } from '../csa/model';
 import { TIDY, TIDY_TOTAL, tidyCount, tidyLeft, tidyStreak, type TidyItem } from '../tidy/model';
 import { FARM_PERIOD_DAYS, careOpen, coopOpen, lifeOf, shedOpen } from '../livestock/model';
 import { tankOf } from '../water/model';
-import { LIFE, coopOption, shedOption, type Group } from '../livestock/config';
-import { BUY, toBuyOf } from '../livestock/buy';
+import { LIFE, coopOption, shedOption } from '../livestock/config';
+import { BUY, toBuyOf, type BuyGroup } from '../livestock/buy';
 import { BuyAnimals } from '../livestock/BuyAnimals';
 import { lightsLit, nextStep, powerOf, powerOn } from '../power/model';
 import { cannotDrive, hubOf, speedOf, type HubSection } from '../tractor/hub';
@@ -173,7 +173,7 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
   const [bedOffer, setBedOffer] = useState<number | null>(null);
   const bedOffered = useRef(new Set<string>());
   /** the buy card at an empty enclosure (the cow pen, the coop): its animals come in once paid */
-  const [buying, setBuying] = useState<Group | null>(null);
+  const [buying, setBuying] = useState<BuyGroup | null>(null);
   /** a farm being checked: step 1, one of its plants up close (`plant`), then step 2, the whole farm */
   const [checking, setChecking] = useState<{ farm: number; day: number; second: boolean; plant?: boolean } | null>(null);
   const [checkedAt, setCheckedAt] = useState<Record<string, number>>({});
@@ -798,7 +798,7 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
     if (p === 'pen' || p === 'coop') {
       const l = lifeOf(st.life);
       // an empty pen or coop: buy its animals here, then watch them come in
-      const g: Group = p === 'pen' ? 'cows' : 'hens';
+      const g: BuyGroup = p === 'pen' ? 'cows' : 'hens';
       if (tankOf(st.tank).herd[g] === 0) return setBuying(g);
       // the coop is upgraded from day 1, the cow shed from day 3; the daily care starts on day 2
       if (p === 'coop' && coopOpen(st) && (!l.coop || !careOpen(st))) return dispatch({ type: 'open', modal: { kind: 'animals', tab: 'coop' } });

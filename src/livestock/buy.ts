@@ -6,10 +6,13 @@
 import { WATER } from '../water/config';
 import type { TankState } from '../water/model';
 import type { Place } from '../world/field';
-import { LIFE, type Group } from './config';
+import { LIFE } from './config';
+
+/** The animals bought at an enclosure here: the cows at the pen, the hens at the coop. */
+export type BuyGroup = 'cows' | 'hens';
 
 export interface BuyInfo {
-  group: Group;
+  group: BuyGroup;
   /** one animal, and more than one */
   one: string;
   many: string;
@@ -26,7 +29,7 @@ export interface BuyInfo {
   gives: string;
 }
 
-export const BUY: Record<Group, BuyInfo> = {
+export const BUY: Record<BuyGroup, BuyInfo> = {
   cows: {
     group: 'cows',
     one: 'cow',
@@ -54,16 +57,16 @@ export const BUY: Record<Group, BuyInfo> = {
 };
 
 /** The order the enclosures are visited in: the pen, then the coop. */
-export const BUY_ORDER: Group[] = ['cows', 'hens'];
+export const BUY_ORDER: BuyGroup[] = ['cows', 'hens'];
 
 /** The enclosures still to stock for the first time (a new game's empty pen and coop), in the order to visit them. */
-export const toBuyOf = (t: Pick<TankState, 'toBuy'> | undefined): Group[] => BUY_ORDER.filter(g => t?.toBuy?.includes(g));
+export const toBuyOf = (t: Pick<TankState, 'toBuy'> | undefined): BuyGroup[] => BUY_ORDER.filter(g => t?.toBuy?.includes(g));
 
 /** The farm as a new game finds it on walking in: no cows, no hens, each enclosure waiting for its first animals. */
 export const emptyHerd = (t: TankState): TankState => ({ ...t, herd: { cows: 0, hens: 0 }, toBuy: [...BUY_ORDER], cowsGiven: true });
 
 /** How many the buy card can offer: the room left, and what the money covers. */
-export function buyRoom(group: Group, have: number, coins: number) {
+export function buyRoom(group: BuyGroup, have: number, coins: number) {
   const b = BUY[group];
   return Math.max(0, Math.min(b.max - have, Math.floor(coins / b.price)));
 }

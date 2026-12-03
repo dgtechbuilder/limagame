@@ -3,14 +3,13 @@ import cowUrl from './art/cow.webp';
 import henUrl from './art/hen.webp';
 import { CloseX } from '../components/Success';
 import { money } from '../money';
-import type { Group } from './config';
-import { BUY, buyRoom } from './buy';
+import { BUY, buyRoom, type BuyGroup } from './buy';
 
-const PHOTO: Record<Group, string> = { cows: cowUrl, hens: henUrl };
+const PHOTO: Record<BuyGroup, string> = { cows: cowUrl, hens: henUrl };
 
 /** The card at an empty enclosure on the 3D farm (the cow pen, the coop): how many to buy, what they cost, then Buy.
     The animals come in as soon as it is paid (World.tsx closes the card so the farmer sees them arrive). */
-export function BuyAnimals({ group, have, coins, onBuy, onClose }: { group: Group; have: number; coins: number; onBuy: (n: number) => void; onClose: () => void }) {
+export function BuyAnimals({ group, have, coins, onBuy, onClose }: { group: BuyGroup; have: number; coins: number; onBuy: (n: number) => void; onClose: () => void }) {
   const b = BUY[group];
   const room = buyRoom(group, have, coins);
   const [n, setN] = useState(Math.max(room > 0 ? 1 : 0, Math.min(b.start, room)));
