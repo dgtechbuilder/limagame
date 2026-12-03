@@ -131,6 +131,29 @@ export const QUALITY: Partial<Record<ProduceId, FoodQuality>> = {
     decay: fresh(16, 11, 6, 3),
     term: 'storeLeaves',
   },
+  cabbage: {
+    dry: false,
+    grades: [
+      { name: 'Firm, heavy heads', price: 4.2 },
+      { name: 'Loose or small heads', price: 3.5 },
+      { name: 'Split or yellowing', price: 1.8 },
+    ],
+    split: [0.5, 0.35, 0.15],
+    decay: fresh(6, 4, 2.5, 1.2),
+    term: 'storeFruitVeg',
+  },
+  yam: {
+    dry: true,
+    grades: [
+      { name: 'Big, whole, unbruised tubers', price: 11 },
+      { name: 'Small or scraped', price: 9 },
+      { name: 'Cut, bruised or sprouting', price: 5 },
+    ],
+    split: [0.45, 0.4, 0.15],
+    // cured tubers keep for months in a dry, shaded, airy store; airtight bags make them sweat and rot
+    decay: { floor: 2.5, pallets: 1 },
+    term: 'storeFruitVeg',
+  },
   tomatoes: {
     dry: false,
     grades: [

@@ -481,21 +481,37 @@ export interface Trial {
   soil?: number[];
 }
 
-/** The crops a farm can grow in this model. Sukuma wiki uses maize's numbers for yield and price until an agronomist
-    sets its own (docs: README, The first planting period). */
-export type TrialCrop = 'maize' | 'kale';
+/** The crops a farm can grow in this model. Sukuma wiki and the starter crops use maize's numbers for yield and price
+    until an agronomist sets their own (docs: README, The first planting period). */
+export type TrialCrop = 'maize' | 'kale' | 'beans' | 'spinach' | 'cabbage' | 'yam';
 export const cropOf = (t: Pick<Trial, 'crops'>, farm: number): TrialCrop => t.crops?.[farm] ?? 'maize';
 export const CROP_WORDS: Record<TrialCrop, { name: string; produce: string; ready: string }> = {
   maize: { name: 'maize', produce: 'cobs', ready: 'The cobs are dry' },
   kale: { name: 'sukuma wiki', produce: 'leaves', ready: 'The leaves are broad and soft' },
+  beans: { name: 'beans', produce: 'pods', ready: 'The pods are dry and rattle' },
+  spinach: { name: 'spinach', produce: 'leaves', ready: 'The leaves are big and glossy' },
+  cabbage: { name: 'cabbage', produce: 'heads', ready: 'The heads are firm' },
+  yam: { name: 'yam', produce: 'tubers', ready: 'The vines have yellowed: the tubers are ready' },
 };
 
-/** A problem as a crop shows it: sukuma wiki gets aphids where maize gets armyworm, and has no birds at the cobs and
-    no planting or harvest dates in its plan. */
+/** The starter plant a new farmer picks on walking into the farm (World.tsx StarterPicker): it grows on Farm 1 in the
+    first planting period, beside the sukuma wiki on Farm 2. */
+export type StarterCrop = 'maize' | 'beans' | 'spinach' | 'cabbage' | 'yam';
+export const STARTERS: { id: StarterCrop; label: string; line: string; weeks: string }[] = [
+  { id: 'maize', label: 'Maize', line: 'The staple: dry cobs store well and sell all year.', weeks: 'about 4 months' },
+  { id: 'beans', label: 'Beans', line: 'Quick and cheap, and they feed the soil with nitrogen.', weeks: 'about 3 months' },
+  { id: 'spinach', label: 'Spinach', line: 'Leaves to pick every week, for the market or the kitchen.', weeks: 'picked from 6 weeks' },
+  { id: 'cabbage', label: 'Cabbage', line: 'Firm heads that town buyers ask for.', weeks: 'about 3 months' },
+  { id: 'yam', label: 'Yam', line: 'A climbing vine with big tubers that keep for months.', weeks: 'about 8 months' },
+];
+export const isStarter = (c: unknown): c is StarterCrop => STARTERS.some(x => x.id === c);
+
+/** A problem as a crop shows it: the other crops get aphids where maize gets armyworm, and have no birds at the cobs
+    and no planting or harvest dates in their plan. */
 export function cropHazard(h: TrialHazard, crop: TrialCrop): TrialHazard {
   if (crop === 'maize') return h;
   if (h === 'armyworm') return 'aphids';
-  // the virus, striga and lodging are problems of maize (and other cereals): sukuma wiki does not get them
+  // the virus, striga and lodging are problems of maize (and other cereals): the other crops do not get them
   if (h === 'virus' || h === 'striga' || h === 'wind') return 'healthy';
   if (h === 'wildlife' || h === 'plantEarly' || h === 'plantLate' || h === 'harvestEarly' || h === 'harvestLate') return 'healthy';
   return h;
@@ -1115,7 +1131,7 @@ export function planProblem(t: Pick<Trial, 'plans' | 'plots'> & Partial<Pick<Tri
   return null;
 }
 
-export function newTrial(cycle: number, guided: boolean, base: Plan): Trial {
+export function newTrial(cycle: number, guided: boolean, base: Plan, starter: StarterCrop = 'maize'): Trial {
   const forecasts: Forecast[] = ['normal', 'dry', 'normal', 'wet'];
   return {
     cycle,
@@ -1123,8 +1139,9 @@ export function newTrial(cycle: number, guided: boolean, base: Plan): Trial {
     forecast: guided ? 'normal' : forecasts[(cycle - 1) % forecasts.length],
     plans: guided ? [COMMON_PLAN, COMMON_PLAN] : Array.from({ length: 6 }, () => farmPlan(base)),
     plots: Array.from({ length: guided ? 2 : 6 }, () => defaultPlots()),
-    // the first planting period: maize on Farm 1 (still to clear) and sukuma wiki on Farm 2 (cleared, ready to plant)
-    ...(guided ? { crops: ['maize', 'kale'] as TrialCrop[], cleared: [1] } : {}),
+    // the first planting period: the starter plant (maize unless picked) on Farm 1 (still to clear) and sukuma wiki on
+    // Farm 2 (cleared, ready to plant)
+    ...(guided ? { crops: [starter, 'kale'] as TrialCrop[], cleared: [1] } : {}),
     phase: 'plan',
     clock: guided ? 'fast' : 'daily',
     planted: null,

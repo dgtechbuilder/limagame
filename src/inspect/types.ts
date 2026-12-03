@@ -5,8 +5,8 @@ import type { Group, IssueId } from '../livestock/config';
    order they are checked, and a pool of early signs: small things a full check finds before they grow into a
    problem, each with a quick fix that can be done now or planned for a later day. */
 
-/** `plant` is the maize plant; `beans`, `kale`, `tomato`, `cabbage` and `spinach` are the other crops, checked as the same step */
-export type SubjectId = 'cow' | 'hen' | 'plant' | 'beans' | 'kale' | 'tomato' | 'cabbage' | 'spinach' | 'tractor' | 'farm' | 'water' | 'power' | 'fish';
+/** `plant` is the maize plant; `beans`, `kale`, `tomato`, `cabbage`, `spinach` and `yam` are the other crops, checked as the same step */
+export type SubjectId = 'cow' | 'hen' | 'plant' | 'beans' | 'kale' | 'tomato' | 'cabbage' | 'spinach' | 'yam' | 'tractor' | 'farm' | 'water' | 'power' | 'fish';
 
 export interface Spot {
   x: number;

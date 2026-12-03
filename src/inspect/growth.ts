@@ -1,6 +1,6 @@
 import { dayNumber } from '../rounds/farms';
 import { CHECK_DAYS, currentDay, type Trial } from '../trials/model';
-import { BEANS, CABBAGE, SPINACH, TOMATO } from './cropStages';
+import { BEANS, CABBAGE, SPINACH, TOMATO, YAM } from './cropStages';
 import { MAIZE } from './maize';
 import type { Part, SubjectDef, SubjectId } from './types';
 
@@ -49,7 +49,7 @@ export interface Growth {
 }
 
 /** The crops drawn from pictures of their growth. Kale is still drawn by hand (src/inspect/scenes/Crops.tsx). */
-export const GROWTH: Partial<Record<SubjectId, Growth>> = { plant: MAIZE, beans: BEANS, tomato: TOMATO, cabbage: CABBAGE, spinach: SPINACH };
+export const GROWTH: Partial<Record<SubjectId, Growth>> = { plant: MAIZE, beans: BEANS, tomato: TOMATO, cabbage: CABBAGE, spinach: SPINACH, yam: YAM };
 
 export const growthOf = (id: SubjectId | null | undefined) => (id ? GROWTH[id] : undefined);
 

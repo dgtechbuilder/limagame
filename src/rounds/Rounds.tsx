@@ -13,7 +13,7 @@ import { CROP_NAME, CYCLE_DAYS, STAGE_LABELS, dayNumber, type HazardId, type Sta
 import type { Crop } from '../first/data';
 import { Inspect, type InspectView } from './Inspect';
 import { trialRounds, type TrialRound } from './trial';
-import { CHECK_DAYS, FORECASTS, checkKey, cropOf, currentDay } from '../trials/model';
+import { CHECK_DAYS, CROP_WORDS, FORECASTS, checkKey, cropOf, currentDay } from '../trials/model';
 import { BEDS, START_NODE, START_POINT, measure, pointAt, routeBetween, standNode, type Pt } from './walk';
 
 /* Field rounds: every bed on the farmer's farm, back to back.
@@ -353,7 +353,7 @@ export function Rounds({ s, dispatch }: { s: GameState; dispatch: Dispatch<Actio
 
       <p className="rr-cycle">
         {trial
-          ? `Cycle ${trial.cycle} · ${[...new Set(trial.plans.map((_, i) => CROP_NAME[cropOf(trial, i)].toLowerCase()))].join(' & ')} · day ${tDay} of ${CHECK_DAYS} · ${FORECASTS[trial.forecast].label.split(':')[0]}`
+          ? `Cycle ${trial.cycle} · ${[...new Set(trial.plans.map((_, i) => CROP_WORDS[cropOf(trial, i)].name))].join(' & ')} · day ${tDay} of ${CHECK_DAYS} · ${FORECASTS[trial.forecast].label.split(':')[0]}`
           : `Week ${Math.floor(rounds[0].day / 7) + 1} of 3 · ${STAGE_LABELS[rounds[0].stage]} · crops change in ${CYCLE_DAYS - rounds[0].day} days`}
       </p>
 

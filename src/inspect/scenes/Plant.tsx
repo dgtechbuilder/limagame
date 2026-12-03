@@ -177,7 +177,7 @@ export function PlantScene({ uid, e, r, stage: st, crop = 'plant' }: { uid: stri
       )}
 
       {/* the pheromone trap on its stake */}
-      <Trap moths={on('trap')} card={crop === 'spinach'} />
+      <Trap moths={on('trap')} card={crop === 'spinach' || crop === 'yam'} />
 
       {/* a tomato's stake, behind the plant */}
       {stake && <rect x={260} y={FOOT - above * 0.8} width={3.6} height={above * 0.8 + 18} rx={1} fill="#b48a56" strokeWidth={0.8} />}
@@ -667,6 +667,57 @@ function CropMarks({ e, at, mask }: { e: Set<string>; at: At; mask: string }) {
       {e.has('crownRot') && (
         <Mark p={at('stalks', 0, 14)} clip={mask}>
           <ellipse cx={0} cy={0} rx={12} ry={6} fill="#5a3a20" stroke="none" opacity={0.75} />
+        </Mark>
+      )}
+
+      {/* ---- yam ---- */}
+      {e.has('yamMosaic') && (
+        <Mark p={at('tip', 0, 8)} clip={mask}>
+          <g fill="#e3e88a" stroke="none" opacity={0.85}>
+            <ellipse cx={-4} cy={-2} rx={3.4} ry={2.2} />
+            <ellipse cx={3} cy={2} rx={2.8} ry={1.8} />
+            <ellipse cx={-1} cy={6} rx={2.4} ry={1.6} />
+          </g>
+        </Mark>
+      )}
+      {e.has('anthracnose') && (
+        <Mark p={at('leaves')} clip={mask}>
+          <g stroke="none">
+            {[
+              [-4, -3, 3.4],
+              [3, 2, 2.8],
+              [-2, 5, 2.2],
+            ].map(([x, y, r]) => (
+              <g key={`${x}-${y}`}>
+                <circle cx={x} cy={y} r={r + 1.6} fill="#e8d24a" opacity={0.7} />
+                <circle cx={x} cy={y} r={r} fill="#3a2a1a" />
+              </g>
+            ))}
+          </g>
+        </Mark>
+      )}
+      {e.has('yamAphids') && (
+        <Mark p={at('under')} clip={mask}>
+          <Dots fill="#2c2a20" />
+        </Mark>
+      )}
+      {e.has('vineDown') && (
+        <Mark p={at('vine', -6, 10)}>
+          {/* a length of vine slipped off the stake, lying across the mound */}
+          <path d="M0,0 C-10,4 -22,6 -34,4" fill="none" stroke={INK} strokeWidth={3.2} />
+          <path d="M0,0 C-10,4 -22,6 -34,4" fill="none" stroke="#4f7f2a" strokeWidth={1.8} />
+          <path d="M-18,5 c-3,-6 -10,-5 -9,1 c1,4 6,6 9,-1 Z" fill="#3e8f3a" strokeWidth={0.8} />
+        </Mark>
+      )}
+      {e.has('yamBeetle') && (
+        <Mark p={at('base')}>
+          <g stroke="none">
+            <circle cx={-3} cy={-4} r={1.6} fill="#2a1a10" />
+            <circle cx={3} cy={2} r={1.4} fill="#2a1a10" />
+            <circle cx={-1} cy={7} r={1.2} fill="#2a1a10" />
+            <ellipse cx={4.5} cy={-5} rx={2.6} ry={1.7} fill="#141414" />
+            <ellipse cx={4} cy={-5.6} rx={0.9} ry={0.5} fill="#8a8a8a" />
+          </g>
         </Mark>
       )}
     </g>

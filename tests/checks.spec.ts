@@ -245,13 +245,14 @@ test('checking the farm: a plant first (maize, beans, kale, tomatoes, cabbage or
   // step 1: the plant, with a tab for each crop
   const plant = page.getByRole('dialog', { name: 'Examine the plant' });
   await expect(plant.locator('.ex-head')).toContainText('step 1 of 2');
-  await expect(plant.locator('.ex-crops button')).toHaveText(['Maize', 'Beans', 'Kale', 'Tomatoes', 'Cabbage', 'Spinach']);
+  await expect(plant.locator('.ex-crops button')).toHaveText(['Maize', 'Beans', 'Kale', 'Tomatoes', 'Cabbage', 'Spinach', 'Yam']);
   for (const [tab, title, n] of [
     ['Beans', 'Examine the beans', 12],
     ['Kale', 'Examine the kale', 11],
     ['Tomatoes', 'Examine the tomatoes', 13],
     ['Cabbage', 'Examine the cabbage', 11],
     ['Spinach', 'Examine the spinach', 11],
+    ['Yam', 'Examine the yam', 11],
   ] as const) {
     await page.locator('.ex-crops').getByRole('button', { name: tab }).click();
     const exam = page.getByRole('dialog', { name: title });
@@ -327,12 +328,13 @@ test('the maize plant grows: six stages, one a check day, each with only the par
   expect(maizeDef(full, 'fill').parts).toHaveLength(16);
 });
 
-test('beans, tomatoes, cabbage and spinach grow too: a picture a stage, each stage with only the parts it has yet', () => {
+test('beans, tomatoes, cabbage, spinach and yam grow too: a picture a stage, each stage with only the parts it has yet', () => {
   expect([1, 2, 3, 4, 5, 6].map(d => stageOfDay('beans', d))).toEqual(['seedling', 'young', 'flower', 'pods', 'full', 'dry']);
   expect([1, 2, 3, 4, 5, 6].map(d => stageOfDay('cabbage', d))).toEqual(['seedling', 'leaves', 'young', 'cupping', 'heading', 'ready']);
   // spinach has four pictures: the six check days spread over them, first to last
   expect([1, 2, 3, 4, 5, 6].map(d => stageOfDay('spinach', d))).toEqual(['seedling', 'young', 'young', 'leafy', 'leafy', 'ready']);
-  for (const id of ['beans', 'tomato', 'cabbage', 'spinach'] as const) {
+  expect([1, 2, 3, 4, 5, 6].map(d => stageOfDay('yam', d))).toEqual(['sprout', 'vine', 'vine', 'leafy', 'leafy', 'tubers']);
+  for (const id of ['beans', 'tomato', 'cabbage', 'spinach', 'yam'] as const) {
     const g = GROWTH[id]!;
     const full = subjectOf(id);
     // the full list is the fullest plant's
@@ -379,6 +381,7 @@ test('Farm checks: each crop at each stage of growth, from its stage strip', asy
     ['Tomatoes', 'Examine the tomatoes', 6, 'Seedling', 11],
     ['Cabbage', 'Examine the cabbage', 6, 'Seedling', 11],
     ['Spinach', 'Examine the spinach', 4, 'Seedling', 11],
+    ['Yam', 'Examine the yam', 4, 'Sprouting', 11],
   ] as const) {
     await page.locator('.ex-crops').getByRole('button', { name: tab }).click();
     const exam = page.getByRole('dialog', { name: title });
@@ -387,7 +390,7 @@ test('Farm checks: each crop at each stage of growth, from its stage strip', asy
     await strip.getByRole('button', { name: first }).click();
     await expect(strip).toContainText(first);
     await expect(exam.locator('.ex-part')).toHaveCount(n);
-    await expect(exam.locator('.ex-scene image').first()).toHaveAttribute('href', new RegExp(`${tab === 'Tomatoes' ? 'tomato' : tab.toLowerCase()}-seedling`));
+    await expect(exam.locator('.ex-scene image').first()).toHaveAttribute('href', new RegExp(`${tab === 'Tomatoes' ? 'tomato' : tab.toLowerCase()}-${tab === 'Yam' ? 'sprout' : 'seedling'}`));
   }
   // the beans in flower have flowers to check; the cabbage's growing point is its head later on
   await page.locator('.ex-crops').getByRole('button', { name: 'Beans' }).click();

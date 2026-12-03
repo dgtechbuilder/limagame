@@ -20,9 +20,12 @@ import { MARKET, PRODUCE, atRisk, daySale, qualityNight, stock, storeNight, type
 import { gradeName, type GradeDrop, type StoreCtx } from '../produce/quality';
 import { achClock } from '../achievements/track';
 import { GREENHOUSE, ghCropOf, greenhouseNight, greenhouseOf } from '../greenhouse/model';
-import { cropOf } from '../trials/model';
+import { cropOf, type TrialCrop } from '../trials/model';
 import { popcount } from '../world/field';
 import { money } from '../money';
+
+/** What each farm crop goes into the store as. */
+const HARVEST_STORE: Record<TrialCrop, ProduceId> = { maize: 'maize', kale: 'sukuma', beans: 'drybeans', spinach: 'spinach', cabbage: 'cabbage', yam: 'yam' };
 
 /** Fresh produce keeps (and fetches more) in the cold room the power system runs. */
 export const coldRoom = (s: Pick<GameState, 'power'>) => loadOn(s, 'cooler');
@@ -187,7 +190,7 @@ export function trackSystems(prev: GameState, s: GameState, a: Action): GameStat
   if (a.type === 'trialHarvest' && prev.trial && next.trial?.phase === 'done' && prev.trial.phase === 'growing') {
     const add: Partial<Record<ProduceId, number>> = {};
     next.trial.results?.forEach((r, farm) => {
-      const id: ProduceId = cropOf(next.trial!, farm) === 'kale' ? 'sukuma' : 'maize';
+      const id = HARVEST_STORE[cropOf(next.trial!, farm)];
       add[id] = (add[id] ?? 0) + Math.round(r.bags * MARKET.bagKg * MARKET.keepShare);
       // the beans grown between the maize rows
       if (r.beans > 0) add.drybeans = (add.drybeans ?? 0) + Math.round(r.beans * MARKET.bagKg * MARKET.beanShare);

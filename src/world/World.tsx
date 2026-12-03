@@ -14,10 +14,10 @@ import { FarmerPortrait } from '../first/art';
 import { LOOKS } from '../first/data';
 import { Inspect } from '../rounds/Inspect';
 import { dayNumber, ROUND_POINTS } from '../rounds/farms';
-import { CROP_NAME } from '../rounds/hazards';
+import { StarterPicker } from './StarterPicker';
 import { trialRounds } from '../rounds/trial';
 import type { Action, GameState } from '../state';
-import { CHECK_DAYS, DAMAGE, WRONG_FIX_COST, canTreat, causeOf, checkKey, farmName, hazardFor, plantedFarms, plotsOf, returnedProblem, type TrialHazard } from '../trials/model';
+import { CHECK_DAYS, CROP_WORDS, DAMAGE, WRONG_FIX_COST, canTreat, causeOf, checkKey, cropOf, farmName, hazardFor, plantedFarms, plotsOf, returnedProblem, type TrialCrop, type TrialHazard } from '../trials/model';
 import { fmt } from '../components/ui';
 import { track } from '../first/track';
 import { FOLLOW_UP, PRESCRIBE, fixOrder } from '../care/data';
@@ -98,8 +98,9 @@ const TractorPick = lazyPage(() => import('../plots/TractorPick'), m => m.Tracto
 const TractorHub = lazyPage(() => import('../tractor/TractorHub'), m => m.TractorHub, 0);
 // a farm's check starts with one of its plants up close (src/livestock/Exam.tsx), then the whole farm
 const Exam = lazyPage(() => import('../livestock/Exam'), m => m.Exam, 0);
+const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 /** the plant examined on a farm of each crop (src/inspect/subjects.ts) */
-const PLANT_OF: Record<string, SubjectId> = { maize: 'plant', beans: 'beans', kale: 'kale', tomato: 'tomato' };
+const PLANT_OF: Record<TrialCrop, SubjectId> = { maize: 'plant', beans: 'beans', kale: 'kale', spinach: 'spinach', cabbage: 'cabbage', yam: 'yam' };
 
 /** Design review (?review=1): the farm world opens straight into one of these (GameState.worldDemo). */
 export type WorldDemo = 'check' | 'prescribe' | 'spray' | 'tractor' | 'tractor-summary' | 'rig' | 'board';
@@ -324,7 +325,9 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
   const jobRef = useRef(job);
   jobRef.current = job;
 
-  const overlay = paused || !!checking || !!night || !!care || !!hub || !!buying;
+  /** a new farmer, on first walking into the farm: the starter plant to pick before anything else */
+  const picking = s.fs.phase === 'done' && s.starter === null;
+  const overlay = paused || picking || !!checking || !!night || !!care || !!hub || !!buying;
 
   // the first planting period starts as soon as the farm opens: Farm 1's maize to clear, Farm 2's sukuma wiki to plant
   useEffect(() => {
@@ -1580,7 +1583,7 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
           <ClipboardIcon />
           <span className="bed-check-text">
             <b>Check {farmName(offerFarm)}?</b>
-            <i>{CROP_NAME[trialRounds(t!, day)[offerFarm].crop]} · day {day} of {CHECK_DAYS}</i>
+            <i>{cap(CROP_WORDS[cropOf(t!, offerFarm)].name)} · day {day} of {CHECK_DAYS}</i>
           </span>
           <button
             type="button"
@@ -1632,7 +1635,9 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
         </div>
       )}
 
-      {checking?.plant && check && t && (
+      {checking?.plant && check && t && (() => {
+        const plant = PLANT_OF[cropOf(t, checking.farm)];
+        return (
         <div className="abs world-check" style={{ inset: 0 }}>
           <LoadGuard onBack={() => setChecking(null)}>
             <Suspense fallback={<ActivityLoading label="Walking up to a plant…" />}>
@@ -1640,18 +1645,19 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
                 key={`plant-${checking.farm}-${checking.day}`}
                 s={s}
                 dispatch={dispatch}
-                subject={PLANT_OF[check.r.crop] ?? 'plant'}
-                stage={growthOf(PLANT_OF[check.r.crop] ?? 'plant') ? stageOfDay(PLANT_OF[check.r.crop] ?? 'plant', checking.day) : null}
+                subject={plant}
+                stage={growthOf(plant) ? stageOfDay(plant, checking.day) : null}
                 when={`Day ${checking.day} of ${CHECK_DAYS}`}
                 stepOf={`step 1 of 2: a plant in ${farmName(checking.farm)}`}
                 then={{ label: `Step 2: look over all of ${farmName(checking.farm)}`, go: () => setChecking(c => (c ? { ...c, plant: false } : c)) }}
-                thenEarly={checksOf(s.checks).full[PLANT_OF[check.r.crop] ?? 'plant'] === lifeOf(s.life).day}
+                thenEarly={checksOf(s.checks).full[plant] === lifeOf(s.life).day}
                 onClose={() => setChecking(null)}
               />
             </Suspense>
           </LoadGuard>
         </div>
-      )}
+        );
+      })()}
       {checking && !checking.plant && check && t && (
         <div className="abs world-check" style={{ inset: 0 }}>
           <Inspect
@@ -1662,7 +1668,7 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
             second={checking.second}
             points={t.checks[checkKey(checking.farm, checking.day)]?.right ? 0 : checking.second ? ROUND_POINTS.second : ROUND_POINTS.first}
             tag={`${farmName(checking.farm)} of ${t.plans.length}`}
-            note={`${CROP_NAME[check.r.crop]} · day ${checking.day} of ${CHECK_DAYS}`}
+            note={`${cap(CROP_WORDS[cropOf(t, checking.farm)].name)} · day ${checking.day} of ${CHECK_DAYS}`}
             after={check.after}
             voice={check.voice}
             continueLabel={t.checks[checkKey(checking.farm, checking.day)]?.right && fixLeft(t, checking.farm, checking.day) ? 'Choose the fix' : 'Back to the farm'}
@@ -1690,6 +1696,8 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
           </LoadGuard>
         </div>
       )}
+
+      {picking && <StarterPicker onPick={crop => dispatch({ type: 'starter', crop })} />}
     </div>
   );
 }

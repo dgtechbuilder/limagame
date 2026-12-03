@@ -1,6 +1,6 @@
 # Real-plant photos for the plant checks
 
-Each early sign of a crop (maize, beans, kale, tomatoes, cabbage, spinach) shows two real photos in a corner of the
+Each early sign of a crop (maize, beans, kale, tomatoes, cabbage, spinach, yam) shows two real photos in a corner of the
 plant exam before the player picks a fix: the sign on a real plant, and the same part of a healthy plant. Which photo
 goes with which sign is in `src/inspect/compare.ts`. Keys starting `r:` reuse the crop-check photos in
 `src/rounds/photos/` (credits in `src/rounds/photos/CREDITS.md`); the rest are the files here.
@@ -71,3 +71,12 @@ its entry in `credits.json`.
 | `sick/tomato-tight-tie` | Tomato stem pinched by a tight string tie (tightTie) |
 | `well/cabbage-roots` | Healthy cabbage roots, fine and white (clubroot, healthy side) |
 | `well/mulched-bed` | Vegetable bed with mulch covering the soil between plants (soilCrack, healthy side) |
+| `sick/yam-mosaic` | Yam leaves mottled light and dark green, small and crinkled: yam mosaic virus (yamMosaic) |
+| `sick/yam-anthracnose` | Yam leaves with dark brown-black spots and yellow haloes: anthracnose, Colletotrichum (anthracnose) |
+| `sick/yam-aphids` | Aphids on the underside of a yam leaf or on the vine tip (yamAphids) |
+| `sick/yam-vine-down` | A yam vine lying over its mound instead of climbing the stake (vineDown) |
+| `sick/yam-beetle` | A yam tuber bored by yam beetles (Heteroligus), holes in the skin (yamBeetle) |
+| `well/yam-vine-tip` | A healthy yam vine tip with flat green new leaves (yamMosaic, healthy side) |
+| `well/yam-leaves` | Healthy glossy, heart-shaped yam leaves (anthracnose and yamAphids, healthy side) |
+| `well/yam-staked` | Yam vines climbing their stakes in a field (vineDown, healthy side) |
+| `well/yam-tuber` | A freshly dug, whole yam tuber (yamBeetle, healthy side) |
