@@ -12,7 +12,8 @@ import { Village } from './Village';
 /* The first session, in order, all on the farmer's own farm:
    create the farmer → the story so far (bought the farm, last harvest failed, learn from the mistakes) → walk to the maize
    → the farm update (7 weeks in, money spent, heading for a loss) → first check (wrong call → back maize bed → check again)
-   → the whole farm opens → walk to the sukuma wiki → second check → field rounds: check every bed. */
+   → the whole farm opens → walk to the sukuma wiki → second check → into the farm: pick the starter plant for Farm 1
+   (or, on the classic view, field rounds: check every bed). */
 
 export function FirstSession({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) {
   const phase = s.fs.phase;
@@ -155,7 +156,7 @@ export function FirstSession({ s, dispatch }: { s: GameState; dispatch: Dispatch
         look={look}
         ending={
           s.view === 'world'
-            ? { line: 'Now your farm, {name}: clear Farm 1 for maize, then plant sukuma wiki on Farm 2.', button: 'Go to my farm' }
+            ? { line: 'Now your farm, {name}: pick a starter plant for Farm 1, beside the sukuma wiki on Farm 2.', button: 'Go to my farm' }
             : { line: 'Your tomatoes need a check too, {name}.', button: 'Check all my crops' }
         }
         onPassed={() => track('review_passed', { shamba: 'sukuma' })}
@@ -163,8 +164,8 @@ export function FirstSession({ s, dispatch }: { s: GameState; dispatch: Dispatch
         onEnd={() => {
           track('session_close');
           if (s.view === 'world') {
-            // into the walkable farm: its task card says what to do first
-            go('done', { note: 'Clear Farm 1 for maize, then plant sukuma wiki on Farm 2: tap the task card.' });
+            // into the walkable farm: the starter plant is picked first (World.tsx StarterPicker), then its task card says what to do
+            go('done', { note: 'Pick your starter plant for Farm 1, then tap the task card for what to do first.' });
             return;
           }
           go('done', { note: 'Check every bed often: open Rounds.' });

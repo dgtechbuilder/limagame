@@ -19,6 +19,8 @@ export const FOOD_COLOR: Record<ProduceId, string> = {
   drybeans: '#8a3b2a',
   sukuma: '#2f7d1f',
   spinach: '#3f8f2a',
+  cabbage: '#8fc46a',
+  yam: '#8a5a3a',
   tomatoes: '#e0362b',
   capsicum: '#3aa856',
   cucumber: '#5c9e3a',

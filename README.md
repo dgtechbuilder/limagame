@@ -99,7 +99,7 @@ iPhone, *Add to Home screen* runs it full screen like an app.
 | **0:25** | Checks the maize by looking: spots the rows with fall armyworm and makes the right call. This is the moment the game is built around. |
 | **~2:00** | The whole farm opens. Their sukuma wiki needs the same kind of check, with fewer hints. |
 | **~3:00** | **Field rounds**: checks every bed on the farm, one after another — and comes back often, because every bed changes every day. |
-| **Then** | **The first planting period** (about 10 minutes): maize on Farm 1, which they clear plot by plot, and sukuma wiki on Farm 2, which they plant plot by plot; then they check both every day for six days and harvest. |
+| **Then** | **Picks a starter plant** on first walking into the farm: maize, beans, spinach, cabbage or yam. **The first planting period** (about 10 minutes): the starter plant on Farm 1, which they clear plot by plot, and sukuma wiki on Farm 2, which they plant plot by plot; then they check both every day for six days and harvest. |
 | **Every day** | **The daily tidy-up**: 3 bushes and 5 rocks turn up around the farm each new day; they clear them all to keep the farm and the neighbourhood tidy. |
 | **Every week** | **Six farms**: a different plan on each farm, one day of checks each real day (or all now), then the harvests compared. The plan that worked becomes their recipe for the next cycle. |
 | **Any time** | Plays seasons of maize on Farm Moja: six farming steps, harvest timing, storage, processing, selling, results, rewards. |
@@ -686,8 +686,11 @@ today, or **!** at harvest).
 farms grown a common way (hand hoe, planted with the rains, fertilizer at planting only, no pest control, rain only,
 harvested when ready), each a different crop at a different stage:
 
-- **Farm 1: maize, before planting.** Its 20 plots are still wild grass: the farmer clears each one (the Clear button
-  and its 3-second timer), then plants it.
+- **Farm 1: the starter plant, before planting.** On first walking into the farm the new farmer picks it: maize,
+  beans, spinach, cabbage or yam (src/world/StarterPicker.tsx; games from before the pick keep maize). Its 20 plots
+  are still wild grass: the farmer clears each one (the Clear button and its 3-second timer), then plants it. The
+  starter crops use maize's numbers for yield until an agronomist sets their own; each is drawn on the 3D field
+  (src/world/models.ts) and examined with its own plant pictures, the yam's drawn for the game (src/inspect/art).
 - **Farm 2: sukuma wiki, at planting.** It starts cleared, ready to plant: the farmer plants each of its 20 plots
   (the Plant button, 3 seconds each).
 
@@ -2508,6 +2511,7 @@ Some tests use no browser: they call the game's rules directly.
 | `first-session.spec.ts` | the story so far, the farm update, the first check read right and wrong, saving and *Reset progress* |
 | `routes.spec.ts`, `nav.spec.ts` | every page by address with Back, Forward and reload; Back, Menu and Farm on every screen |
 | `plots.spec.ts` | the first planting period (Clear and Plant a row at a time); one set of inputs per farm and the results by input |
+| `starter.spec.ts` | the starter plant picked on first walking into the farm, grown on Farm 1; old games keep maize |
 | `care.spec.ts` | a world check with a wrong then right fix and the work by hand; a follow-up done and one missed; a spray job with the safety kit and product, walking past the fertilizer shed |
 | `routine.spec.ts` | scheduled care: what a miss costs, its days, by hand (weeding, the stalk-borer spray, the top-dress) and the cultivator from the seat |
 | `finance.spec.ts` | savings in and out and their interest; a money market fund, a Treasury bill paid back on its day (or out early), shares that fall as well as rise; profit by part of the farm and by day; the tractor business's 10× hire and its 90% rule; the story's and the maize's prices adding up |

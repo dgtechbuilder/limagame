@@ -231,3 +231,47 @@ export const SPINACH: Growth = {
   },
   full: 'ready',
 };
+
+/* The yam: drawn for the game (no photo yet), a vine climbing its stake from a mound, the tuber growing in the soil
+   under it. Its pictures are at 2.4 px a scene unit, so `above` is the picture's height over the soil line. */
+export const YAM: Growth = {
+  art: 'yam',
+  stages: ['sprout', 'vine', 'leafy', 'tubers'],
+  pic: {
+    sprout: { label: 'Sprouting', w: 240, h: 293, footX: 120, footY: 211, above: 88 },
+    vine: { label: 'Climbing the stake', w: 240, h: 418, footX: 120, footY: 322, above: 134 },
+    leafy: { label: 'Full leaf', w: 240, h: 542, footX: 120, footY: 418, above: 174 },
+    tubers: { label: 'Tubers ready', w: 240, h: 566, footX: 120, footY: 418, above: 174 },
+  },
+  spots: {
+    sprout: {
+      tip: { x: 258, y: 138, label: 'Shoot tip', normal: 'One strong shoot from the seed piece, its tip green and reaching up the stake.' },
+      leaves: { x: 244, y: 184, label: 'First leaves', normal: 'Small heart-shaped leaves, even green, no spots.' },
+      under: { x: 267, y: 168 },
+      vine: { x: 259, y: 206, label: 'Shoot & stake', normal: 'The stake in beside the shoot, the shoot starting to twine round it.' },
+      base: { x: 246, y: 228, label: 'Seed piece', normal: 'The planted piece of tuber firm, with fine white roots off it, not soft or rotten.' },
+    },
+    vine: {
+      tip: { x: 259, y: 94 },
+      leaves: { x: 236, y: 166 },
+      under: { x: 268, y: 140 },
+      vine: { x: 257, y: 192 },
+      base: { x: 250, y: 222, label: 'New tuber', normal: 'A new tuber starting under the mound: smooth, firm and pale brown.' },
+    },
+    leafy: {
+      tip: { x: 259, y: 52 },
+      leaves: { x: 232, y: 150 },
+      under: { x: 272, y: 118 },
+      vine: { x: 257, y: 192 },
+      base: { x: 250, y: 230, label: 'Tuber', normal: 'The tuber filling out under the mound: smooth skin, firm, no holes.' },
+    },
+    tubers: {
+      tip: { x: 259, y: 52, label: 'Vine top', normal: 'Drying from the top down: the plant is putting everything into the tubers.' },
+      leaves: { x: 234, y: 132, normal: 'Yellowing and dropping now: that is the sign the tubers are ready to dig.' },
+      under: { x: 270, y: 106 },
+      vine: { x: 257, y: 192 },
+      base: { x: 250, y: 238, label: 'Tubers', normal: 'Long, heavy tubers with whole skin, no holes or soft patches: dig them with care.' },
+    },
+  },
+  full: 'leafy',
+};

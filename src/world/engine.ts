@@ -10,7 +10,7 @@ import { slotBrand, type SlotId } from '../partners/data';
 import { TIDY, type TidyItem } from '../tidy/model';
 import { COOP_BIN, COW_SHED, FEEDER, WATER_TROUGH } from '../onsite/spots';
 import { JOB_INFO, ROUTINE, TRACTOR_PLOT, toolJobs, toolName, type PlotJob, type TractorId } from '../plots/data';
-import { CHECK_DAYS, CROP_WORDS, checkKey, cropOf, farmName, harvestFarm, hazardFor, isResting, plotGrowth, restOf, type Trial, type TrialHazard } from '../trials/model';
+import { CHECK_DAYS, CROP_WORDS, checkKey, cropOf, farmName, harvestFarm, hazardFor, isResting, plotGrowth, restOf, type Trial, type TrialCrop, type TrialHazard } from '../trials/model';
 import { REST } from '../soil/model';
 import { arrived, footstep, type Ground } from '../audio/ambience';
 import { SB } from '../art/storybook';
@@ -79,6 +79,10 @@ import {
   hailTile,
   maizeTile,
   kaleTile,
+  beansTile,
+  spinachTile,
+  cabbageTile,
+  yamTile,
   makeArrow,
   makeBird,
   makeChicken,
@@ -520,8 +524,8 @@ export class FarmWorld {
   private mound!: THREE.InstancedMesh;
   private wild!: THREE.InstancedMesh;
   private plants: Record<'sprout' | 'young' | 'tall' | 'ripe' | 'stubble', THREE.InstancedMesh> = {} as never;
-  /** sukuma wiki, by the same stages (the first cycle's Farm 2) */
-  private kale: Record<'sprout' | 'young' | 'tall' | 'ripe' | 'stubble', THREE.InstancedMesh> = {} as never;
+  /** the other crops, by the same stages: sukuma wiki (the first cycle's Farm 2) and the starter plants (Farm 1) */
+  private others: Record<Exclude<TrialCrop, 'maize'>, Record<'sprout' | 'young' | 'tall' | 'ripe' | 'stubble', THREE.InstancedMesh>> = { kale: {}, beans: {}, spinach: {}, cabbage: {}, yam: {} } as never;
   private weeds!: THREE.InstancedMesh;
   private puddles!: THREE.InstancedMesh;
   // the newer problems on the tiles (trials/model.ts NEW_HAZARDS), and what the work by hand leaves
@@ -1935,7 +1939,9 @@ export class FarmWorld {
     this.mound = inst(G.box, lam('#ffffff'), n, false);
     this.wild = inst(wildTile(), vcMaterial(), n);
     for (const st of ['sprout', 'young', 'tall', 'ripe', 'stubble'] as const) this.plants[st] = inst(maizeTile(st), vcMaterial(true), n);
-    for (const st of ['sprout', 'young', 'tall', 'ripe', 'stubble'] as const) this.kale[st] = inst(kaleTile(st), vcMaterial(true), n);
+    const CROP_TILES = { kale: kaleTile, beans: beansTile, spinach: spinachTile, cabbage: cabbageTile, yam: yamTile };
+    for (const crop of Object.keys(CROP_TILES) as (keyof typeof CROP_TILES)[])
+      for (const st of ['sprout', 'young', 'tall', 'ripe', 'stubble'] as const) this.others[crop][st] = inst(CROP_TILES[crop](st), vcMaterial(true), n);
     this.weeds = inst(weedTile(), vcMaterial(true), n);
     this.puddles = inst(puddleTile(), new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.85 }), n, false);
     this.hail = inst(hailTile(), vcMaterial(), n, false);
@@ -2362,7 +2368,7 @@ export class FarmWorld {
     const growing = t?.phase === 'growing';
     const done = t?.phase === 'done';
     const col = new THREE.Color();
-    const meshes = [this.mound, this.wild, ...Object.values(this.plants), ...Object.values(this.kale), this.weeds, this.puddles, this.hail, this.pests, this.striga, this.mounds, this.gullies, this.trenches, this.mulch];
+    const meshes = [this.mound, this.wild, ...Object.values(this.plants), ...Object.values(this.others).flatMap(o => Object.values(o)), this.weeds, this.puddles, this.hail, this.pests, this.striga, this.mounds, this.gullies, this.trenches, this.mulch];
     // only what shows is drawn: each instanced mesh is packed from the start and its count set to what it holds (a
     // hidden instance would still cost its triangles, in the picture and again in the shadows)
     const used = new Map<THREE.InstancedMesh, number>(meshes.map(m => [m, 0]));
@@ -2489,7 +2495,7 @@ export class FarmWorld {
         }
         if (lost > 0.08 && tint === '#ffffff' && stage !== 'stubble') tint = lost > 0.25 ? '#dcd27a' : '#eef0a8';
         col.set(tint);
-        put((t && cropOf(t, farm) === 'kale' ? this.kale : this.plants)[stage], at(c.x, 0.06, c.z, flat ? { sy, ry: 0.6, rz: 1.25 } : { sy, ry: (i % 2) * 0.4 }), col);
+        put((t && cropOf(t, farm) !== 'maize' ? this.others[cropOf(t, farm) as Exclude<TrialCrop, 'maize'>] : this.plants)[stage], at(c.x, 0.06, c.z, flat ? { sy, ry: 0.6, rz: 1.25 } : { sy, ry: (i % 2) * 0.4 }), col);
         const weedy = (showProblem && !(treatBits & bit) && weedMask & bit) || fuWeeds & bit;
         if (weedy) put(this.weeds, at(c.x, 0.08, c.z, { ry: i }));
         if (showProblem && !(treatBits & bit)) {

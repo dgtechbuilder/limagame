@@ -1,6 +1,6 @@
 import { PARTS } from '../livestock/exam';
 import { COW_EARLY, HEN_EARLY } from './early';
-import { BEANS_EARLY, CABBAGE_EARLY, FARM_EARLY, FISH_EARLY, KALE_EARLY, PLANT_EARLY, POWER_EARLY, SPINACH_EARLY, TOMATO_EARLY, TRACTOR_EARLY, WATER_EARLY } from './earlyFarm';
+import { BEANS_EARLY, CABBAGE_EARLY, FARM_EARLY, FISH_EARLY, KALE_EARLY, PLANT_EARLY, POWER_EARLY, SPINACH_EARLY, TOMATO_EARLY, TRACTOR_EARLY, WATER_EARLY, YAM_EARLY } from './earlyFarm';
 import type { Part } from './types';
 import type { Group } from '../livestock/config';
 import { GROWTH, growthDef, type Stage } from './growth';
@@ -216,6 +216,27 @@ export const SUBJECTS: Partial<Record<SubjectId, SubjectDef>> = {
     ],
     early: SPINACH_EARLY,
   },
+  yam: {
+    id: 'yam',
+    name: 'yam plant',
+    title: 'Examine the yam',
+    rail: 'Check the yam',
+    whole: 'Whole plant',
+    ground: '#efdab5',
+    parts: [
+      { id: 'tip', label: 'Vine tip', at: { x: 259, y: 52, z: 2.0 }, normal: 'The growing tip green and climbing, its new leaves flat and clean.' },
+      { id: 'leaves', label: 'Leaves', at: { x: 232, y: 150, z: 2.0 }, normal: 'Glossy, heart-shaped and even green, no dark spots.' },
+      { id: 'under', label: 'Leaf undersides', at: { x: 272, y: 118, z: 2.0 }, normal: 'Turn a leaf over: clean, no insects on the back or the soft vine.' },
+      { id: 'vine', label: 'Vine & stake', at: { x: 257, y: 192, z: 2.2 }, normal: 'The vine twined up the stake, the stake firm in the mound.' },
+      ...ground('Under the mound: the tuber smooth and firm, with fine white roots.', 'The yellow sticky card catches only a few small insects a week.', 'The vines beside it look the same: mosaic spreads along the row.'),
+    ],
+    sections: [
+      { label: 'The vine', parts: ['tip', 'leaves', 'under', 'vine'] },
+      { label: 'Tuber & soil', parts: ['base', 'moisture', 'soil'] },
+      ROUND_FIELD,
+    ],
+    early: YAM_EARLY,
+  },
   tractor: {
     id: 'tractor',
     name: 'tractor',
@@ -368,6 +389,7 @@ export const PLANTS: { id: SubjectId; label: string }[] = [
   { id: 'tomato', label: 'Tomatoes' },
   { id: 'cabbage', label: 'Cabbage' },
   { id: 'spinach', label: 'Spinach' },
+  { id: 'yam', label: 'Yam' },
 ];
 export const isPlant = (id: SubjectId) => PLANTS.some(p => p.id === id);
 export const subjectFor = (group: Group): SubjectId => (group === 'cows' ? 'cow' : group === 'hens' ? 'hen' : 'fish');

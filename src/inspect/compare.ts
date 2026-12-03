@@ -57,6 +57,10 @@ const W = {
   tomatoRow: { key: 'r:healthy/tomato/grown/farm', caption: 'The row standing up straight in the sun' },
   spinach: { key: 'well/spinach', caption: 'Dark, glossy leaves from the middle out' },
   spinachBed: { key: 'well/spinach-bed', caption: 'A bed of upright green spinach' },
+  yamTip: { key: 'well/yam-vine-tip', caption: 'A yam vine tip, its new leaves flat and green' },
+  yamLeaf: { key: 'well/yam-leaves', caption: 'Glossy, heart-shaped yam leaves' },
+  yamStaked: { key: 'well/yam-staked', caption: 'Yam vines twined up their stakes' },
+  yamTuber: { key: 'well/yam-tuber', caption: 'A freshly dug yam tuber, its skin whole' },
 } satisfies Record<string, Shot>;
 
 /* The bed's signs, the same under every crop (earlyFarm.ts BED_EARLY and FIELD_EARLY). */
@@ -131,6 +135,12 @@ export const COMPARE: Record<string, Compare> = {
   crownRot: { sick: { key: 'sick/spinach-crown-rot', caption: 'Stalks gone dark and soft at the soil' }, well: W.spinach },
   minerFlies: { sick: { key: 'sick/leafminer-fly', caption: 'The black-and-yellow leafminer fly' }, well: W.trap },
   rowWilt: { sick: { key: 'sick/spinach-wilt', caption: 'Fusarium wilt: plants hanging yellow in the row' }, well: W.spinachBed },
+  // yam (no photos yet: each shows a labelled frame, listed in photos/CREDITS.md)
+  yamMosaic: { sick: { key: 'sick/yam-mosaic', caption: 'Yam mosaic: mottled, crinkled young leaves' }, well: W.yamTip },
+  anthracnose: { sick: { key: 'sick/yam-anthracnose', caption: 'Anthracnose: dark spots ringed with yellow' }, well: W.yamLeaf },
+  yamAphids: { sick: { key: 'sick/yam-aphids', caption: 'Aphids packed under a yam leaf' }, well: W.yamLeaf },
+  vineDown: { sick: { key: 'sick/yam-vine-down', caption: 'A yam vine slipped off its stake onto the mound' }, well: W.yamStaked },
+  yamBeetle: { sick: { key: 'sick/yam-beetle', caption: 'Yam beetle holes in a tuber' }, well: W.yamTuber },
 };
 
 /** The real-plant photos for a sign, if it has them. */

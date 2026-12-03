@@ -69,6 +69,18 @@ export const FOODS: Record<ProduceId, Food> = {
     strong: ['vitA', 'iron', 'vitC'],
     note: 'Tender leaves with more iron than sukuma and plenty of vitamin A; it wilts fastest of all, so sell it first.',
   },
+  cabbage: {
+    group: 'vegetable',
+    per100: { energy: 25, protein: 1.3, carbs: 5.8, fat: 0.1, fibre: 2.5, iron: 0.5, calcium: 40, vitA: 5, vitC: 36 },
+    strong: ['vitC', 'fibre'],
+    note: 'Crunchy and cheap: a good share of the day’s vitamin C, and it keeps longer than the leafy greens.',
+  },
+  yam: {
+    group: 'staple',
+    per100: { energy: 118, protein: 1.5, carbs: 28, fat: 0.2, fibre: 4.1, iron: 0.5, calcium: 17, vitA: 7, vitC: 17 },
+    strong: ['energy', 'fibre', 'vitC'],
+    note: 'A filling staple like maize, with more fibre and some vitamin C; boiled or roasted, eat it with beans for protein.',
+  },
   tomatoes: {
     group: 'vegetable',
     per100: { energy: 18, protein: 0.9, carbs: 2.7, fat: 0.2, fibre: 1.2, iron: 0.3, calcium: 10, vitA: 42, vitC: 14 },

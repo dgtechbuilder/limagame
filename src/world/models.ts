@@ -1251,6 +1251,144 @@ export function kaleTile(stage: 'sprout' | 'young' | 'tall' | 'ripe' | 'stubble'
   return merge(parts);
 }
 
+export type CropStage = 'sprout' | 'young' | 'tall' | 'ripe' | 'stubble';
+
+/** A broad leaf: a squashed sphere tilted out from the stem. */
+const blade = (len: number, wide: number, color: string, ry: number, tilt: number, y: number): Part => ({
+  geo: G.sphere,
+  color,
+  m: at(Math.sin(ry) * len * 0.42, y, Math.cos(ry) * len * 0.42, { sx: wide, sy: 0.05, sz: len, ry, rx: tilt }),
+});
+const FOUR = [
+  [-0.27, -0.28],
+  [0.27, -0.28],
+  [-0.27, 0.28],
+  [0.27, 0.28],
+];
+
+/** Beans at a stage, for one tile (four bushes): small three-part leaves on a low bush; ripe is the dry, yellowed
+    bush hung with pale pods, ready to pull. */
+export function beansTile(stage: CropStage): THREE.BufferGeometry {
+  const parts: Part[] = [];
+  const leafC = '#5aa83a';
+  const light = '#86c95a';
+  for (const [x, z] of FOUR) {
+    const plant: Part[] = [];
+    if (stage === 'sprout') {
+      plant.push({ geo: G.cyl6, color: '#8fbf5a', m: at(0, 0.06, 0, { sx: 0.03, sy: 0.12, sz: 0.03 }) });
+      plant.push(blade(0.12, 0.1, light, 0, -0.3, 0.12), blade(0.12, 0.1, light, Math.PI, -0.3, 0.12));
+    } else if (stage === 'stubble') {
+      plant.push({ geo: G.cyl6, color: '#b49a5c', m: at(0, 0.06, 0, { sx: 0.04, sy: 0.12, sz: 0.04 }) });
+    } else {
+      const s = stage === 'young' ? 0.7 : 1;
+      const ripe = stage === 'ripe';
+      plant.push({ geo: G.cyl6, color: ripe ? '#b49a5c' : '#4f8f32', m: at(0, 0.16 * s, 0, { sx: 0.04, sy: 0.32 * s, sz: 0.04 }) });
+      // trifoliate leaves in two tiers
+      for (let i = 0; i < 6; i++) {
+        const ry = i * 1.05;
+        const y = (0.18 + (i % 2) * 0.12) * s;
+        for (const d of [-0.35, 0, 0.35]) plant.push(blade(0.22 * s, 0.17 * s, ripe ? (i % 2 ? '#d6c06a' : '#c4a856') : i % 2 ? light : leafC, ry + d, -0.35, y));
+      }
+      if (ripe || stage === 'tall') {
+        for (let i = 0; i < 4; i++) {
+          const a = i * 1.57 + 0.4;
+          plant.push({ geo: G.cyl6, color: ripe ? '#e0cf8a' : '#7cbf4a', m: at(Math.sin(a) * 0.1, 0.12, Math.cos(a) * 0.1, { sx: 0.035, sy: 0.18, sz: 0.035, rx: 0.5, ry: a }) });
+        }
+      }
+    }
+    parts.push(...place(plant, at(x, 0.06, z, { ry: x * 7 + z * 3 })));
+  }
+  return merge(parts);
+}
+
+/** Spinach at a stage, for one tile (four plants): a rosette of dark, glossy, upright oval leaves on long stalks. */
+export function spinachTile(stage: CropStage): THREE.BufferGeometry {
+  const parts: Part[] = [];
+  const dark = '#2e7a2e';
+  const mid = '#3f9a3a';
+  const light = '#6cc055';
+  for (const [x, z] of FOUR) {
+    const plant: Part[] = [];
+    if (stage === 'sprout') {
+      plant.push(blade(0.14, 0.05, light, 0.4, -0.7, 0.07), blade(0.14, 0.05, light, 3.5, -0.7, 0.07));
+    } else if (stage === 'stubble') {
+      for (let i = 0; i < 3; i++) plant.push(blade(0.1, 0.07, '#8fae5a', i * 2.1, -1.0, 0.06));
+    } else {
+      const s = stage === 'young' ? 0.8 : stage === 'tall' ? 1.15 : 1.35;
+      for (let i = 0; i < 8; i++) plant.push(blade(0.3 * s, 0.17 * s, i % 2 ? dark : mid, i * 0.79, -0.95, 0.13 * s));
+      for (let i = 0; i < 4; i++) plant.push(blade(0.2 * s, 0.13 * s, light, i * 1.57 + 0.4, -1.25, 0.2 * s));
+    }
+    parts.push(...place(plant, at(x, 0.05, z, { ry: x * 7 + z * 3 })));
+  }
+  return merge(parts);
+}
+
+/** Cabbage at a stage, for one tile (four plants): broad blue-green outer leaves, and from the tall stage on a pale,
+    round head in the middle that is firm and full at ripe. */
+export function cabbageTile(stage: CropStage): THREE.BufferGeometry {
+  const parts: Part[] = [];
+  const outer = '#5f9a6a';
+  const outerDark = '#4a8459';
+  const head = '#b9dd8a';
+  for (const [x, z] of FOUR) {
+    const plant: Part[] = [];
+    if (stage === 'sprout') {
+      plant.push(blade(0.14, 0.12, '#7fb56f', 0.5, -0.5, 0.06), blade(0.14, 0.12, '#7fb56f', 3.6, -0.5, 0.06));
+    } else if (stage === 'stubble') {
+      plant.push({ geo: G.cyl6, color: '#8a9a5a', m: at(0, 0.06, 0, { sx: 0.07, sy: 0.12, sz: 0.07 }) });
+      for (let i = 0; i < 3; i++) plant.push(blade(0.2, 0.17, '#b5b56a', i * 2.1, -0.15, 0.04));
+    } else {
+      const s = stage === 'young' ? 0.7 : 1;
+      for (let i = 0; i < 7; i++) plant.push(blade(0.34 * s, 0.3 * s, i % 2 ? outerDark : outer, i * 0.9, -0.3, 0.08 * s));
+      if (stage === 'young') for (let i = 0; i < 3; i++) plant.push(blade(0.18, 0.16, '#86c07a', i * 2.1 + 0.3, -0.9, 0.16));
+      else {
+        const r = stage === 'ripe' ? 0.34 : 0.24;
+        plant.push({ geo: G.sphere, color: head, m: at(0, r * 0.55, 0, { sx: r, sy: r * 0.9, sz: r }) });
+        for (let i = 0; i < 4; i++) plant.push(blade(0.2, 0.2, '#9fcf7a', i * 1.57 + 0.4, -1.1, r * 0.5));
+      }
+    }
+    parts.push(...place(plant, at(x, 0.05, z, { ry: x * 7 + z * 3 })));
+  }
+  return merge(parts);
+}
+
+/** Yam at a stage, for one tile (two plants, each on its mound): a vine climbing a stake, hung with heart-shaped
+    leaves; ripe is the vine yellowing as the tubers fill underground; stubble is the bare stake on its dug mound. */
+export function yamTile(stage: CropStage): THREE.BufferGeometry {
+  const parts: Part[] = [];
+  const soil = '#8a5a36';
+  const leafC = '#3e8f3a';
+  const light = '#6cbf4e';
+  const yellow = '#d2c35a';
+  for (const [x, z] of [
+    [-0.24, -0.18],
+    [0.24, 0.22],
+  ]) {
+    const plant: Part[] = [];
+    // the mound the tuber grows in
+    plant.push({ geo: G.sphere, color: soil, m: at(0, 0.02, 0, { sx: 0.42, sy: 0.2, sz: 0.42 }) });
+    const tall = stage === 'tall' || stage === 'ripe';
+    if (stage !== 'sprout') plant.push({ geo: G.cyl6, color: '#a77b4a', m: at(0.05, 0.55, 0, { sx: 0.035, sy: 1.1, sz: 0.035 }) });
+    if (stage === 'sprout') {
+      plant.push({ geo: G.cyl6, color: '#6a8f3a', m: at(0, 0.14, 0, { sx: 0.025, sy: 0.18, sz: 0.025, rz: 0.2 }) });
+      plant.push(blade(0.08, 0.07, light, 0.3, 0.3, 0.22));
+    } else if (stage === 'young' || tall) {
+      const h = stage === 'young' ? 0.5 : 1.0;
+      const n = stage === 'young' ? 5 : 11;
+      // the vine winds up the stake
+      for (let i = 0; i < n; i++) {
+        const y = 0.12 + (i / n) * h;
+        const a = i * 1.9;
+        plant.push({ geo: G.cyl6, color: stage === 'ripe' ? '#9a8a4a' : '#4f7f2a', m: at(0.05 + Math.sin(a) * 0.04, y, Math.cos(a) * 0.04, { sx: 0.02, sy: h / n + 0.04, sz: 0.02, rz: 0.4 }) });
+        const c = stage === 'ripe' ? (i % 3 ? yellow : '#b8a54a') : i % 2 ? light : leafC;
+        plant.push(blade(0.24, 0.21, c, a, 0.35, y));
+      }
+    }
+    parts.push(...place(plant, at(x, 0.04, z, { ry: x * 5 + z * 3 })));
+  }
+  return merge(parts);
+}
+
 export function weedTile(): THREE.BufferGeometry {
   const parts: Part[] = [];
   for (const [x, z, s] of [
