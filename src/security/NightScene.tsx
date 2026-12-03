@@ -22,8 +22,10 @@ export const SCENE_LABEL: Record<NightSceneId, string> = {
   diesel: 'Diesel is siphoned from the tractor',
   sickCow: 'A cow with a fever',
   sickHen: 'A sick hen',
+  sickFish: 'Fish gasping at the top of the pond',
   deadCow: 'A cow lost in the night',
   deadHen: 'A hen lost in the night',
+  deadFish: 'Fish lost in the pond in the night',
   thirst: 'The trough is dry and the animals are thirsty',
 };
 
@@ -37,9 +39,9 @@ export function sceneOf(e: LifeEvent): NightSceneId | null {
     case 'thirst':
       return 'thirst';
     case 'issue':
-      return t.includes('the hens') ? 'sickHen' : t.includes('the cows') ? 'sickCow' : null;
+      return t.includes('the hens') ? 'sickHen' : t.includes('the cows') ? 'sickCow' : t.includes('the fish') ? 'sickFish' : null;
     case 'death':
-      return /\bcows?\b/.test(t) ? 'deadCow' : 'deadHen';
+      return /\bcows?\b/.test(t) ? 'deadCow' : /\bfish\b/.test(t) ? 'deadFish' : 'deadHen';
     case 'theft':
     case 'recovered':
       if (t.includes('mongoose')) return 'mongoose';
@@ -58,7 +60,7 @@ export function sceneOf(e: LifeEvent): NightSceneId | null {
   }
 }
 
-const DAY: NightSceneId[] = ['sickCow', 'sickHen', 'deadCow', 'deadHen', 'thirst'];
+const DAY: NightSceneId[] = ['sickCow', 'sickHen', 'sickFish', 'deadCow', 'deadHen', 'deadFish', 'thirst'];
 
 /** One scene, 200 × 120 in its own units, drawn to fill the box it is given. */
 /** Which animal a scene is about, for the dialog's badge: its real picture. */
@@ -321,6 +323,32 @@ function Pond({ x = 100, torn }: { x?: number; torn?: boolean }) {
         <path d="M-44 78 H44 M-44 86 H44" />
       </g>
       {torn && <path d="M-6 70 q4 8 1 15 M22 70 q-5 6 -2 12" stroke="#9fb7aa" strokeWidth="0.8" fill="none" />}
+    </g>
+  );
+}
+
+/** A tilapia's head up at the water, mouth open, gulping air (with a bubble); at 0,0 on the surface. */
+function Gulper({ x, d = 0 }: { x: number; d?: number }) {
+  return (
+    <g transform={`translate(${x} 97)`}>
+      <g className="ns-bob" style={{ animationDelay: `${d}s` }}>
+        <ellipse cx="0" cy="0" rx="5" ry="1.6" fill="none" stroke="#bfe6da" strokeWidth="0.7" />
+        <path d="M-3.5 0 Q-3 -6 0 -7 Q3 -6 3.5 0 Z" fill="#8f9c84" stroke="#4b5a45" strokeWidth="0.6" />
+        <ellipse cx="0" cy="-6" rx="1.6" ry="1.1" fill="#3a2a20" />
+        <circle cx="1.4" cy="-3.6" r="0.7" fill="#fbf8ee" />
+        <circle cx="3" cy="-11" r="1.2" fill="none" stroke="#dff3ec" strokeWidth="0.6" />
+      </g>
+    </g>
+  );
+}
+
+/** A dead tilapia floating belly up, at 0,0 on the surface. */
+function Floater({ x, s = 1 }: { x: number; s?: number }) {
+  return (
+    <g transform={`translate(${x} 96) scale(${s})`}>
+      <path d="M-10 0 C-6 4 6 4 9 0 L14 3 L14 -3 L9 0 C6 -2 -6 -2 -10 0 Z" fill="#e3e2cc" stroke="#6f7d66" strokeWidth="0.6" />
+      <path d="M-2 -1 l-2 -3 M2 -1 l1 -3" stroke="#9aa38a" strokeWidth="0.6" />
+      <path d="M-8 -0.6 l1.2 1.2 M-6.8 -0.6 l-1.2 1.2" stroke="#3a2a20" strokeWidth="0.5" />
     </g>
   );
 }
@@ -603,6 +631,25 @@ const SCENES: Record<NightSceneId, ReactNode> = {
       </g>
       <Thermometer x={156} y={88} />
     </>
+  ),
+  // the pond up close (half again its size), so the fish at the top show
+  sickFish: (
+    <g transform="translate(100 104) scale(1.7) translate(-100 -98)">
+      <Pond x={100} />
+      <Gulper x={80} />
+      <Gulper x={98} d={-0.7} />
+      <Gulper x={116} d={-1.4} />
+      <Floater x={132} s={0.6} />
+    </g>
+  ),
+  deadFish: (
+    <g transform="translate(100 104) scale(1.7) translate(-100 -98)">
+      <Pond x={100} />
+      <g className="ns-fade">
+        <Floater x={86} />
+        <Floater x={112} s={0.85} />
+      </g>
+    </g>
   ),
   deadCow: (
     <>

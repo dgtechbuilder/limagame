@@ -109,7 +109,8 @@ export function Exam({ s, dispatch, subject, issue = null, since = 0, onClose, d
   /** the parts in their sections' order */
   const order = useMemo(() => def.sections.flatMap(sc => sc.parts), [def]);
   // the red signs: the problem's, or (a machine or place) what is wrong now, as the check opened
-  const [now] = useState(() => (def.group ? [] : urgentOf(s, subject)));
+  // (the fish's pond also shows what is wrong now, gasping or a feed missed, when no problem is being examined)
+  const [now] = useState(() => (def.group && def.group !== 'fish' ? [] : urgentOf(s, subject)));
   const findings: Sign[] = useMemo(() => (issue ? (FINDINGS[issue] as Sign[]) : now), [issue, now]);
   const steps: Step[] = useMemo(
     () =>
@@ -501,7 +502,7 @@ export function Exam({ s, dispatch, subject, issue = null, since = 0, onClose, d
       <header className="ex-head">
         <p>
           <b>{film || (mode === 'hunt' && run === 'red') ? 'Examination' : mode === 'end' ? 'What you saw' : mode === 'sweep' || mode === 'hunt' ? 'Checking the rest' : mode === 'done' ? 'Check done' : def.title}</b>
-          <span>{issue ? `${def.group === 'cows' ? 'Cows' : 'Hens'} · since day ${since}` : `${when ?? `Day ${day}`} · ${stepOf ?? 'a routine check'}`}</span>
+          <span>{issue ? `${def.group === 'cows' ? 'Cows' : def.group === 'hens' ? 'Hens' : 'Fish'} · since day ${since}` : `${when ?? `Day ${day}`} · ${stepOf ?? 'a routine check'}`}</span>
         </p>
         {crops && (mode === 'idle' || mode === 'free' || mode === 'done') && (
           <span className="ex-crops" role="group" aria-label="Which plant">

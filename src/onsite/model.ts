@@ -142,6 +142,8 @@ export function jobFor(s: GameState, a: Action): JobSpec | null {
       return careJob(s, a.id);
     case 'animalPrevent': {
       const p = PREVENT.find(x => x.id === a.id)!;
+      if (p.group === 'fish')
+        return { key: `prevent:${a.id}`, title: p.label, where: 'the fish pond', icon: '🧂', stops: [stop(FISH.front, 'Salt the pond', 'Scattering pond salt over the water', 'seed', 'bucket', 2), stop(FISH.left, 'Cut back the bank', 'Slashing the grass along the bank', 'clear', 'hoe', 2)], points: JOB_POINTS };
       const atPen = p.group !== 'hens';
       const atCoop = p.group !== 'cows';
       const stops = [
@@ -349,6 +351,15 @@ export function treatJob(issue: (typeof ISSUES)[number]['id'], fix: string): Job
   const f = def.fixes.find(x => x.id === fix);
   const cows = def.group === 'cows';
   const leak = issue === 'leak';
+  if (def.group === 'fish')
+    return {
+      key: `treat:${issue}`,
+      title: issue === 'pondLeak' ? 'Seal the pond’s bank' : 'Treat the fish',
+      where: 'the fish pond',
+      icon: issue === 'pondLeak' ? '🪣' : '🐟',
+      stops: [stop(issue === 'pondLeak' ? FISH.left : FISH.front, issue === 'pondLeak' ? 'Pack the clay' : 'Give the treatment', f?.label ?? 'Treating', 'water', issue === 'pondLeak' ? 'hoe' : 'bucket', 2.5)],
+      points: JOB_POINTS,
+    };
   return {
     key: `treat:${issue}`,
     title: leak ? 'Fix the trough’s valve' : `Treat the ${def.group}`,

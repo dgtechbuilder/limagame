@@ -2,6 +2,7 @@ import { PARTS } from '../livestock/exam';
 import { COW_EARLY, HEN_EARLY } from './early';
 import { BEANS_EARLY, CABBAGE_EARLY, FARM_EARLY, FISH_EARLY, KALE_EARLY, PLANT_EARLY, POWER_EARLY, SPINACH_EARLY, TOMATO_EARLY, TRACTOR_EARLY, WATER_EARLY } from './earlyFarm';
 import type { Part } from './types';
+import type { Group } from '../livestock/config';
 import { GROWTH, growthDef, type Stage } from './growth';
 import type { SubjectDef, SubjectId } from './types';
 
@@ -336,21 +337,7 @@ export const SUBJECTS: Partial<Record<SubjectId, SubjectDef>> = {
     rail: 'Check the fish',
     whole: 'Whole pond',
     ground: '#cfe6e0',
-    parts: [
-      { id: 'mouth', label: 'Mouth', at: { x: 120, y: 150, z: 2.6 }, normal: 'Closed and whole, no sores at the lips. It gulps air only when the water is short of oxygen.' },
-      { id: 'eyes', label: 'Eyes', at: { x: 151, y: 132, z: 2.8 }, normal: 'Clear, dark and bright. Not cloudy, not bulging.' },
-      { id: 'gills', label: 'Gills', at: { x: 188, y: 148, z: 2.6 }, normal: 'Lift the gill cover: deep red and clean. Pale or brown gills are a sign.' },
-      { id: 'fins', label: 'Fins', at: { x: 262, y: 98, z: 2.2 }, normal: 'Whole and spread wide, not ragged or frayed at the edges.' },
-      { id: 'scales', label: 'Skin & scales', at: { x: 262, y: 150, z: 2.2 }, normal: 'Scales flat and shiny under a thin coat of slime: no red spots, no white tufts.' },
-      { id: 'belly', label: 'Belly', at: { x: 250, y: 190, z: 2.4 }, normal: 'Firm and pale, not swollen or red.' },
-      { id: 'tail', label: 'Tail', at: { x: 362, y: 148, z: 2.4 }, normal: 'Whole, with a strong flick when the fish is held.' },
-      { id: 'swim', label: 'How they swim', at: { x: 400, y: 228, z: 1.9 }, normal: 'Together in a school, darting off when your shadow falls on the water.' },
-      { id: 'surface', label: 'Water surface', at: { x: 250, y: 54, z: 2.0 }, normal: 'Calm at dawn: no fish gulping air at the top.' },
-      { id: 'colour', label: 'Water colour', at: { x: 70, y: 214, z: 2.0 }, normal: 'Pea-green: a Secchi disc goes out of sight at 30 to 40 cm.' },
-      { id: 'feed', label: 'Feeding spot', at: { x: 372, y: 72, z: 2.2 }, normal: 'The pellets are gone in 5 minutes, the fish boiling at the top for them.' },
-      { id: 'inlet', label: 'Inlet screen', at: { x: 40, y: 80, z: 2.4 }, normal: 'The mesh whole and clear of leaves, fresh water trickling in.' },
-      { id: 'bank', label: 'Bank', at: { x: 160, y: 26, z: 2.0 }, normal: 'Firm and grassed, with no wet patches or holes.' },
-    ],
+    parts: PARTS.fish,
     sections: [
       { label: 'Head', parts: ['mouth', 'eyes', 'gills'] },
       { label: 'Body', parts: ['fins', 'scales', 'belly', 'tail'] },
@@ -358,6 +345,7 @@ export const SUBJECTS: Partial<Record<SubjectId, SubjectDef>> = {
       { label: 'Round the pond', parts: ['feed', 'inlet', 'bank'] },
     ],
     early: FISH_EARLY,
+    group: 'fish',
   },
 };
 
@@ -382,4 +370,4 @@ export const PLANTS: { id: SubjectId; label: string }[] = [
   { id: 'spinach', label: 'Spinach' },
 ];
 export const isPlant = (id: SubjectId) => PLANTS.some(p => p.id === id);
-export const subjectFor = (group: 'cows' | 'hens'): SubjectId => (group === 'cows' ? 'cow' : 'hen');
+export const subjectFor = (group: Group): SubjectId => (group === 'cows' ? 'cow' : group === 'hens' ? 'hen' : 'fish');

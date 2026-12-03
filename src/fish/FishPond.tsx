@@ -3,6 +3,7 @@ import { NavBar } from '../components/Nav';
 import { CloseX } from '../components/Success';
 import { Info } from '../learn/Info';
 import { lifeOf } from '../livestock/model';
+import { issueOf } from '../livestock/config';
 import { ExamScene } from '../livestock/ExamScene';
 import { money } from '../money';
 import { act, jobWaiting } from '../onsite/model';
@@ -56,7 +57,8 @@ export function FishPondPage({ s, dispatch, tab: startTab }: Props) {
   }, [dispatch]);
   const f = fishOf(s.fish);
   const day = lifeOf(s.life).day;
-  const red = urgentOf(s, 'fish').length;
+  // what is wrong now, and any fish problem showing (diagnosed and fixed in Animals › Health)
+  const red = urgentOf(s, 'fish').length + lifeOf(s.life).issues.filter(i => issueOf(i.id).group === 'fish').length;
   return (
     <div className="abs settings-page lv-page fp-page" style={{ inset: 0 }} role="dialog" aria-modal="true" aria-label="Fish pond">
       <div className="scrim" onClick={close} />
@@ -326,6 +328,9 @@ function Health({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) {
   const red = urgentOf(s, 'fish');
   const last = checksOf(s.checks).full.fish;
   const planned = plannedOf(s.checks).filter(p => p.subject === 'fish');
+  const l = lifeOf(s.life);
+  const sick = l.issues.filter(i => issueOf(i.id).group === 'fish');
+  const health = l.health.fish;
   return (
     <div className="lv-health">
       <div className="lv-checks" role="group" aria-label="Full checks">
@@ -343,6 +348,22 @@ function Health({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) {
           </span>
         </button>
       </div>
+      {sick.length > 0 && (
+        <>
+          <p className="set-title lv-sub">A problem showing · fish health {Math.round(health)}/100</p>
+          {sick.map(i => (
+            <div key={i.id} className="lv-job">
+              <span className="lv-job-text">
+                <b className="fp-red">What you see (since day {i.since})</b>
+                <small>{issueOf(i.id).signs}</small>
+              </span>
+              <Btn tone="go" onClick={() => dispatch({ type: 'open', modal: { kind: 'animals', tab: 'health' } })} label="Examine and choose the fix in Animals, Health">
+                Choose the fix
+              </Btn>
+            </div>
+          ))}
+        </>
+      )}
       <p className="set-title lv-sub">Needs you now</p>
       {red.length === 0 ? (
         <p className="cl-tip">Nothing red: the fish are fed and the water was checked.</p>

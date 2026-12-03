@@ -1590,6 +1590,7 @@ button.card:active { transform: scale(0.98); }
 .cl-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .cl-tiles.is-two { grid-template-columns: repeat(2, 1fr); margin-top: 6px; }
 .cl-tiles.is-three { grid-template-columns: repeat(3, 1fr); }
+.cl-tiles.is-five { grid-template-columns: repeat(5, 1fr); }
 .cl-tile { background: var(--tile); border-radius: 10px; padding: 6px 9px; border: 1px solid var(--brown-10); min-width: 0; }
 .cl-tile.is-good { border-color: rgba(46, 139, 71, 0.45); background: #f1f8e8; }
 .cl-tile.is-bad { border-color: rgba(192, 67, 47, 0.4); background: #fcefe8; }
@@ -2992,6 +2993,7 @@ a.ach-claim.pj-mail { display: inline-flex; align-items: center; text-decoration
 .lv-meter.is-mid > span { background: #d9a21f; }
 .lv-meter.is-bad > span { background: #c0432f; }
 .lv-jobs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 8px; }
+.lv-jobs.is-three { grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
 .lv-col { min-width: 0; }
 .lv-col > .set-title { font-size: 8.5px; margin-bottom: 2px; }
 .lv-job { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 0; border-top: 1px solid var(--brown-10); }
@@ -4539,6 +4541,13 @@ button.pp-card:active { transform: scale(0.98); }
 .lv-check-go { display: inline-block; margin-bottom: 4px; padding: 2px 8px; border-radius: 999px; background: var(--gold); color: var(--ink-on-gold); font-size: 8px; font-style: normal; font-weight: 800; box-shadow: var(--gold-inset); }
 .lv-check.is-done .lv-check-pic { box-shadow: inset 0 0 0 1.5px #9fd08a; }
 .lv-job.is-late .cl-where { background: #f8d9d2; color: #8f2414; }
+/* three animals' checks side by side (cows, hens, fish): smaller pictures so all three fit */
+.lv-checks.is-three .lv-check.is-big { min-width: 0; min-height: 96px; padding: 6px 10px 6px 6px; gap: 8px; }
+.lv-checks.is-three .lv-check-pic { width: 92px; height: 72px; }
+.lv-checks.is-three .lv-check-pic img { max-width: 84px; max-height: 64px; }
+.lv-checks.is-three .fp-pic .ex-scene { width: 92px; height: 52px; }
+.lv-checks.is-three .lv-check.is-big b { font-size: 10.5px; }
+.lv-checks.is-three .lv-check.is-big small { font-size: 8px; }
 
 /* Farm checks: every full check in one place (src/inspect/Checks.tsx) */
 .ck-panel { flex-direction: column; padding: 12px 18px; overflow-y: auto; }

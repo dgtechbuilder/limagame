@@ -48,7 +48,7 @@ export function ChecksPage({ s, dispatch, subject: open }: { s: GameState; dispa
             return (
               <button key={id} type="button" className={`ck-card${red ? ' has-red' : ''}${last === l.day ? ' is-done' : ''}`} onClick={() => setOpen(id)}>
                 <span className="ck-thumb" style={{ background: def.ground }}>
-                  <ExamScene subject={id} stage={stageNow(id, s.trial)} marks={new Set(def.group ? [] : urgentOf(s, id).map(u => u.mark))} early={earlyToday(s.checks, id, l.day).map(e => e.id)} />
+                  <ExamScene subject={id} stage={stageNow(id, s.trial)} marks={new Set(def.group && def.group !== 'fish' ? [] : urgentOf(s, id).map(u => u.mark))} early={earlyToday(s.checks, id, l.day).map(e => e.id)} />
                 </span>
                 <b>{def.title}</b>
                 <small>
