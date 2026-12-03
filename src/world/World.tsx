@@ -797,12 +797,14 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
     // the planting holes in the forest's top half, or the plus over the next one: plant today's tree
     if (p === 'planting') return dispatch({ type: 'open', modal: { kind: 'forest', tab: 'plant' } });
     // the fish pond: today's care once the fish are in, the training steps until then (src/fish)
+    // an empty fish pond: buy fingerlings here, then watch them drop in
+    if (p === 'fishpond' && haveOf(st, 'fish') === 0) return setBuying('fish');
     if (p === 'fishpond') return dispatch({ type: 'open', modal: { kind: 'fish', tab: fishOf(st.fish).stocked === null ? 'steps' : 'today' } });
     if (p === 'pen' || p === 'coop') {
       const l = lifeOf(st.life);
       // an empty pen or coop: buy its animals here, then watch them come in
       const g: BuyGroup = p === 'pen' ? 'cows' : 'hens';
-      if (tankOf(st.tank).herd[g] === 0) return setBuying(g);
+      if (haveOf(st, g) === 0) return setBuying(g);
       // the coop is upgraded from day 1, the cow shed from day 3; the daily care starts on day 2
       if (p === 'coop' && coopOpen(st) && (!l.coop || !careOpen(st))) return dispatch({ type: 'open', modal: { kind: 'animals', tab: 'coop' } });
       if (p === 'pen' && shedOpen(st) && !l.shed) return dispatch({ type: 'open', modal: { kind: 'animals', tab: 'shed' } });
@@ -1183,7 +1185,7 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
   useEffect(() => {
     if (greeted.current || s.fs.phase !== 'done' || !toBuyOf(s.tank).length) return;
     greeted.current = true;
-    const id = window.setTimeout(() => say('Your cow pen and coop stand empty: walk to each one and buy your animals there.'), 3200);
+    const id = window.setTimeout(() => say('Your cow pen, coop and fish pond stand empty: walk to each one and buy your animals there.'), 3200);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.fs.phase]);
@@ -1194,7 +1196,7 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [s.climate, s.tank, s.power, s.csa, s.wallet, s.finance, s.life, s.security, s.trialHistory, s.inventory, s.coins, date],
   );
-  const placeBtn = anchors.place ? placeButton(anchors.place, s.field.carry, tankOf(s.tank).herd) : null;
+  const placeBtn = anchors.place ? placeButton(anchors.place, s.field.carry, { ...tankOf(s.tank).herd, fish: haveOf(s, 'fish') }) : null;
   // at the greenhouse's door: what its beds need now
   const placeSub =
     anchors.place === 'greenhouse'
@@ -1605,12 +1607,20 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
           <BuyAnimals
             key={buying}
             group={buying}
-            have={tankOf(s.tank).herd[buying]}
+            have={haveOf(s, buying)}
             coins={s.coins}
             onClose={() => setBuying(null)}
+            onLearn={
+              buying === 'fish'
+                ? () => {
+                    setBuying(null);
+                    dispatch({ type: 'open', modal: { kind: 'fish', tab: 'steps' } });
+                  }
+                : undefined
+            }
             onBuy={n => {
               // paid at the enclosure: the card closes and the new animals come in where the farmer can see them
-              dispatch({ type: 'herdBuy', group: buying, n });
+              dispatch(buying === 'fish' ? { type: 'fishStock', n } : { type: 'herdBuy', group: buying, n });
               setBuying(null);
             }}
           />
@@ -1793,8 +1803,17 @@ function PlotTimer({ at, start, ms, verb, what }: { at: { x: number; y: number }
 
 /* ---------------- icons ---------------- */
 
+/** How many animals an enclosure holds now: the cows and hens in the herd, the fish in the pond (none before stocking). */
+function haveOf(s: Pick<GameState, 'tank' | 'fish'>, g: BuyGroup) {
+  if (g === 'fish') {
+    const f = fishOf(s.fish);
+    return f.stocked === null ? 0 : f.fish;
+  }
+  return tankOf(s.tank).herd[g];
+}
+
 /** What the button on each place's white square says: the player taps it to start that activity. */
-function placeButton(p: Place, carry: GameState['field']['carry'], herd: { cows: number; hens: number }): { label: string; sub: string; aria: string; icon?: TaskIcon; emoji?: string; forest?: true } {
+function placeButton(p: Place, carry: GameState['field']['carry'], herd: { cows: number; hens: number; fish: number }): { label: string; sub: string; aria: string; icon?: TaskIcon; emoji?: string; forest?: true } {
   const pick = (item: 'seeds' | 'fertilizer' | 'sprayer' | 'water', label: string, icon: TaskIcon) => {
     const held = carry === item;
     return { label, sub: held ? 'In your hands' : 'Tap to pick up', aria: `${label}${held ? ' (already carrying it)' : ''}`, icon };
@@ -1837,6 +1856,7 @@ function placeButton(p: Place, carry: GameState['field']['carry'], herd: { cows:
     case 'planting':
       return { label: "Plant today's tree", sub: 'One native tree a day in the holes', aria: "Plant today's tree", emoji: '🌱' };
     case 'fishpond':
+      if (herd.fish === 0) return { label: 'Buy fish', sub: `Empty pond · ${money(BUY.fish.price * BUY.fish.step)} a bag of ${BUY.fish.step}`, aria: 'Buy fingerlings for the fish pond', emoji: '🐟' };
       return { label: 'See the fish pond', sub: 'Tilapia · aquaculture training', aria: 'See the fish pond', emoji: '🐟' };
   }
 }

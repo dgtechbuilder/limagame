@@ -51,7 +51,7 @@ export interface TankState {
       (src/livestock/model.ts giveCows) */
   cowsGiven?: boolean;
   /** a new game's enclosures still waiting for their first animals, bought there on the 3D farm (src/livestock/buy.ts) */
-  toBuy?: ('cows' | 'hens')[];
+  toBuy?: ('cows' | 'hens' | 'fish')[];
 }
 
 export const newTank = (): TankState => ({

@@ -2115,7 +2115,9 @@ function play(s: GameState, a: Action): GameState {
       // a new school in an empty pond starts healthy, with the last school's problems gone
       const empty = was.stocked === null || was.fish <= 0;
       const life: LifeState = empty ? { ...l, health: { ...l.health, fish: LIFE.health.start }, issues: l.issues.filter(i => issueOf(i.id).group !== 'fish') } : l;
-      return { ...s, fish: r.f, life: { ...life, totals: { ...life.totals, spent: life.totals.spent + r.cost } }, coins: s.coins - r.cost, toast: toast(`${r.text} · −${money(r.cost)}`) };
+      // the pond's first fish: it is stocked (src/livestock/buy.ts)
+      const tk = s.tank?.toBuy?.includes('fish') ? { ...s.tank, toBuy: s.tank.toBuy.filter(g => g !== 'fish') } : s.tank;
+      return { ...s, tank: tk, fish: r.f, life: { ...life, totals: { ...life.totals, spent: life.totals.spent + r.cost } }, coins: s.coins - r.cost, toast: toast(`${r.text} · −${money(r.cost)}`) };
     }
     case 'fishNet': {
       const l = lifeOf(s.life);

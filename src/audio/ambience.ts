@@ -268,11 +268,21 @@ export function farmAnimals(cows: number, hens: number) {
 }
 
 /** New animals came in at their enclosure (bought on the 3D farm): a moo or a cluck to greet them. */
-export function arrived(group: 'cows' | 'hens') {
+export function arrived(group: 'cows' | 'hens' | 'fish') {
   log(`arrived:${group}`);
   if (!running() || gainOf('animals') <= 0) return;
   if (group === 'cows') moo();
-  else cluck();
+  else if (group === 'hens') cluck();
+  else splash();
+}
+
+/** Fingerlings tipped into the pond: a short watery splash. */
+function splash() {
+  const c = core();
+  if (!c) return;
+  const t = c.ac.currentTime + 0.01;
+  hiss(c.bus.animals, t, 0.35, 'bandpass', 1800, 0.8, 0.35, 0.004, 700);
+  hiss(c.bus.animals, t + 0.12, 0.25, 'highpass', 2600, 0.7, 0.15, 0.004);
 }
 
 /** Settings → Sound's buttons to hear each sound. */
