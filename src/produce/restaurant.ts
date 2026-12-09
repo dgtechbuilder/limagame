@@ -4,6 +4,7 @@
    person who eats it (src/nutrition). No screens here (Market.tsx), so the saved game can use it. Money is stored money
    (src/money.ts: 1 = KSh 10). */
 
+import { place } from '../region/model';
 import { FOODS, nutritionOf, type FoodGroup, type Nutrition } from '../nutrition/data';
 import { MARKET, PRODUCE, growCost, produceOf, rawValue, type MealSale, type ProduceId, type ProduceState } from './model';
 
@@ -24,11 +25,27 @@ export interface Dish {
 }
 
 export const DISHES: Dish[] = [
-  { id: 'ugali-sukuma', name: 'Ugali na sukuma wiki', icon: '🍽️', what: 'Maize ugali with sukuma wiki fried with tomato: energy plus vitamins A and C.', plate: { maize: 0.2, sukuma: 0.15, tomatoes: 0.03 }, price: 9, cooking: 3 },
+  // the maize porridge and the greens are named where the player farms (src/region): ugali na sukuma wiki in Kenya,
+  // nshima with rape greens in Zambia, tuwo masara with efo tete in Nigeria…
+  {
+    id: 'ugali-sukuma',
+    get name() {
+      const p = place();
+      return p.staple === 'Ugali' && p.greens === 'sukuma wiki' ? 'Ugali na sukuma wiki' : `${p.staple} with ${p.greens}`;
+    },
+    icon: '🍽️',
+    get what() {
+      return `Maize ${place().staple.toLowerCase()} with ${place().greens} fried with tomato: energy plus vitamins A and C.`;
+    },
+    plate: { maize: 0.2, sukuma: 0.15, tomatoes: 0.03 }, price: 9, cooking: 3 },
   { id: 'githeri', name: 'Githeri', icon: '🍲', what: 'Maize and beans boiled together with a little tomato: a complete protein in one pot.', plate: { maize: 0.15, drybeans: 0.1, tomatoes: 0.05 }, price: 10, cooking: 3 },
   { id: 'bean-stew', name: 'Bean stew', icon: '🫘', what: 'Beans stewed in fresh tomatoes: protein and iron to build the body, vitamin C to take the iron in.', plate: { drybeans: 0.12, tomatoes: 0.08 }, price: 9, cooking: 2 },
-  { id: 'beans-ugali', name: 'Ugali and bean stew', icon: '🫘', what: 'Ugali from the storehouse’s flour with a bean stew in tomato sauce: protein, iron and fibre.', plate: { flour: 0.2, drybeans: 0.1, sauce: 0.03 }, price: 11, cooking: 2.5 },
-  { id: 'pepper-stew', name: 'Capsicum and tomato stew', icon: '🥘', what: 'Capsicum and tomatoes stewed with sukuma wiki and a little chilli, with ugali: the most vitamin C of any plate.', plate: { maize: 0.2, capsicum: 0.08, tomatoes: 0.06, sukuma: 0.05, chillies: 0.005 }, price: 10, cooking: 3 },
+  { id: 'beans-ugali', get name() {
+    return `${place().staple} and bean stew`;
+  }, icon: '🫘', get what() {
+    return `${place().staple} from the storehouse’s flour with a bean stew in tomato sauce: protein, iron and fibre.`;
+  }, plate: { flour: 0.2, drybeans: 0.1, sauce: 0.03 }, price: 11, cooking: 2.5 },
+  { id: 'pepper-stew', name: 'Capsicum and tomato stew', icon: '🥘', what: 'Capsicum and tomatoes stewed with greens and a little chilli, with maize porridge: the most vitamin C of any plate.', plate: { maize: 0.2, capsicum: 0.08, tomatoes: 0.06, sukuma: 0.05, chillies: 0.005 }, price: 10, cooking: 3 },
   { id: 'kachumbari', name: 'Kachumbari', icon: '🍅', what: 'Fresh tomato and cucumber salad: vitamin C beside any meal.', plate: { tomatoes: 0.1, cucumber: 0.05 }, price: 4, cooking: 1 },
   { id: 'strawberry-cup', name: 'Strawberry cup', icon: '🍓', what: 'Fresh strawberries in a cup: most of a day’s vitamin C.', plate: { strawberries: 0.15 }, price: 6, cooking: 0.5 },
   { id: 'juice', name: 'Strawberry and cucumber juice', icon: '🧃', what: 'A big cup of fresh strawberry juice, made longer with cucumber.', plate: { strawberries: 0.1, cucumber: 0.2 }, price: 6, cooking: 1 },

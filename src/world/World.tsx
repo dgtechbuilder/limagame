@@ -1,5 +1,5 @@
 import { ForestIcon } from '../forest/art';
-import { SAPLINGS, canPlant, forestOf, plantingGrown } from '../forest/model';
+import { saplingsHere, canPlant, forestOf, plantingGrown } from '../forest/model';
 import { fishOf, netTorn } from '../fish/model';
 import { LoadGuard } from '../net/LoadGuard';
 import { growthOf, stageOfDay } from '../inspect/growth';
@@ -595,7 +595,7 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
   // the mini forest's top half: the trees planted in its holes, and the next hole while a tree can go in today
   const fo = forestOf(s.forest);
   const foGrown = fo.holes.map(h => (h ? plantingGrown(h, farmDay) : -1));
-  const foNext = SAPLINGS.some(t => canPlant(fo, t.id, farmDay).ok) ? fo.holes.findIndex(h => !h) : null;
+  const foNext = saplingsHere().some(t => canPlant(fo, t.id, farmDay).ok) ? fo.holes.findIndex(h => !h) : null;
   const foKey = `${foGrown.map(g => Math.round(g * 10)).join(',')}|${foNext}`;
   useEffect(() => {
     eng.current?.setForest(foGrown, foNext);

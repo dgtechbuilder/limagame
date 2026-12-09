@@ -16,6 +16,8 @@
    day is a shortened season). No pictures or screens here (Forest.tsx), so the saved game can use it. Money is stored
    money (src/money.ts: 1 = KSh 10). */
 
+import { place } from '../region/model';
+
 /* ---------------- sources ---------------- */
 
 export interface ForestSource {
@@ -50,6 +52,11 @@ export const SOURCES = {
     name: 'World Agroforestry (ICRAF), Agroforestree Database: how each tree is raised, planted and used',
     url: 'https://apps.worldagroforestry.org/treedb/',
     figure: 'Species sheets for over 600 farm trees: seed treatment, nursery, planting, uses and where each grows',
+  },
+  temperate: {
+    name: 'Udawatta and Jose 2012, Agroforestry Systems: agroforestry strategies to sequester carbon in temperate North America',
+    url: 'https://doi.org/10.1007/s10457-012-9561-1',
+    figure: 'Trees on North American farms store about 2.6 (riparian buffers), 3.4 (alley cropping), 6.1 (silvopasture) and 6.4 (windbreaks) t of carbon a hectare a year',
   },
   croton: {
     name: 'World Agroforestry (ICRAF), Agroforestree Database: Croton megalocarpus',
@@ -454,7 +461,17 @@ export const keptToday = (f0: Partial<ForestState> | undefined, id: PlantId, day
    Planted trees are for conservation: they are never felled. Old saves keep their grown stands and get the empty
    holes. The carbon rates are the same published figures as the stands (SOURCES); the water credits are estimates. */
 
-export type SaplingId = 'faidherbia' | 'prunus' | 'moringa' | 'melia' | 'cordia' | 'tamarind' | 'marula' | 'shea' | 'yellowwood' | 'meruoak' | 'mahogany' | 'waterberry';
+export type SaplingId =
+  // East Africa (and some across the continent)
+  | 'faidherbia' | 'prunus' | 'moringa' | 'melia' | 'cordia' | 'tamarind' | 'marula' | 'shea' | 'yellowwood' | 'meruoak' | 'mahogany' | 'waterberry'
+  // the Horn of Africa and the Nile
+  | 'hagenia' | 'juniper' | 'boswellia' | 'gumarabic'
+  // West Africa
+  | 'parkia' | 'iroko' | 'irvingia' | 'kola' | 'oilpalm' | 'treculia'
+  // Southern Africa
+  | 'msasa' | 'mopane' | 'kiaat' | 'mobola' | 'trichilia' | 'wildolive' | 'capechestnut'
+  // North America
+  | 'buroak' | 'walnut' | 'pecan' | 'persimmon' | 'pawpaw' | 'redbud' | 'elderberry' | 'redcedar' | 'baldcypress' | 'chestnut' | 'sugarmaple' | 'blackcherry';
 
 export interface Sapling {
   id: SaplingId;
@@ -480,7 +497,7 @@ export interface Sapling {
   /** farm days from planting to grown */
   days: number;
   /** its drawing (art.tsx) and its colour */
-  look: 'round' | 'flat' | 'tall' | 'conifer' | 'broad';
+  look: 'round' | 'flat' | 'tall' | 'conifer' | 'broad' | 'palm';
   color: string;
   fruit?: string;
 }
@@ -593,7 +610,260 @@ export const SAPLINGS: Sapling[] = [
   },
 ];
 
+/* The other regions' native trees (src/region: each country is offered its own region's 12; East Africa's are above).
+   African trees use the same published farm-tree figures; North America's use the temperate agroforestry ones. */
+
+const ALLEY_TREE = { kgDay: fromCarbon(3.4), source: 'temperate' as const, how: '3.4 t carbon a hectare a year: trees planted in rows between crops (alley cropping) in North America' };
+const WINDBREAK = { kgDay: fromCarbon(6.4), source: 'temperate' as const, how: '6.4 t carbon a hectare a year: a windbreak row of trees in North America' };
+const STREAM_TREE = { kgDay: fromCarbon(2.6), source: 'temperate' as const, how: '2.6 t carbon a hectare a year: trees along a stream (a riparian buffer) in North America' };
+
+SAPLINGS.push(
+  /* ---- the Horn of Africa and the Nile ---- */
+  {
+    id: 'hagenia', name: 'Hagenia', latin: 'Hagenia abyssinica', local: 'Kosso, koso', look: 'broad', color: '#4f9450', fruit: '#c9566a',
+    what: 'A tree of the high mountain forests of Ethiopia and East Africa, with great hanging bunches of pink-red flowers. Its dried flowers were the old Ethiopian medicine against tapeworm, and it has grown scarce in many forests.',
+    grow: ['Collect the seed from the dry flower heads and sow it on the surface: it is tiny', 'Keep the seedlings in shade and damp for their first months', 'Plant out on cool, wet highland ground, above about 2,400 m', 'Protect it from cattle and fire while it is young'],
+    tip: 'A tree of the cold highlands: plant it high up, where few other native trees grow fast.',
+    gives: ['Medicine from its flowers', 'Timber for furniture', 'Holds the soil on steep highland slopes'],
+    ...FARM_TREE, water: 4, days: 16,
+  },
+  {
+    id: 'juniper', name: 'African pencil cedar', latin: 'Juniperus procera', local: 'Tid, cedar', look: 'conifer', color: '#3f6f47',
+    what: 'The tallest juniper in the world, from the Ethiopian highlands to Kenya. Its scented, rot-proof wood made church roofs, poles and pencils, and most of the big trees were logged.',
+    grow: ['Soak the seeds for a day; they sprout slowly, so sow plenty', 'Raise them in a nursery for a year, in pots', 'Plant on well-drained highland soil, in full sun', 'Weed round it for the first years'],
+    tip: 'Its wood does not rot or let termites in: poles from it last for generations.',
+    gives: ['Rot-proof poles and timber, in time', 'A windbreak for highland farms', 'Home for highland birds'],
+    ...SLOW_TREE, water: 3, days: 18,
+  },
+  {
+    id: 'boswellia', name: 'Frankincense tree', latin: 'Boswellia papyrifera', local: 'Etan, mukher', look: 'round', color: '#7aa85a',
+    what: 'A tree of the dry hills of Ethiopia, Eritrea and Sudan. Tapping its bark gives frankincense, the scented resin burnt in churches and homes, and an income for thousands of families.',
+    grow: ['Plant thick cut branches at the start of the rains: they root better than seed', 'Or sow fresh seed in the nursery', 'Plant on rocky, well-drained slopes in full sun', 'Keep cattle and fire off it: they kill the young trees'],
+    tip: 'Rest a tree from tapping every few years, or it weakens and stops making seed.',
+    conserve: 'Wild stands are shrinking and few young trees survive: studies warn half the trees could be gone within decades',
+    gives: ['Frankincense resin to sell', 'Bee forage in the dry season', 'Grows on rocky land nothing else uses'],
+    ...SLOW_TREE, water: 2, days: 18,
+  },
+  {
+    id: 'gumarabic', name: 'Gum arabic tree', latin: 'Senegalia senegal (Acacia senegal)', local: 'Hashab, kitolondo', look: 'flat', color: '#7aa85a',
+    what: 'A small thorn tree of the Sahel, from Senegal to Sudan and Kenya. Cutting its bark gives gum arabic, used in food and medicine worldwide; Sudan grows most of the world’s supply.',
+    grow: ['Pour hot water over the seeds and soak them overnight', 'Sow them in deep sleeves: the taproot runs fast', 'Plant on sandy soil at the start of the rains', 'Tap for gum from about the fifth year, in the dry season'],
+    tip: 'It fixes nitrogen: millet and sorghum grow better on land rested under it.',
+    gives: ['Gum arabic to sell', 'Fixes nitrogen for the next crops', 'Holds sand against the wind'],
+    ...SLOW_TREE, water: 2, days: 14,
+  },
+  /* ---- West Africa ---- */
+  {
+    id: 'parkia', name: 'African locust bean', latin: 'Parkia biglobosa', local: 'Néré, iru, dawadawa', look: 'broad', color: '#4f9450', fruit: '#d4442a',
+    what: 'A big spreading tree of West Africa’s savanna, kept standing in farmers’ fields. Its seeds are fermented into iru or dawadawa, the strong seasoning in soups across the region.',
+    grow: ['Pour hot water over the seeds and leave them overnight', 'Raise them in the nursery for 3 to 4 months', 'Plant at the start of the rains, in full sun', 'Keep it when you clear a field: crops grow under its light shade'],
+    tip: 'One grown tree gives pods every year for decades: its seeds and yellow pulp are a dry-season income.',
+    gives: ['Seeds for iru and dawadawa', 'Sweet yellow pulp to eat', 'Flowers for bees'],
+    ...FARM_TREE, water: 3, days: 16,
+  },
+  {
+    id: 'iroko', name: 'Iroko', latin: 'Milicia excelsa', local: 'Odum, uloko', look: 'tall', color: '#3f7f47',
+    what: 'A giant timber tree of West and Central Africa’s forests. Its golden-brown wood is so strong and long-lasting that it was cut far faster than it regrows.',
+    grow: ['Sow the tiny seeds from the ripe fruit on the surface of a seed tray', 'Keep them shaded and damp: they sprout in a few weeks', 'Plant out in a gap in the trees or on the farm’s boundary', 'Prune it for one straight trunk'],
+    tip: 'Plant it with other trees: alone in the open, a gall insect attacks young iroko.',
+    conserve: 'Listed as Near Threatened on the IUCN Red List from overlogging',
+    gives: ['Valuable timber, in time', 'A tree sacred to many communities', 'Shade and a home for birds'],
+    ...FAST_TREE, water: 4, days: 16,
+  },
+  {
+    id: 'irvingia', name: 'Bush mango', latin: 'Irvingia gabonensis', local: 'Ogbono, apon', look: 'round', color: '#3f7f47', fruit: '#e6c34a',
+    what: 'A forest fruit tree of Nigeria and Central Africa. Its sweet fruit is eaten fresh, and the kernels inside are ground for ogbono soup, sold in every market.',
+    grow: ['Sow the fresh nut from a ripe fruit: it does not keep', 'Or graft a shoot from a good tree, so it fruits in a few years', 'Plant it in deep soil, among other trees or on the farm', 'Mulch it and water it through its first dry season'],
+    tip: 'Grafted trees fruit in 4 to 5 years, wild seedlings in 10 or more: ask a nursery for grafts.',
+    gives: ['Kernels for ogbono to sell', 'Sweet fruit', 'Shade for cocoa and crops'],
+    ...FARM_TREE, water: 3, days: 14,
+  },
+  {
+    id: 'kola', name: 'Kola nut', latin: 'Cola nitida', local: 'Goro, bese', look: 'round', color: '#3f7f47', fruit: '#c9566a',
+    what: 'A tree of West Africa’s forest belt whose bitter nuts are chewed, shared at weddings and greetings, and traded across the Sahel.',
+    grow: ['Sow the fresh nut, peeled, in damp shade', 'Raise it in the nursery for 6 to 9 months', 'Plant it in deep, damp forest soil, with shade at first', 'Keep weeds back round it for the first years'],
+    tip: 'A kola tree fruits for about 50 years: it is planted for the family’s future.',
+    gives: ['Nuts to sell and share', 'Shade for cocoa and coffee', 'A long-lived farm tree'],
+    ...FARM_TREE, water: 3, days: 16,
+  },
+  {
+    id: 'oilpalm', name: 'Oil palm', latin: 'Elaeis guineensis', local: 'Ope, abe', look: 'palm', color: '#4f9450', fruit: '#d4442a',
+    what: 'The palm of West Africa’s forests and farms. Its red fruit gives palm oil for cooking, its kernels palm kernel oil, and its sap palm wine.',
+    grow: ['Buy sprouted seed from a research station, or let the nuts sprout in warm, damp sawdust', 'Raise the seedlings in big bags for about a year', 'Plant them 9 m apart at the start of the rains', 'Cut the old fronds and keep a clean ring round the trunk for harvesting'],
+    tip: 'Plant it on farmland, not in place of forest: forests cleared for palms lose far more carbon than the palms store.',
+    gives: ['Red palm oil to cook and sell', 'Palm wine and fronds for roofing', 'Fruit every year for 25 years'],
+    ...FARM_TREE, water: 3, days: 14,
+  },
+  {
+    id: 'treculia', name: 'African breadfruit', latin: 'Treculia africana', local: 'Ukwa, afon', look: 'broad', color: '#3f7f47', fruit: '#9ab84a',
+    what: 'A forest tree of southern Nigeria and Central Africa with huge round fruit. The seeds inside are cooked into ukwa, a much-loved dish.',
+    grow: ['Wash the seeds out of a ripe fruit and sow them at once', 'Raise them in the nursery for a few months', 'Plant in deep, damp soil, with room: its crown is wide', 'Weed and mulch round it for the first years'],
+    tip: 'Its fruit can weigh as much as a child: never plant it over a path or a house.',
+    gives: ['Seeds for ukwa to eat and sell', 'Shade', 'Timber, in time'],
+    ...FARM_TREE, water: 3, days: 16,
+  },
+  /* ---- Southern Africa ---- */
+  {
+    id: 'msasa', name: 'Msasa', latin: 'Brachystegia spiciformis', local: 'Msasa, muputu', look: 'flat', color: '#6aac5c',
+    what: 'The tree of the miombo woodland that covers Zambia, Malawi and Zimbabwe. Its new leaves come out red and copper before the rains, and the woodland feeds bees, caterpillars and families.',
+    grow: ['Sow the flat seeds fresh from the pods, straight where it will grow or in deep pots', 'Plant at the start of the rains: the taproot hates being moved', 'Keep late dry-season fires off it for its first years', 'Let it grow among the other miombo trees'],
+    tip: 'Miombo grows back from old stumps and roots: protect the shoots from fire and the woodland returns.',
+    gives: ['Flowers for some of Africa’s best honey', 'Edible caterpillars on its leaves', 'Fibre from its bark for rope'],
+    ...SLOW_TREE, water: 2, days: 16,
+  },
+  {
+    id: 'mopane', name: 'Mopane', latin: 'Colophospermum mopane', local: 'Mopane, mupani', look: 'round', color: '#7aa85a',
+    what: 'A tree of the hot, dry valleys of southern Africa with leaves shaped like butterflies. Mopane worms feed on its leaves and are dried and sold across the region.',
+    grow: ['Sow the seed fresh, flat and shallow', 'Water lightly: it rots in wet soil', 'Plant on hot, low ground, where it grows naturally', 'Keep goats off it while it is young'],
+    tip: 'Pick only some of the mopane worms from a tree: the ones left lay the eggs for next year.',
+    gives: ['Mopane worms to eat and sell', 'Leaves for cattle in the dry season', 'Hard, termite-proof poles'],
+    ...SLOW_TREE, water: 2, days: 16,
+  },
+  {
+    id: 'kiaat', name: 'Kiaat', latin: 'Pterocarpus angolensis', local: 'Mukwa, mlombwa, bloodwood', look: 'broad', color: '#4f9450', fruit: '#b8955a',
+    what: 'A timber tree of the southern African woodlands whose cut bark bleeds red sap. Its wood is among the finest in the region, and wild trees have been cut far faster than they regrow.',
+    grow: ['Soak the round, bristly pods in water for a day and plant them whole', 'Sow in deep pots: the root grows first and long', 'Plant out at the start of the rains', 'Keep fire away: young trees die back each dry season until the root is strong'],
+    tip: 'It dies back to the ground for a few years while its root grows, then shoots up: do not give up on it.',
+    conserve: 'Overharvested across its range: big trees are now rare outside protected forests',
+    gives: ['Fine timber for furniture, in time', 'A red sap used as medicine and dye', 'Flowers for bees'],
+    ...SLOW_TREE, water: 2, days: 18,
+  },
+  {
+    id: 'mobola', name: 'Mobola plum', latin: 'Parinari curatellifolia', local: 'Muula, mupundu, muhacha', look: 'round', color: '#3f7f47', fruit: '#e6c34a',
+    what: 'A tough evergreen tree of the southern African woodlands. Its sweet yellow plums are picked in the dry season and sold by the roadside.',
+    grow: ['Sow the stones from ripe fruit: they sprout slowly', 'Raise them in deep pots', 'Plant at the start of the rains, in full sun', 'Protect it from fire for its first years'],
+    tip: 'Farmers leave it standing when they clear a field: its fruit comes in the hungry months.',
+    gives: ['Sweet plums to eat and sell', 'Evergreen shade', 'Stands up to fire once grown'],
+    ...SLOW_TREE, water: 2, days: 16,
+  },
+  {
+    id: 'trichilia', name: 'Natal mahogany', latin: 'Trichilia emetica', local: 'Umkhuhlu, msikidzi', look: 'broad', color: '#3f6f47', fruit: '#d4442a',
+    what: 'A big, dark evergreen tree of southern Africa’s riverbanks. Its seeds, red and black, give an oil for soap and skin care, and its deep shade is the village meeting place.',
+    grow: ['Sow the fresh seeds as soon as the capsules split: they do not keep', 'Raise them in the nursery for a few months', 'Plant it by a stream or a pond, where the soil stays damp', 'Water it through its first dry season'],
+    tip: 'A dense evergreen crown: plant it where you want cool shade all year.',
+    gives: ['Seed oil for soap', 'Deep shade all year', 'Holds riverbanks'],
+    ...FARM_TREE, water: 5, days: 14,
+  },
+  {
+    id: 'wildolive', name: 'Wild olive', latin: 'Olea europaea subsp. cuspidata', local: 'Umnquma, olienhout', look: 'round', color: '#5c7f47',
+    what: 'Africa’s own olive, from South Africa to Ethiopia. It takes drought and frost, and its hard wood makes tool handles and carvings.',
+    grow: ['Remove the fruit flesh and sow the stones in the nursery', 'Be patient: they can take months to sprout', 'Plant it in full sun: it takes poor, dry soil', 'Water it through its first summer'],
+    tip: 'A tough hedge and windbreak tree: plant a row of them round the yard.',
+    gives: ['Hard wood for handles', 'A windbreak that takes frost and drought', 'Fruit for birds'],
+    ...SLOW_TREE, water: 2, days: 16,
+  },
+  {
+    id: 'capechestnut', name: 'Cape chestnut', latin: 'Calodendrum capense', local: 'Wildekastaiing, umbhaba', look: 'round', color: '#4f9450', fruit: '#e58ab0',
+    what: 'A tree of southern and East Africa’s forests that turns pink with flowers in early summer. Its seeds give an oil used in soap and skin care.',
+    grow: ['Sow the seeds fresh from the knobbly capsules', 'Raise them in the nursery for a year', 'Plant it in deep, rich soil, with water in the first dry season', 'It is slow at first, then grows steadily'],
+    tip: 'Its flowers feed butterflies and bees: a good tree beside a vegetable garden.',
+    gives: ['Seed oil for soap', 'Flowers for bees and butterflies', 'Shade and beauty round the house'],
+    ...FARM_TREE, water: 3, days: 16,
+  },
+  /* ---- North America ---- */
+  {
+    id: 'buroak', name: 'Bur oak', latin: 'Quercus macrocarpa', local: 'Mossycup oak', look: 'round', color: '#4f9450', fruit: '#8b5a2b',
+    what: 'The great oak of the prairie edge, from Texas to Manitoba. Its thick bark lets it live through grass fires, and its deep roots through drought.',
+    grow: ['Gather acorns in autumn and sow them at once, or keep them cold and damp over winter', 'Plant in a deep pot or straight in the ground: the taproot comes first', 'Plant in full sun', 'Guard it from deer and mice with a tree tube'],
+    tip: 'Oaks feed more kinds of caterpillar than any other tree: they feed the birds that eat crop pests.',
+    gives: ['Acorns for wildlife', 'Shade for livestock', 'A home for hundreds of insects and birds'],
+    ...ALLEY_TREE, water: 3, days: 18,
+  },
+  {
+    id: 'walnut', name: 'Black walnut', latin: 'Juglans nigra', local: 'American walnut', look: 'broad', color: '#4f9450', fruit: '#6f8a3a',
+    what: 'A native nut and timber tree of the eastern United States. Its nuts are rich and its dark wood is among the most valuable in North America.',
+    grow: ['Plant the nuts in their husks in autumn, 5 cm deep: winter cold wakes them', 'Protect them from squirrels with a wire cage', 'Plant it in deep, rich, well-drained soil', 'Prune it for a straight trunk if you want timber'],
+    tip: 'Its roots give off juglone, which stunts tomatoes and potatoes: keep it away from the vegetable beds.',
+    gives: ['Nuts to sell', 'Valuable timber, in time', 'Grows well in rows between crops'],
+    ...ALLEY_TREE, water: 3, days: 16,
+  },
+  {
+    id: 'pecan', name: 'Pecan', latin: 'Carya illinoinensis', local: 'Pecan', look: 'tall', color: '#4f9450', fruit: '#8b5a2b',
+    what: 'A tall hickory native to the Mississippi valley and Texas. Its nuts are one of the few big crops native to North America.',
+    grow: ['Keep the nuts cold and damp over winter, then plant them in spring', 'Or buy a grafted tree: it nuts years sooner', 'Plant in deep soil by water, with lots of room', 'Water it well in dry summers'],
+    tip: 'Plant two kinds: pecans pollinate each other better than themselves.',
+    gives: ['Nuts to sell', 'Tall shade', 'Grows well in rows between crops and pasture'],
+    ...ALLEY_TREE, water: 3, days: 16,
+  },
+  {
+    id: 'persimmon', name: 'American persimmon', latin: 'Diospyros virginiana', local: 'Possumwood', look: 'round', color: '#5c9a43', fruit: '#e08a2a',
+    what: 'A small native fruit tree of the eastern United States. Its orange fruit is bitter until soft-ripe, then sweet as honey.',
+    grow: ['Keep the seeds cold and damp over winter, then sow them in spring', 'Sow in deep pots: it has a long taproot', 'Plant in full sun: it takes poor, dry soil', 'Plant a few: you need male and female trees for fruit'],
+    tip: 'Wait for the fruit to go soft, even after the first frost: unripe, it puckers your mouth.',
+    gives: ['Sweet fruit in autumn', 'Food for wildlife', 'Hard wood once used for golf clubs'],
+    ...ALLEY_TREE, water: 2, days: 14,
+  },
+  {
+    id: 'pawpaw', name: 'Pawpaw', latin: 'Asimina triloba', local: 'Hoosier banana', look: 'broad', color: '#5c9a43', fruit: '#9ab84a',
+    what: 'The biggest fruit native to North America, from an understory tree of eastern woods. The fruit tastes of banana and mango.',
+    grow: ['Never let the seeds dry out: keep them cold and damp over winter', 'Shade the seedlings for their first two years', 'Plant two or more for fruit', 'Plant under taller trees or with shade at first'],
+    tip: 'It is the only food of the zebra swallowtail butterfly’s caterpillars.',
+    gives: ['Tropical-tasting fruit', 'Butterflies', 'Grows in shade under bigger trees'],
+    ...ALLEY_TREE, water: 3, days: 12,
+  },
+  {
+    id: 'redbud', name: 'Eastern redbud', latin: 'Cercis canadensis', local: 'Judas tree', look: 'round', color: '#5c9a43', fruit: '#c95a9a',
+    what: 'A small native tree of the eastern United States that flowers bright pink on bare branches in early spring.',
+    grow: ['Pour hot water over the seeds, then keep them cold and damp for a few weeks', 'Sow them in spring', 'Plant at the edge of a field or a wood, in sun or light shade', 'Water it through its first summer'],
+    tip: 'Its early flowers are one of the first foods for bees after winter.',
+    gives: ['Early flowers for bees', 'Edible flowers', 'A small tree for a field edge'],
+    ...ALLEY_TREE, water: 2, days: 10,
+  },
+  {
+    id: 'elderberry', name: 'American elderberry', latin: 'Sambucus canadensis', local: 'Elder', look: 'broad', color: '#6aac5c', fruit: '#4a2a5a',
+    what: 'A fast native shrub-tree of stream banks and field edges. Its flowers and dark berries make syrup, jam and medicine.',
+    grow: ['Plant cut stems in late winter: they root easily', 'Plant along a stream, a ditch or the pond', 'Give it full sun for the most berries', 'Cut out the oldest stems every few years'],
+    tip: 'Cook the berries before eating them: raw berries, leaves and stems can make you sick.',
+    gives: ['Berries and flowers to sell', 'Holds stream banks', 'Food for birds'],
+    ...STREAM_TREE, water: 5, days: 8,
+  },
+  {
+    id: 'redcedar', name: 'Eastern red cedar', latin: 'Juniperus virginiana', local: 'Red juniper', look: 'conifer', color: '#3f6f47',
+    what: 'A tough native evergreen planted in long rows as a windbreak across the Great Plains since the Dust Bowl.',
+    grow: ['Buy bare-root seedlings from a state nursery, or sow seed kept cold over winter', 'Plant them in a row across the wind, about 3 m apart', 'Plant in spring, in full sun', 'Keep the grass down round them for the first years'],
+    tip: 'Keep it away from apple trees: it carries cedar-apple rust.',
+    gives: ['A windbreak that cuts soil blowing away', 'Winter shelter for livestock', 'Rot-proof fence posts'],
+    ...WINDBREAK, water: 4, days: 14,
+  },
+  {
+    id: 'baldcypress', name: 'Bald cypress', latin: 'Taxodium distichum', local: 'Swamp cypress', look: 'conifer', color: '#6a8a47',
+    what: 'A conifer of the southern swamps that drops its needles in autumn. It grows with its feet in the water and lives for centuries.',
+    grow: ['Sow the seed in wet soil, or buy a seedling', 'Plant it at the edge of the pond or a wet field', 'Plant in full sun', 'Water it well until it is settled'],
+    tip: 'It is the tree for ground that floods: it holds the banks where others drown.',
+    gives: ['Holds pond and stream banks', 'Rot-proof timber, in time', 'Shelter for fish and water birds'],
+    ...STREAM_TREE, water: 5, days: 16,
+  },
+  {
+    id: 'chestnut', name: 'American chestnut', latin: 'Castanea dentata', local: 'Chestnut', look: 'broad', color: '#4f9450', fruit: '#b8955a',
+    what: 'Once one in four trees in the eastern woods, it was wiped out as a forest tree by the chestnut blight in the 1900s. Growers are breeding blight-resistant trees to bring it back.',
+    grow: ['Keep the nuts cold and damp over winter, then sow them in spring', 'Guard them from mice and squirrels', 'Plant on well-drained, slightly acid soil, in full sun', 'Use seed from a blight-resistance programme'],
+    tip: 'Planting resistant chestnuts helps bring a lost forest tree back.',
+    conserve: 'Killed across its range by the chestnut blight: only shoots from old roots and a few planted trees remain',
+    gives: ['Sweet nuts', 'Fast, rot-resistant timber', 'Food for wildlife'],
+    ...ALLEY_TREE, water: 3, days: 14,
+  },
+  {
+    id: 'sugarmaple', name: 'Sugar maple', latin: 'Acer saccharum', local: 'Rock maple', look: 'round', color: '#4f9450', fruit: '#d4642a',
+    what: 'The tree of the northern woods whose spring sap is boiled into maple syrup. Its leaves turn orange and red in autumn.',
+    grow: ['Sow the winged seeds in autumn or keep them cold over winter', 'Plant it in deep, rich, damp soil', 'Give it shade when young: it grows up under other trees', 'Tap it for sap only once its trunk is about 25 cm across'],
+    tip: 'About 40 litres of sap boil down to one litre of syrup.',
+    gives: ['Sap for maple syrup', 'Hard timber', 'Shade and autumn colour'],
+    ...ALLEY_TREE, water: 3, days: 18,
+  },
+  {
+    id: 'blackcherry', name: 'Black cherry', latin: 'Prunus serotina', local: 'Wild cherry', look: 'tall', color: '#3f7f47', fruit: '#4a2a3a',
+    what: 'A fast native tree of the eastern woods with small dark cherries for birds and jam, and fine reddish timber.',
+    grow: ['Keep the stones cold and damp over winter, then sow them in spring', 'Plant in full sun', 'Plant on a fence line or field edge', 'Prune it for a straight trunk'],
+    tip: 'Keep cattle and horses away from its wilted leaves: they are poisonous to them.',
+    gives: ['Cherries for birds and jam', 'Fine timber, in time', 'Flowers for bees'],
+    ...ALLEY_TREE, water: 3, days: 14,
+  },
+);
+
 export const saplingOf = (id: SaplingId) => SAPLINGS.find(t => t.id === id)!;
+/** The 12 native trees offered for the planting holes where the player farms (src/region). Trees planted before a
+    change of country stay in their holes (saplingOf finds every tree). */
+export const saplingsHere = () => place().saplings.map(saplingOf);
 
 export const PLANTING = {
   /** holes in the top half of the forest (three rows of four on the farm) */

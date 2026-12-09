@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEven
 import { FarmMap } from '../components/FarmMap';
 import { FarmerFigure } from './art';
 import type { Look } from './data';
+import { greens } from '../region/model';
 
 /* The first session is played on the farmer's own farm: a picture of the 3D farm itself, taken from above
    (public/assets/bg-world.webp: FarmWorld.setOverview, the farm as it stands on the first day). This layer only adds
@@ -306,7 +307,7 @@ export function Village({
         {(target === 'lower' || route === 'toLower') && <MapLabel x={SPOTS.lower.label[0]} y={SPOTS.lower.label[1]} text="Back maize" strong />}
         {lifted && (
           <g className="label-pop">
-            <MapLabel x={SPOTS.sukuma.label[0]} y={SPOTS.sukuma.label[1]} text="Your sukuma wiki" strong={target === 'sukuma'} />
+            <MapLabel x={SPOTS.sukuma.label[0]} y={SPOTS.sukuma.label[1]} text={`Your ${greens()}`} strong={target === 'sukuma'} />
             <MapLabel x={SPOTS.tomato.label[0]} y={SPOTS.tomato.label[1]} text="Your tomatoes" />
           </g>
         )}

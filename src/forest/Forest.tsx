@@ -8,13 +8,14 @@ import { areasOf, payRate } from '../climate/land';
 import type { Action, GameState } from '../state';
 import { HoleArt, PlantArt, SaplingArt } from './art';
 import { CREDIT_TYPES } from '../credits/ledger';
+import { place } from '../region/model';
 import {
   FOREST_FULL,
   KINDS,
   PLANTING,
   PLANTS,
   REAL_PRICE_USD,
-  SAPLINGS,
+  saplingsHere,
   SOURCES,
   canPlant,
   forestOf,
@@ -53,7 +54,7 @@ export function ForestPage({ s, dispatch, tab = 'tree', plant, tree }: { s: Game
   const open = (t: ForestTab, p?: PlantId) => dispatch({ type: 'open', modal: { kind: 'forest', tab: t, plant: p } });
   const now = forestRate(f, day);
   const ready = PLANTS.filter(p => p.kind === tab && standStatus(f.stands[p.id], day) === 'ready').length;
-  const canToday = SAPLINGS.some(t => canPlant(f, t.id, day).ok);
+  const canToday = saplingsHere().some(t => canPlant(f, t.id, day).ok);
   return (
     <Page
       title="Mini forest"
@@ -295,8 +296,8 @@ function PlantingGround({ s, dispatch }: { s: GameState; dispatch: Dispatch<Acti
   const n = plantedCount(f);
   const rate = plantedRate(f, day);
   const water = f.holes.reduce((w, h) => w + (h ? saplingOf(h.id).water : 0), 0);
-  const any = SAPLINGS.find(t => canPlant(f, t.id, day).ok);
-  const why = any ? null : canPlant(f, SAPLINGS.find(t => !f.holes.some(h => h?.id === t.id))?.id ?? SAPLINGS[0].id, day);
+  const any = saplingsHere().find(t => canPlant(f, t.id, day).ok);
+  const why = any ? null : canPlant(f, saplingsHere().find(t => !f.holes.some(h => h?.id === t.id))?.id ?? saplingsHere()[0].id, day);
   const look = (id: SaplingId) => dispatch({ type: 'open', modal: { kind: 'forest', tab: 'plant', tree: id } });
   return (
     <>
@@ -307,7 +308,7 @@ function PlantingGround({ s, dispatch }: { s: GameState; dispatch: Dispatch<Acti
         <Tile label="Water credits" value={`${water}`} sub={`from planting · ${money(water * CREDIT_TYPES.water.rate)} paid`} />
       </div>
       <p className="pg-lead">
-        The forest is cut in half: the lower half is grown, and the top half has {PLANTING.holes} holes dug for new trees. Plant one tree a day, a different native tree in each hole. Every tree you plant stores more carbon each day as it grows (more CO₂ credits), pays water credits at once because its roots help the rain soak in, and earns {PLANTING.points} points. Planted trees are for conservation: they are never cut.
+        The forest is cut in half: the lower half is grown, and the top half has {PLANTING.holes} holes dug for new trees. Plant one tree a day, a different native tree in each hole. Every tree you plant stores more carbon each day as it grows (more CO₂ credits), pays water credits at once because its roots help the rain soak in, and earns {PLANTING.points} points. Planted trees are for conservation: they are never cut. The trees on offer are native to {place().regionName}, where you farm.
       </p>
       <p className="pg-h">The planting holes</p>
       <div className="fo-holes" aria-label="The planting holes">
@@ -336,7 +337,7 @@ function PlantingGround({ s, dispatch }: { s: GameState; dispatch: Dispatch<Acti
       <p className="pg-h">Trees to plant</p>
       <p className="pg-lead">Tap a tree to learn how to grow it, then plant it.</p>
       <div className="pg-grid fo-grid">
-        {SAPLINGS.map(t => {
+        {saplingsHere().map(t => {
           const at = f.holes.findIndex(h => h?.id === t.id);
           const h = at >= 0 ? f.holes[at]! : null;
           const ok = canPlant(f, t.id, day).ok;

@@ -5,7 +5,8 @@
    Nothing here blocks the farmer, who never leaves the fence. */
 
 import * as THREE from 'three';
-import { at, bush, farmTree, flowers, grassClump, merge, place, rock, tallTree, tree, vcMaterial, type Part } from './models';
+import { at, bush, farmTree, flowers, grassClump, merge, palmTree, place, rock, tallTree, tree, umbrellaTree, vcMaterial, type Part } from './models';
+import { place as here, type EdgeTree } from '../region/model';
 
 /** The farm's fence line (engine.ts buildStatic): x -22.4..22.4, back at z -21.2, front at z 17.6. */
 export const FENCE = { x0: -22.4, x1: 22.4, z0: -21.2, z1: 17.6 };
@@ -106,11 +107,20 @@ export function edgePlan(keep: Keep[]): EdgeItem[] {
   return out;
 }
 
-function partsOf(i: EdgeItem): Part[] {
+/** The big tree of the place where the player farms (src/region): umbrella thorns on the savanna, oil palms in West
+    Africa, conifers in North America. */
+function landmark(t: EdgeTree, s: number, tint: number): Part[] {
+  if (t === 'palm') return palmTree(s * 0.9, tint);
+  if (t === 'conifer') return tallTree(s * 1.1);
+  return umbrellaTree(s * 0.85, tint);
+}
+
+function partsOf(i: EdgeItem, t: EdgeTree): Part[] {
   const m = at(i.x, 0, i.z, { ry: i.ry });
   switch (i.kind) {
     case 'tree':
-      return place(tree(i.s, i.tint), m);
+      // every other big tree is the place's own; the rest stay round-crowned
+      return place(i.tint ? landmark(t, i.s, i.tint) : tree(i.s, i.tint), m);
     case 'farmTree':
       return place(farmTree(i.s, i.tint), m);
     case 'tallTree':
@@ -129,7 +139,8 @@ function partsOf(i: EdgeItem): Part[] {
 /** The edge as three meshes (back, left, right), flat-shaded like the farm's other trees and bushes. */
 export function edgeMeshes(keep: Keep[]): THREE.Mesh[] {
   const by: Record<Side, Part[]> = { back: [], left: [], right: [] };
-  for (const i of edgePlan(keep)) by[sideOf(i.x)].push(...partsOf(i));
+  const t = here().edgeTree;
+  for (const i of edgePlan(keep)) by[sideOf(i.x)].push(...partsOf(i, t));
   const mat = vcMaterial(true);
   return (Object.keys(by) as Side[]).map(side => {
     const mesh = new THREE.Mesh(merge(by[side]), mat);

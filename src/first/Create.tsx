@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { COUNTRIES, countryOf, guessCountry, moneyIn } from '../money';
+import { placeOf } from '../region/model';
 import { initialState } from '../state';
 import { img } from '../assets';
 import { GoldButton } from '../components/ui';
@@ -25,6 +26,8 @@ export function CreateFarmer({ onDone, country: startCountry }: { onDone: (name:
     else onDone(name.trim(), look, country);
   };
   const picked = countryOf(country);
+  // what the country brings to the farm (src/region): its breeds, its greens, its native trees
+  const farm = placeOf(country);
 
   return (
     <div className="abs fs-screen" style={{ inset: 0 }}>
@@ -110,6 +113,9 @@ export function CreateFarmer({ onDone, country: startCountry }: { onDone: (name:
             </div>
             <p className="country-note" aria-live="polite">
               Money is shown in <b>{picked.currency.name}</b>. You start with <b>{moneyIn(initialState.coins, picked.currency)}</b>.
+            </p>
+            <p className="country-note country-farm" aria-live="polite">
+              On your farm: <b>{farm.cows.name}</b> cows, <b>{farm.hens.name}</b> hens, <b>{farm.fish.name}</b>, <b>{farm.greens}</b> and trees native to <b>{farm.regionName}</b>.
             </p>
             <div className="create-actions">
               <button type="button" className="create-back" onClick={() => setStep('farmer')}>

@@ -4,7 +4,8 @@ import { GoldButton } from '../components/ui';
 import { GROWTH } from '../inspect/growth';
 import { artOf } from '../inspect/growthArt';
 import type { SubjectId } from '../inspect/types';
-import { STARTERS, type StarterCrop } from '../trials/model';
+import { greens } from '../region/model';
+import { startersHere, type StarterCrop } from '../trials/model';
 
 /* The starter plant: the first time a new farmer walks into the farm (after the story's look back at last season's
    harvest and the first checks), they pick one of five crops to grow on Farm 1 in the first planting period, beside
@@ -20,7 +21,8 @@ function picOf(id: StarterCrop) {
 
 export function StarterPicker({ onPick }: { onPick: (crop: StarterCrop) => void }) {
   const [at, setAt] = useState<StarterCrop | null>(null);
-  const picked = STARTERS.find(c => c.id === at);
+  const offered = startersHere();
+  const picked = offered.find(c => c.id === at);
   return (
     <div className="abs starter" style={{ inset: 0 }} role="dialog" aria-modal="true" aria-label="Pick your starter plant">
       <div className="scrim" />
@@ -31,9 +33,9 @@ export function StarterPicker({ onPick }: { onPick: (crop: StarterCrop) => void 
         </p>
       </div>
       <div className="panel starter-body" style={{ left: 138, top: 72, width: 602, height: 270 }}>
-        <p className="ui-lead starter-lead">You learned from last season’s harvest. Now choose one crop to start with: it grows on Farm 1, beside the sukuma wiki.</p>
+        <p className="ui-lead starter-lead">You learned from last season’s harvest. Now choose one crop to start with: it grows on Farm 1, beside the {greens()}.</p>
         <div className="starter-cards" role="radiogroup" aria-label="Starter plants">
-          {STARTERS.map(c => (
+          {offered.map(c => (
             <button
               key={c.id}
               type="button"

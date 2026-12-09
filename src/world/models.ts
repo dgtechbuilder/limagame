@@ -1,6 +1,7 @@
 /* Low-poly models for the farm world, built from three.js primitives (no model files to download).
    Static scenery is merged into a few meshes with vertex colours, so the whole farm draws in a handful of calls. */
 
+import type { CowCoat, HenColor, Horns } from '../region/model';
 import * as THREE from 'three';
 import type { Look } from '../first/data';
 import { addOutlines, makeFace, toonMat } from './toon';
@@ -201,10 +202,35 @@ export function plaid(color: string) {
   });
 }
 
-export function cowHide() {
+/** A cow's hide for the breed where the player farms (src/region): the Friesian's black patches on white, the plain
+    red of the Ankole, the white of the Boran and the Fulani, the grey of the zebu, the Nguni's speckled paint. */
+export function cowHide(coat: CowCoat = 'friesian') {
   return canvasTex(128, 64, g => {
-    g.fillStyle = '#fbfbf7';
+    const base = { friesian: '#fbfbf7', red: '#9a4a26', white: '#f1ece2', grey: '#b9b2a6', nguni: '#f4efe4' }[coat];
+    g.fillStyle = base;
     g.fillRect(0, 0, 128, 64);
+    if (coat === 'red' || coat === 'grey' || coat === 'white') {
+      // a darker shade over the shoulders and neck, as these breeds have
+      g.fillStyle = coat === 'red' ? '#7a3a1e' : coat === 'grey' ? '#8f887c' : '#d9d2c4';
+      g.globalAlpha = 0.55;
+      g.fillRect(0, 0, 128, 14);
+      g.globalAlpha = 1;
+      return;
+    }
+    if (coat === 'nguni') {
+      // the Nguni's painted hide: brown and black flecks and patches all over
+      const flecks: [number, number, number, string][] = [
+        [14, 12, 7, '#7a3a1e'], [30, 40, 9, '#26221f'], [52, 16, 6, '#7a3a1e'], [70, 46, 8, '#7a3a1e'], [88, 22, 10, '#26221f'],
+        [108, 44, 7, '#7a3a1e'], [120, 12, 5, '#26221f'], [44, 56, 5, '#26221f'], [96, 58, 4, '#7a3a1e'], [6, 52, 5, '#7a3a1e'],
+      ];
+      for (const [x, y, r, c] of flecks) {
+        g.fillStyle = c;
+        g.beginPath();
+        g.ellipse(x, y, r, r * 0.7, 0.6, 0, Math.PI * 2);
+        g.fill();
+      }
+      return;
+    }
     g.fillStyle = '#26221f';
     const spots: [number, number, number, number][] = [
       [20, 18, 14, 10],
@@ -831,6 +857,40 @@ export function tree(scale = 1, tint = 0): Part[] {
       { geo: G.ico, color: leaf, m: at(0, 2.0, 0, { s: 2.3 }) },
       { geo: G.ico, color: C.leafLight, m: at(0.55, 2.5, 0.3, { s: 1.4 }) },
       { geo: G.ico, color: leaf, m: at(-0.5, 1.7, -0.4, { s: 1.5 }) },
+    ],
+    at(0, 0, 0, { s: scale }),
+  );
+}
+
+/** An umbrella thorn acacia, the savanna tree of East and Southern Africa and the Horn: a thin trunk that forks, and a
+    wide, flat crown. */
+export function umbrellaTree(scale = 1, tint = 0): Part[] {
+  const leaf = tint ? C.leafLight : C.leaf;
+  return place(
+    [
+      { geo: G.cyl6, color: '#7a5030', m: at(0, 1.0, 0, { sx: 0.22, sy: 2.0, sz: 0.22 }) },
+      { geo: G.cyl6, color: '#7a5030', m: at(-0.45, 2.25, 0, { sx: 0.13, sy: 1.0, sz: 0.13, rz: 0.6 }) },
+      { geo: G.cyl6, color: '#7a5030', m: at(0.45, 2.25, 0.1, { sx: 0.13, sy: 1.0, sz: 0.13, rz: -0.6 }) },
+      { geo: G.ico, color: leaf, m: at(0, 2.75, 0, { sx: 4.2, sy: 0.7, sz: 3.6 }) },
+      { geo: G.ico, color: C.leafLight, m: at(0.4, 2.95, 0.2, { sx: 2.6, sy: 0.5, sz: 2.2 }) },
+    ],
+    at(0, 0, 0, { s: scale }),
+  );
+}
+
+/** An oil palm, the tree of West Africa's farms: a tall leaning trunk and a burst of long, drooping fronds. */
+export function palmTree(scale = 1, tint = 0): Part[] {
+  const leaf = tint ? C.leafLight : C.leaf;
+  const fronds: Part[] = [];
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    fronds.push({ geo: G.box, color: i % 2 ? C.leafLight : leaf, m: at(Math.sin(a) * 0.9, 3.35, Math.cos(a) * 0.9, { sx: 0.35, sy: 0.06, sz: 2.0, ry: a, rx: 0.45 }) });
+  }
+  return place(
+    [
+      { geo: G.cyl6, color: '#8a6a44', m: at(0, 1.7, 0, { sx: 0.3, sy: 3.4, sz: 0.3 }) },
+      { geo: G.ico, color: '#5c3a20', m: at(0, 3.35, 0, { s: 0.6 }) },
+      ...fronds,
     ],
     at(0, 0, 0, { s: scale }),
   );
@@ -1668,9 +1728,9 @@ function animeHead(body: THREE.Group, look: FarmerLook, skin: THREE.Material) {
 }
 
 /** A four-legged animal (cow, goat, ox): a body, a head, four legs. */
-export function makeQuadruped(kind: 'cow' | 'goat' | 'ox') {
+export function makeQuadruped(kind: 'cow' | 'goat' | 'ox', breed: { coat: CowCoat; horns: Horns } = { coat: 'friesian', horns: 'short' }) {
   const g = new THREE.Group();
-  const hide = kind === 'cow' ? (ANIME ? toonMat('#ffffff', cowHide()) : new THREE.MeshLambertMaterial({ map: cowHide() })) : lam(kind === 'goat' ? '#eae4da' : '#8a5a34');
+  const hide = kind === 'cow' ? (ANIME ? toonMat('#ffffff', cowHide(breed.coat)) : new THREE.MeshLambertMaterial({ map: cowHide(breed.coat) })) : lam(kind === 'goat' ? '#eae4da' : '#8a5a34');
   const dark = lam(kind === 'cow' ? '#26221f' : kind === 'goat' ? '#5b524a' : '#5c3a20');
   const pink = lam('#f2a7a0');
   const s = kind === 'goat' ? 0.55 : 1;
@@ -1682,7 +1742,15 @@ export function makeQuadruped(kind: 'cow' | 'goat' | 'ox') {
   head.add(mesh(G.box, kind === 'cow' ? pink : dark, at(0, -0.1, 0.4, { sx: 0.42, sy: 0.24, sz: 0.16 })));
   head.add(mesh(G.sphere, lam('#1d1d1d'), at(-0.14, 0.08, 0.36, { s: 0.08 }), false));
   head.add(mesh(G.sphere, lam('#1d1d1d'), at(0.14, 0.08, 0.36, { s: 0.08 }), false));
-  if (kind !== 'goat') {
+  if (kind === 'cow' && breed.horns === 'long') {
+    // the Ankole's great horns: long, thick at the base, sweeping out and up
+    head.add(mesh(G.cone6, lam('#efe6cf'), at(-0.52, 0.42, 0.02, { sx: 0.16, sy: 0.85, sz: 0.16, rz: 1.0 })));
+    head.add(mesh(G.cone6, lam('#efe6cf'), at(0.52, 0.42, 0.02, { sx: 0.16, sy: 0.85, sz: 0.16, rz: -1.0 })));
+  } else if (kind === 'cow' && breed.horns === 'lyre') {
+    // the White Fulani's tall lyre horns: up, then out
+    head.add(mesh(G.cone6, lam('#efe6cf'), at(-0.3, 0.5, 0.02, { sx: 0.1, sy: 0.6, sz: 0.1, rz: 0.35 })));
+    head.add(mesh(G.cone6, lam('#efe6cf'), at(0.3, 0.5, 0.02, { sx: 0.1, sy: 0.6, sz: 0.1, rz: -0.35 })));
+  } else if (kind !== 'goat') {
     head.add(mesh(G.cone6, lam('#efe6cf'), at(-0.24, 0.3, 0.02, { sx: 0.08, sy: 0.24, sz: 0.08, rz: 0.6 })));
     head.add(mesh(G.cone6, lam('#efe6cf'), at(0.24, 0.3, 0.02, { sx: 0.08, sy: 0.24, sz: 0.08, rz: -0.6 })));
   } else {
@@ -1716,9 +1784,11 @@ export function makeQuadruped(kind: 'cow' | 'goat' | 'ox') {
   return { root: g, head, legs };
 }
 
-export function makeChicken() {
+/** A hen, in the feathers of the breed where the player farms (src/region): white layers, brown village hens, the Rhode
+    Island Red, the Black Australorp, the barred Koekoek. */
+export function makeChicken(color: HenColor = 'white') {
   const g = new THREE.Group();
-  const white = lam('#ffffff');
+  const white = lam({ white: '#ffffff', brown: '#b5743a', red: '#8a3a1e', black: '#2a2a30', barred: '#9a9a96' }[color]);
   g.add(mesh(G.sphere, white, at(0, 0.28, 0, { sx: 0.36, sy: 0.32, sz: 0.44 })));
   const head = new THREE.Group();
   head.position.set(0, 0.48, 0.16);

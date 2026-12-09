@@ -483,16 +483,17 @@ button.card:active { transform: scale(0.98); }
 .look-btn.is-on { border-color: var(--gold); background: #fff2cf; }
 .create-farmer { animation: bob 2.4s ease-in-out infinite; }
 /* the country step: where the player farms sets the currency money is shown in (src/money.ts) */
-.countries { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 8px; }
+.countries { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 6px; }
 .country-btn {
-  display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border-radius: 9px;
+  display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 9px;
   background: #fff3dc; border: 1.5px solid var(--brown-20); font-size: 9px; font-weight: 600; text-align: left;
 }
 .country-btn.is-on { background: var(--gold); border-color: var(--gold-edge); color: var(--ink-on-gold); }
 .country-flag { font-size: 13px; line-height: 1; flex-shrink: 0; }
 .country-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* the note sits above the Back / Twende row, never under it */
-.country-note { margin-top: 8px; font-size: 9px; line-height: 1.4; }
+.country-note { margin-top: 6px; font-size: 9px; line-height: 1.4; }
+.country-farm { margin-top: 3px; }
 .create-actions { position: absolute; left: 30px; right: 30px; bottom: 20px; display: flex; gap: 10px; align-items: center; }
 .create-back {
   height: 40px; padding: 0 16px; border-radius: 10px; border: 1.5px solid var(--brown-20); background: var(--tile);
@@ -5167,6 +5168,8 @@ button.pp-card:active { transform: scale(0.98); }
 .buy-an-body { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 16px 14px 14px; }
 .buy-an-body h2 { margin: 0; font-size: 17px; font-weight: 900; line-height: 1.1; }
 .buy-an-line { margin: 0; font-size: 10px; font-weight: 600; line-height: 1.35; color: var(--ink-2, var(--brown-70)); padding-right: 22px; }
+.buy-an-breed { margin: -4px 0 0; padding: 4px 8px; border-radius: 8px; background: #f4f0e2; font-size: 9px; font-weight: 600; line-height: 1.3; color: var(--brown-70); }
+.buy-an-breed b { color: var(--brown); font-weight: 900; }
 .buy-an-count { display: flex; align-items: center; gap: 10px; }
 .buy-an-count b { min-width: 68px; text-align: center; font-size: 14px; font-weight: 900; }
 .buy-an-step {

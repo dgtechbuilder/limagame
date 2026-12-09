@@ -65,6 +65,7 @@ import { NavBar, NavContext } from './components/Nav';
 import { reviewing, useGame } from './state';
 import { pathOf } from './route';
 import { setCountry } from './money';
+import { setPlace } from './region/model';
 import { fitScale } from './fit';
 
 
@@ -133,6 +134,8 @@ export default function App() {
   useSellReminder(s);
   // money is shown in the currency of the player's country (src/money.ts): set before anything below is drawn
   setCountry(s.settings.country);
+  // and what grows and lives on the farm is that country's (src/region): crops, greens, breeds, native trees
+  setPlace(s.settings.country);
   // Data saver (Settings → Display; src/net/connection.ts): set before anything below picks a picture
   setDataPref(s.settings.data);
   const goHome = () => dispatch({ type: 'home' });

@@ -2,6 +2,7 @@
    One review system drives every check; to add one, add an entry to SHAMBAS. */
 
 import { kshText, withMoney } from '../money';
+import { Greens, greens } from '../region/model';
 
 export type Call =
   | 'healthy'
@@ -138,8 +139,8 @@ export const SHAMBAS: Record<string, ShambaReview> = {
   sukuma: {
     id: 'sukuma',
     crop: 'kale',
-    title: "{name}'s sukuma wiki",
-    intro: 'Now your sukuma wiki, {name}. Look at every part.',
+    title: "{name}'s {greens}",
+    intro: 'Now your {greens}, {name}. Look at every part.',
     condition: 'drought',
     correct: 'water',
     photos: { soil: 'drought/soil' },
@@ -159,7 +160,8 @@ export const SHAMBAS: Record<string, ShambaReview> = {
   },
 };
 
-export const say = (line: string, name: string) => withMoney(line.replace(/\{name\}/g, name));
+/** {greens} is the leafy green where the player farms (src/region): sukuma wiki in Kenya, gomen in Ethiopia… */
+export const say = (line: string, name: string) => withMoney(line.replace(/\{name\}/g, name).replace(/\{greens\}/g, greens()));
 
 /* ------------------------------------------------------------------ */
 /* The story so far: three pages, after the farmer is named and before the first walk.
@@ -230,7 +232,7 @@ export const STORY: StoryPage[] = [
     title: 'A farm of my own',
     lines: [
       'For years, {name} saved from a job in town, and bought this farm: red soil, a water tank, a small hut, and two cows and four hens borrowed from a neighbour for the first season.',
-      'The plan: plant maize and sukuma wiki, return at harvest, sell.',
+      'The plan: plant maize and {greens}, return at harvest, sell.',
     ],
     deed: {
       title: 'Title deed',
@@ -247,7 +249,7 @@ export const STORY: StoryPage[] = [
         { id: 'cowFeed', icon: '🌾', button: 'Feed the cows', doing: 'Hay in…', done: 'Fed' },
         { id: 'eggs', icon: '🥚', button: 'Collect the eggs', doing: 'Collecting…', done: 'Collected' },
       ],
-      cheer: { title: 'Well done, {name}!', line: 'The beds are dug and the seedlings are watered for the maize and sukuma wiki. Fed every day, cows give milk and hens lay eggs: today\'s milk and a tray of eggs wait in the farmhouse, sell them from the cow pen.' },
+      cheer: { title: 'Well done, {name}!', line: 'The beds are dug and the seedlings are watered for the maize and {greens}. Fed every day, cows give milk and hens lay eggs: today\'s milk and a tray of eggs wait in the farmhouse, sell them from the cow pen.' },
     },
     button: 'Next',
   },
@@ -259,10 +261,10 @@ export const STORY: StoryPage[] = [
       {
         id: 'plant',
         button: 'Plant the season',
-        doing: 'Planting maize and sukuma wiki…',
+        doing: 'Planting maize and {greens}…',
         plant: {
           maize: 'Tap the maize seeds, then tap the maize bed to sow them.',
-          kale: 'Now tap the sukuma seeds, then tap the sukuma bed.',
+          kale: 'Now tap the {greens} seeds, then tap the {greens} bed.',
         },
         after: 'Seed, fertiliser and labour went in: {money:9500} spent.',
         cheer: { title: 'Well done, {name}!', line: 'Your crops are in. The season has begun.' },
@@ -271,7 +273,7 @@ export const STORY: StoryPage[] = [
         id: 'care',
         button: 'Weed the farm',
         doing: 'Pulling the weeds…',
-        after: 'Weeded, but nobody looked closely: caterpillars ate the maize, and the back sukuma dried out.',
+        after: 'Weeded, but nobody looked closely: caterpillars ate the maize, and the back {greens} dried out.',
         cheer: { title: 'Good job!', line: 'The weeds are out of your farm, {name}.' },
       },
       {
@@ -334,7 +336,9 @@ export const FARM_UPDATE = {
   ],
   crops: [
     { crop: 'maize' as Crop, name: 'Maize', sign: 'Some rows look ragged.', stake: 'first' },
-    { crop: 'kale' as Crop, name: 'Sukuma wiki', sign: 'The back rows look dull.', stake: 'sukuma' },
+    { crop: 'kale' as Crop, get name() {
+      return Greens();
+    }, sign: 'The back rows look dull.', stake: 'sukuma' },
   ],
   button: 'Check my maize',
 };

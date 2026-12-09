@@ -4,6 +4,7 @@
    that can happen to that crop at that stage. To add a hazard: add it to HAZARDS, give it a call (and a picture
    in scene.tsx if it needs one). Text placeholders: {name} the farmer, {crop}, {produce}, {ready}, {disease}, {signs}. */
 
+import { Greens, greens } from '../region/model';
 import type { Call, Crop } from '../first/data';
 
 export type Stage = 'young' | 'grow' | 'harvest';
@@ -41,12 +42,21 @@ export const stageOf = (day: number): Stage => (day < 7 ? 'young' : day < 14 ? '
 /** Crops follow each other on a farm in this order (rotation keeps pests and disease from building up). */
 export const ROTATION: Crop[] = ['maize', 'beans', 'kale', 'tomato'];
 
-export const CROP_NAME: Record<Crop, string> = { maize: 'Maize', beans: 'Beans', kale: 'Sukuma wiki', tomato: 'Tomatoes' };
+export const CROP_NAME: Record<Crop, string> = {
+  maize: 'Maize',
+  beans: 'Beans',
+  get kale() {
+    return Greens();
+  },
+  tomato: 'Tomatoes',
+};
 
 const CROP_WORDS: Record<Crop, Record<string, string>> = {
   maize: { crop: 'maize', produce: 'cobs', ready: 'the husks are dry and the kernels are hard', disease: 'leaf rust', signs: 'Orange-brown dots on the leaves' },
   beans: { crop: 'beans', produce: 'pods', ready: 'the pods are dry and rattle', disease: 'bean rust', signs: 'Orange-brown dots on the leaves' },
-  kale: { crop: 'sukuma wiki', produce: 'leaves', ready: 'the leaves are broad and soft', disease: 'black rot', signs: 'Yellow V-shaped patches from the leaf edge' },
+  kale: { get crop() {
+    return greens();
+  }, produce: 'leaves', ready: 'the leaves are broad and soft', disease: 'black rot', signs: 'Yellow V-shaped patches from the leaf edge' },
   tomato: { crop: 'tomatoes', produce: 'fruit', ready: 'the fruit is red and firm', disease: 'late blight', signs: 'Brown blotches with a pale edge' },
 };
 

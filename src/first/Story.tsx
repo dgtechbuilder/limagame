@@ -7,6 +7,7 @@ import { speak } from '../speech';
 import { photoByKey, photoSrc } from '../rounds/photos';
 import { Field, FIELD_H, FIELD_W, FarmerFigure, Hut, Kale, Tree } from './art';
 import { CallIcon } from './Review';
+import { Greens } from '../region/model';
 import { ksh, say, STORY, STORY_CHORE_S, STORY_STEP_S, type Cheer, type Look, type StoryChore, type StoryPage } from './data';
 import { track } from './track';
 import { sfx } from '../sfx';
@@ -41,7 +42,16 @@ interface Progress {
 type Seed = 'maize' | 'kale';
 const SEEDS: { id: Seed; name: string; bed: string }[] = [
   { id: 'maize', name: 'Maize seeds', bed: 'Maize bed' },
-  { id: 'kale', name: 'Sukuma seeds', bed: 'Sukuma bed' },
+  // the leafy green where the player farms (src/region): "Sukuma seeds" in Kenya
+  {
+    id: 'kale',
+    get name() {
+      return `${Greens()} seeds`;
+    },
+    get bed() {
+      return `${Greens()} bed`;
+    },
+  },
 ];
 
 /** page: 0-based, kept in the game state so each page has its own address (#/story/2). */
@@ -379,7 +389,7 @@ function Replay({
   const [spent, earned, lost] = page.ledger!;
   const now = useNow(!!running);
   // once the financial result shows, the steps' words give way to it
-  const caption = planting ? replay[0].plant![planting] : running ? replay[running.step].doing : steps > 0 && (steps < 3 || paused) ? say(replay[steps - 1].after, name) : '';
+  const caption = say(planting ? replay[0].plant![planting] : running ? replay[running.step].doing : steps > 0 && (steps < 3 || paused) ? replay[steps - 1].after : '', name);
   return (
     <div className="story-replay">
       <ol className="story-steps">

@@ -126,7 +126,7 @@ export function FirstSession({ s, dispatch }: { s: GameState; dispatch: Dispatch
           onArrive={arrive('sukuma', 'review2')}
         />
         {hud}
-        <GuideLine style={topLine} text={opening || openingLine ? t('Your whole farm is open, {name}! Every crop needs checking.') : t('Your sukuma wiki is next, {name}.')} />
+        <GuideLine style={topLine} text={opening || openingLine ? t('Your whole farm is open, {name}! Every crop needs checking.') : t('Your {greens} is next, {name}.')} />
       </>
     );
   }
@@ -156,7 +156,7 @@ export function FirstSession({ s, dispatch }: { s: GameState; dispatch: Dispatch
         look={look}
         ending={
           s.view === 'world'
-            ? { line: 'Now your farm, {name}: pick a starter plant for Farm 1, beside the sukuma wiki on Farm 2.', button: 'Go to my farm' }
+            ? { line: 'Now your farm, {name}: pick a starter plant for Farm 1, beside the {greens} on Farm 2.', button: 'Go to my farm' }
             : { line: 'Your tomatoes need a check too, {name}.', button: 'Check all my crops' }
         }
         onPassed={() => track('review_passed', { shamba: 'sukuma' })}
