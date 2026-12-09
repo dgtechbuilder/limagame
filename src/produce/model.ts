@@ -11,6 +11,7 @@
    is stored decides how fast it drops a grade. The store's kg (store) stays the one count every screen reads; the
    graded lots (lots) are kept in step with it by produceOf. */
 
+import { Greens } from '../region/model';
 import { GRADED, addLots, byGrade, gradeOf, gradePrice, harvestLots, isGraded, lotsValue, methodOf, nightLots, reconcileLots, takeFefo, takeGrade, type Grade, type GradeDrop, type Lot, type StorageId, type StoreCtx } from './quality';
 
 export type ProduceId =
@@ -36,7 +37,10 @@ export type ProduceId =
 export const PRODUCE: Record<ProduceId, { name: string; icon: string; price: number; cost: number; fresh: boolean; made?: boolean }> = {
   maize: { name: 'Maize (dry grain)', icon: '🌽', price: 4.5, cost: 2.4, fresh: false },
   drybeans: { name: 'Dry beans', icon: '🫘', price: 12, cost: 6, fresh: false },
-  sukuma: { name: 'Sukuma wiki', icon: '🥬', price: 4, cost: 1.6, fresh: true },
+  // named where the player farms (src/region): sukuma wiki in Kenya, gomen in Ethiopia…
+  sukuma: { get name() {
+    return Greens();
+  }, icon: '🥬', price: 4, cost: 1.6, fresh: true },
   spinach: { name: 'Spinach', icon: '🥬', price: 5, cost: 2, fresh: true },
   cabbage: { name: 'Cabbage', icon: '🥬', price: 3.5, cost: 1.4, fresh: true },
   yam: { name: 'Yam', icon: '🍠', price: 9, cost: 4, fresh: false },

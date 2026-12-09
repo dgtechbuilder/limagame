@@ -50,6 +50,24 @@ function Baobab() {
   );
 }
 
+/** A palm (the oil palm): a tall ringed trunk, a burst of long arching fronds, and a bunch of red fruit. */
+function Palm({ fruit }: { fruit?: string }) {
+  const fronds: [number, number][] = [[-40, 26], [-30, 12], [-14, 6], [14, 6], [30, 12], [40, 26], [0, 4]];
+  return (
+    <g>
+      <ellipse cx={60} cy={GROUND + 1} rx={20} ry={4} fill={SB.shadow} />
+      <path d="M57 72 C56 56 58 40 60 22 L64 22 C62 40 62 56 63 72 Z" fill={SB.trunk} />
+      {[64, 56, 48, 40, 32].map(y => (
+        <path key={y} d={`M57 ${y} L63 ${y - 2}`} stroke="#6a4a2a" strokeWidth={1} />
+      ))}
+      {fronds.map(([dx, dy], i) => (
+        <path key={i} d={`M61 22 Q${61 + dx * 0.5} ${dy - 6} ${61 + dx} ${22 + dy * 0.6}`} stroke={i % 2 ? SB.leafMid : SB.leaf} strokeWidth={5} strokeLinecap="round" fill="none" />
+      ))}
+      {fruit && [[58, 26], [63, 27], [60.5, 29]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={2.4} fill={fruit} />)}
+    </g>
+  );
+}
+
 /** A round-crowned tree (croton): a straight trunk and a big round crown in two greens. */
 function RoundTree({ nuts, fruit }: { nuts?: boolean; fruit?: string }) {
   return (
@@ -207,7 +225,7 @@ function BroadTree({ fruit }: { fruit?: string }) {
 export function SaplingArt({ id, size = 120, young = 1, label }: { id: SaplingId; size?: number; young?: number; label?: string }) {
   const t = saplingOf(id);
   const s = 0.3 + 0.7 * Math.max(0, Math.min(1, young));
-  const draw = t.look === 'flat' ? <Acacia /> : t.look === 'tall' ? <Markhamia /> : t.look === 'conifer' ? <Conifer /> : t.look === 'broad' ? <BroadTree fruit={t.fruit} /> : <RoundTree fruit={t.fruit} />;
+  const draw = t.look === 'flat' ? <Acacia /> : t.look === 'tall' ? <Markhamia /> : t.look === 'conifer' ? <Conifer /> : t.look === 'broad' ? <BroadTree fruit={t.fruit} /> : t.look === 'palm' ? <Palm fruit={t.fruit} /> : <RoundTree fruit={t.fruit} />;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} width={size} height={(size * H) / W} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} className="fo-art">
       <rect width={W} height={GROUND} fill={SB.sky} />

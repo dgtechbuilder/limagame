@@ -41,6 +41,7 @@ import { treatmentOf } from '../care/treatments';
 import type { RowStrategy } from '../strategy/data';
 import { hasStrategies, rowResults, strategyCost, type RowResult } from '../strategy/model';
 import { REST, soilFactor, type RestKind } from '../soil/model';
+import { greens, place } from '../region/model';
 
 /* ---------------- the plan ---------------- */
 
@@ -487,8 +488,22 @@ export type TrialCrop = 'maize' | 'kale' | 'beans' | 'spinach' | 'cabbage' | 'ya
 export const cropOf = (t: Pick<Trial, 'crops'>, farm: number): TrialCrop => t.crops?.[farm] ?? 'maize';
 export const CROP_WORDS: Record<TrialCrop, { name: string; produce: string; ready: string }> = {
   maize: { name: 'maize', produce: 'cobs', ready: 'The cobs are dry' },
-  kale: { name: 'sukuma wiki', produce: 'leaves', ready: 'The leaves are broad and soft' },
-  beans: { name: 'beans', produce: 'pods', ready: 'The pods are dry and rattle' },
+  // the leafy green's name is the player's country's (src/region): sukuma wiki in Kenya, gomen in Ethiopia…
+  kale: {
+    get name() {
+      return greens();
+    },
+    produce: 'leaves',
+    ready: 'The leaves are broad and soft',
+  },
+  // cowpeas in West Africa (src/region)
+  beans: {
+    get name() {
+      return place().starterLines.beans?.label?.toLowerCase() ?? 'beans';
+    },
+    produce: 'pods',
+    ready: 'The pods are dry and rattle',
+  },
   spinach: { name: 'spinach', produce: 'leaves', ready: 'The leaves are big and glossy' },
   cabbage: { name: 'cabbage', produce: 'heads', ready: 'The heads are firm' },
   yam: { name: 'yam', produce: 'tubers', ready: 'The vines have yellowed: the tubers are ready' },
@@ -505,6 +520,13 @@ export const STARTERS: { id: StarterCrop; label: string; line: string; weeks: st
   { id: 'yam', label: 'Yam', line: 'A climbing vine with big tubers that keep for months.', weeks: 'about 8 months' },
 ];
 export const isStarter = (c: unknown): c is StarterCrop => STARTERS.some(x => x.id === c);
+/** The starter plants offered where the player farms (src/region), in that place's order and words: West Africa puts
+    yam first and calls beans cowpeas; North America and the other regions leave yam out. */
+export const startersHere = () =>
+  place().starters.map(id => {
+    const c = STARTERS.find(x => x.id === id)!;
+    return { ...c, ...place().starterLines[id] };
+  });
 
 /** A problem as a crop shows it: the other crops get aphids where maize gets armyworm, and have no birds at the cobs
     and no planting or harvest dates in their plan. */

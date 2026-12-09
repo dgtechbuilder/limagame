@@ -15,6 +15,7 @@ import { REST } from '../soil/model';
 import { arrived, footstep, type Ground } from '../audio/ambience';
 import { SB } from '../art/storybook';
 import { edgeMeshes } from './edges';
+import { place as here } from '../region/model';
 import { Diners, RESTAURANT_AT, RESTAURANT_DOOR, RESTAURANT_DOOR_GAP, RESTAURANT_FRIDGE, RESTAURANT_FURNITURE, restaurantInside, restaurantShell } from './restaurant';
 import { built, farmNight, farmSounds, hearAt, powerOn, workDone, working, type HumSpot } from '../audio/farm';
 import {
@@ -2006,14 +2007,14 @@ export class FarmWorld {
       [-18.6, -13.2],
       [-15.8, -19.2],
     ]) {
-      const m = makeQuadruped('cow');
+      const m = makeQuadruped('cow', here().cows);
       m.root.position.set(x, 0, z);
       this.scene.add(m.root);
       this.cows.push({ m, at: new THREE.Vector2(x, z), to: new THREE.Vector2(x, z), wait: Math.random() * 3 });
     }
     this.buildCoops();
     for (let i = 0; i < 12; i++) {
-      const m = makeChicken();
+      const m = makeChicken(here().hens.color);
       const x = HEN_RUN.x0 + 0.3 + (i % 4) * 0.8;
       const z = HEN_RUN.z0 + 0.4 + (i % 2) * 1.0 + Math.floor(i / 5) * 0.4;
       m.root.position.set(x, 0, z);
@@ -2135,7 +2136,7 @@ export class FarmWorld {
         for (const x of [-1.4, 0.5]) box(g, C.woodDark, x, lift + r.y / 2, r.z, 0.05, r.y, 0.05);
         seats.push([]);
         for (let i = 0; i < 4; i++) {
-          const hen = makeChicken();
+          const hen = makeChicken(here().hens.color);
           hen.root.scale.setScalar(0.72);
           hen.root.position.set(cx - 1.2 + i * 0.5 + (r.z === -0.05 ? 0.12 : 0), lift + r.y + 0.03, cz + r.z);
           hen.root.rotation.y = (i % 2 ? 0.25 : -0.25) + (r.y > 0.9 ? 0.3 : 0);

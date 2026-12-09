@@ -96,6 +96,7 @@ import { GIFT_POINTS, KG_PER_MEAL, STORE_GIFT_KG, addGift, giftOf, kakumaOf, kak
 import type { SfxKind } from './sfx';
 import { cueOf, type ActCue } from './audio/actions';
 import { money } from './money';
+import { greens } from './region/model';
 import { clearPiece, tidyFor, TIDY_TOTAL, type TidyState } from './tidy/model';
 import { finishRun, soilCare, type CsaState } from './csa/model';
 import { practiceOf, type CsaId } from './csa/data';
@@ -1294,7 +1295,7 @@ function play(s: GameState, a: Action): GameState {
         trial: { ...trial, phase: 'growing', clock: 'fast', planted: dayNumber(), day: 1, soil: soilOf(s.soil).health.slice(0, trial.plans.length) },
         field: emptyField(trial.cycle),
         // still to pick the starter plant: its pop-up comes first, and says what is planted
-        toast: s.starter ? toast(`Your first planting: ${CROP_WORDS[s.starter].name} on Farm 1, sukuma wiki on Farm 2 · −${money(cost)}`) : null,
+        toast: s.starter ? toast(`Your first planting: ${CROP_WORDS[s.starter].name} on Farm 1, ${greens()} on Farm 2 · −${money(cost)}`) : null,
       };
     }
     case 'starter': {
@@ -1307,7 +1308,7 @@ function play(s: GameState, a: Action): GameState {
         ...s,
         starter: a.crop,
         trial,
-        toast: toast(fresh ? `Your first planting: ${CROP_WORDS[a.crop].name} on Farm 1, sukuma wiki on Farm 2` : `Your starter plant: ${CROP_WORDS[a.crop].name}`),
+        toast: toast(fresh ? `Your first planting: ${CROP_WORDS[a.crop].name} on Farm 1, ${greens()} on Farm 2` : `Your starter plant: ${CROP_WORDS[a.crop].name}`),
       };
     }
     case 'trialPlan': {

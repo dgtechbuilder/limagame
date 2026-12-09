@@ -7,7 +7,7 @@ import { lifeOf } from '../src/livestock/model';
 import { areasOf } from '../src/climate/land';
 import { FACTORS, payOf } from '../src/climate/model';
 import { CREDIT_TYPES, ledgerOf } from '../src/credits/ledger';
-import { FOREST, FOREST_FULL, PLANTING, PLANTS, SAPLINGS, SOURCES, forestOf, forestRate, fromBiomass, fromCarbon, plantOf, plantedCount, quoteSale, saplingOf, standRate } from '../src/forest/model';
+import { FOREST, FOREST_FULL, PLANTING, PLANTS, SAPLINGS, SOURCES, saplingsHere, forestOf, forestRate, fromBiomass, fromCarbon, plantOf, plantedCount, quoteSale, saplingOf, standRate } from '../src/forest/model';
 import { TERMS } from '../src/learn/glossary';
 import { pathOf, routeTo } from '../src/route';
 
@@ -158,7 +158,8 @@ test('on the farm: the forest sign opens the mini forest; before felling, the mo
 /* ---------------- the planting ground: the forest cut in half, one tree a day in the top half ---------------- */
 
 test('the top half: twelve native trees to plant, each with how to grow it and sourced figures', () => {
-  expect(SAPLINGS).toHaveLength(PLANTING.holes);
+  // twelve where the player farms, one for each hole (each region has its own twelve: tests/region.spec.ts)
+  expect(saplingsHere()).toHaveLength(PLANTING.holes);
   expect(new Set(SAPLINGS.map(t => t.id)).size).toBe(SAPLINGS.length);
   for (const t of SAPLINGS) {
     expect(t.grow.length, t.id).toBeGreaterThanOrEqual(3);

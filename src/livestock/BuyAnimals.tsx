@@ -3,6 +3,7 @@ import cowUrl from './art/cow.webp';
 import henUrl from './art/hen.webp';
 import { CloseX } from '../components/Success';
 import { money } from '../money';
+import { place } from '../region/model';
 import { BUY, buyRoom, type BuyGroup } from './buy';
 
 const PHOTO: Record<Exclude<BuyGroup, 'fish'>, string> = { cows: cowUrl, hens: henUrl };
@@ -42,6 +43,7 @@ export function BuyAnimals({ group, have, coins, onBuy, onClose, onLearn }: { gr
   const [n, setN] = useState(Math.max(room > 0 ? b.step : 0, Math.min(b.start, room)));
   const total = n * b.price;
   const name = (k: number) => (k === 1 ? b.one : b.many);
+  const breed = place()[group];
   return (
     <div className="buy-an" role="dialog" aria-label={`Buy ${b.many} for ${b.where}`}>
       <CloseX onClick={onClose} label="Not now" className="buy-an-x" />
@@ -55,6 +57,10 @@ export function BuyAnimals({ group, have, coins, onBuy, onClose, onLearn }: { gr
         </h2>
         <p className="buy-an-line">
           {money(b.price)} each. {b.gives}.
+        </p>
+        {/* the breed farmers keep where the player farms (src/region) */}
+        <p className="buy-an-breed">
+          <b>{breed.name}</b> · {breed.line}
         </p>
         {room > 0 ? (
           <>
