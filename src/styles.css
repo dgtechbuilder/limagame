@@ -493,7 +493,7 @@ button.card:active { transform: scale(0.98); }
 .country-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* the note sits above the Back / Twende row, never under it */
 .country-note { margin-top: 6px; font-size: 9px; line-height: 1.4; }
-.country-farm { margin-top: 3px; }
+.country-farm { margin-top: 3px; font-size: 9px; line-height: 1.4; }
 .create-actions { position: absolute; left: 30px; right: 30px; bottom: 20px; display: flex; gap: 10px; align-items: center; }
 .create-back {
   height: 40px; padding: 0 16px; border-radius: 10px; border: 1.5px solid var(--brown-20); background: var(--tile);

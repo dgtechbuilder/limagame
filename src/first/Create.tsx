@@ -114,7 +114,7 @@ export function CreateFarmer({ onDone, country: startCountry }: { onDone: (name:
             <p className="country-note" aria-live="polite">
               Money is shown in <b>{picked.currency.name}</b>. You start with <b>{moneyIn(initialState.coins, picked.currency)}</b>.
             </p>
-            <p className="country-note country-farm" aria-live="polite">
+            <p className="country-farm" aria-live="polite">
               On your farm: <b>{farm.cows.name}</b> cows, <b>{farm.hens.name}</b> hens, <b>{farm.fish.name}</b>, <b>{farm.greens}</b> and trees native to <b>{farm.regionName}</b>.
             </p>
             <div className="create-actions">

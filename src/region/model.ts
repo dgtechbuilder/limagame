@@ -236,5 +236,7 @@ export function setPlace(country: string | null | undefined) {
 export const place = () => current;
 /** The leafy green on Farm 2, e.g. "sukuma wiki". */
 export const greens = () => current.greens;
+/** Its short name, as farmers say it of seeds and beds: "sukuma" for sukuma wiki, the whole name elsewhere. */
+export const greensShort = () => (current.greens === 'sukuma wiki' ? 'sukuma' : current.greens);
 /** The same, starting with a capital: "Sukuma wiki". */
 export const Greens = () => current.greens.charAt(0).toUpperCase() + current.greens.slice(1);

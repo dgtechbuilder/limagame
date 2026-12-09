@@ -2,7 +2,7 @@
    One review system drives every check; to add one, add an entry to SHAMBAS. */
 
 import { kshText, withMoney } from '../money';
-import { Greens, greens } from '../region/model';
+import { Greens, greens, greensShort } from '../region/model';
 
 export type Call =
   | 'healthy'
@@ -161,7 +161,7 @@ export const SHAMBAS: Record<string, ShambaReview> = {
 };
 
 /** {greens} is the leafy green where the player farms (src/region): sukuma wiki in Kenya, gomen in Ethiopia… */
-export const say = (line: string, name: string) => withMoney(line.replace(/\{name\}/g, name).replace(/\{greens\}/g, greens()));
+export const say = (line: string, name: string) => withMoney(line.replace(/\{name\}/g, name).replace(/\{greensShort\}/g, greensShort()).replace(/\{greens\}/g, greens()));
 
 /* ------------------------------------------------------------------ */
 /* The story so far: three pages, after the farmer is named and before the first walk.
@@ -264,7 +264,7 @@ export const STORY: StoryPage[] = [
         doing: 'Planting maize and {greens}…',
         plant: {
           maize: 'Tap the maize seeds, then tap the maize bed to sow them.',
-          kale: 'Now tap the {greens} seeds, then tap the {greens} bed.',
+          kale: 'Now tap the {greensShort} seeds, then tap the {greensShort} bed.',
         },
         after: 'Seed, fertiliser and labour went in: {money:9500} spent.',
         cheer: { title: 'Well done, {name}!', line: 'Your crops are in. The season has begun.' },
@@ -273,7 +273,7 @@ export const STORY: StoryPage[] = [
         id: 'care',
         button: 'Weed the farm',
         doing: 'Pulling the weeds…',
-        after: 'Weeded, but nobody looked closely: caterpillars ate the maize, and the back {greens} dried out.',
+        after: 'Weeded, but nobody looked closely: caterpillars ate the maize, and the back {greensShort} dried out.',
         cheer: { title: 'Good job!', line: 'The weeds are out of your farm, {name}.' },
       },
       {

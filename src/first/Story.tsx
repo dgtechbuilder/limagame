@@ -7,7 +7,7 @@ import { speak } from '../speech';
 import { photoByKey, photoSrc } from '../rounds/photos';
 import { Field, FIELD_H, FIELD_W, FarmerFigure, Hut, Kale, Tree } from './art';
 import { CallIcon } from './Review';
-import { Greens } from '../region/model';
+import { greensShort } from '../region/model';
 import { ksh, say, STORY, STORY_CHORE_S, STORY_STEP_S, type Cheer, type Look, type StoryChore, type StoryPage } from './data';
 import { track } from './track';
 import { sfx } from '../sfx';
@@ -40,16 +40,17 @@ interface Progress {
 
 /** The two seeds the farmer plants by hand on page 2. */
 type Seed = 'maize' | 'kale';
+const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 const SEEDS: { id: Seed; name: string; bed: string }[] = [
   { id: 'maize', name: 'Maize seeds', bed: 'Maize bed' },
-  // the leafy green where the player farms (src/region): "Sukuma seeds" in Kenya
+  // the leafy green where the player farms (src/region): "Sukuma seeds" in Kenya, "Gomen seeds" in Ethiopia
   {
     id: 'kale',
     get name() {
-      return `${Greens()} seeds`;
+      return `${cap(greensShort())} seeds`;
     },
     get bed() {
-      return `${Greens()} bed`;
+      return `${cap(greensShort())} bed`;
     },
   },
 ];

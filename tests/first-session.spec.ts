@@ -8,6 +8,9 @@ import { boot, closeCheer, eventNames, flipMistakes, lookAtAll, playLastSeason, 
 async function createFarmer(page: Page, read = true) {
   await page.locator('.name-chip', { hasText: 'Wanjiku' }).click();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
+  // the East African farm the story is told on, with money in US dollars (the test browser's language would guess
+  // the United States, whose farm grows collard greens: src/region)
+  await page.getByRole('radio', { name: /Somewhere else/ }).click();
   await page.getByRole('button', { name: "Twende! Let's go", exact: true }).click();
   await expect.poll(async () => (await state(page)).fs.phase).toBe('story');
   if (!read) return;
