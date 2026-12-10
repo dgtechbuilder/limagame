@@ -26,6 +26,12 @@ jobs:
       - name: Type-check
         run: npm run typecheck
       - run: npm run build
+        env:
+          # crash reports (src/monitoring, README › Crash reports): off until these are set in the repository settings
+          VITE_SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
