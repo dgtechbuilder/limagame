@@ -157,7 +157,7 @@ function TaskRow({ s, dispatch, t, step }: { s: GameState; dispatch: Dispatch<Ac
       );
   } else if (t.kind === 'care') {
     const id = t.id as (typeof CARE_IDS)[number];
-    if (f.stocked === null) right = <span className="lv-done is-later">After stocking</span>;
+    if (f.stocked === null || f.fish <= 0) right = <span className="lv-done is-later">After stocking</span>;
     else if (careDone(f, id, day)) right = <span className="lv-done" aria-label={`${t.label}: done today`}>✓ Done today</span>;
     else if (jobWaiting(s, `fish:${id}`)) right = <span className="lv-done is-later" aria-label={`${t.label}: on your jobs list`}>🚶 On your list</span>;
     else {
@@ -218,7 +218,7 @@ function Today({ s, dispatch, go }: { s: GameState; dispatch: Dispatch<Action>; 
         <div className="cl-tile">
           <p className="cl-tile-label">Fish in the pond</p>
           <p className="cl-tile-value">{f.fish}</p>
-          <p className="cl-tile-sub">{f.stocked === null ? 'Empty: stock it in step 2' : `Nile tilapia · ${f.lost} lost`}</p>
+          <p className="cl-tile-sub">{f.stocked === null ? 'Empty: stock it in step 2' : f.fish <= 0 ? 'Empty: every fish netted · buy fingerlings' : `Nile tilapia · ${f.lost} lost`}</p>
         </div>
         <div className={`cl-tile${ready(f) ? ' is-good' : ''}`}>
           <p className="cl-tile-label">An average fish</p>

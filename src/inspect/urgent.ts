@@ -48,9 +48,9 @@ export function urgentOf(s: GameState, subject: SubjectId): Urgent[] {
   if (subject === 'fish') {
     const f = fishOf(s.fish);
     const day = lifeOf(s.life).day;
-    if (f.stocked !== null && waterOverdue(f, day))
+    if (f.stocked !== null && f.fish > 0 && waterOverdue(f, day))
       out.push({ part: 'surface', mark: 'gasp', title: 'Fish gulping air at the surface', see: `The water has not been checked for ${day - (f.care.water ?? f.stocked)} days: at dawn the fish are short of oxygen. Check the water today, or some will die.` });
-    if (f.stocked !== null && day > f.stocked && f.care.feedAm !== day && f.care.feedPm !== day)
+    if (f.stocked !== null && f.fish > 0 && day > f.stocked && f.care.feedAm !== day && f.care.feedPm !== day)
       out.push({ part: 'feed', mark: 'hungry', title: 'Not fed yet today', see: `The fish crowd the feeding spot. Every feed puts on about ${FISH.perFeed} g; a missed one is a day lost.` });
   }
   if (subject === 'plant' && s.trial?.forecast === 'dry') out.push({ part: 'upper', mark: 'dry', title: 'Leaves rolling in the dry spell', see: 'A dry season: the leaves roll by mid-morning. Water at the roots and mulch to keep it in.' });
