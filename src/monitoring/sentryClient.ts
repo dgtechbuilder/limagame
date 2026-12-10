@@ -17,7 +17,6 @@ import {
   captureException,
   makeBrowserOfflineTransport,
   makeFetchTransport,
-  setTags,
   withScope,
   type ErrorEvent,
   type Breadcrumb,
@@ -42,15 +41,15 @@ const DOWNLOAD_FAILED = /dynamically imported module|Importing a module script f
 /** The screen's first word from the #address (e.g. "settings"), never the rest of it. */
 const screen = () => window.location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] || 'home';
 
-function tags() {
+function tags(): Record<string, string> {
   const nav = navigator as Navigator & { connection?: { effectiveType?: string }; deviceMemory?: number };
-  setTags({
+  return {
     online: online() ? 'yes' : 'no',
     connection: nav.connection?.effectiveType ?? 'unknown',
     device_memory_gb: nav.deviceMemory ? String(nav.deviceMemory) : 'unknown',
     screen: screen(),
     service_worker: navigator.serviceWorker?.controller ? 'yes' : 'no',
-  });
+  };
 }
 
 function beforeSend(event: ErrorEvent, testSink: boolean): ErrorEvent | null {
@@ -71,6 +70,8 @@ function beforeSend(event: ErrorEvent, testSink: boolean): ErrorEvent | null {
     v.value = scrub(v.value);
   });
   event.breadcrumbs = event.breadcrumbs?.map(b => beforeBreadcrumb(b)).filter((b): b is Breadcrumb => !!b);
+  // the phone's state when the error happened
+  event.tags = { ...event.tags, ...tags() };
 
   if (testSink) {
     const w = window as unknown as { __limaSentry?: ErrorEvent[] };
@@ -101,17 +102,15 @@ export function startClient(dsn: string, testSink: boolean) {
     // nothing about the player: no user, cookies, headers, bodies or query strings
     dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false },
     tracesSampleRate: 0,
+    // no session tracking: one less request on every visit for players on a data bundle
+    integrations: all => all.filter(i => i.name !== 'BrowserSession'),
     maxBreadcrumbs: 30,
     ignoreErrors: ['ResizeObserver loop', 'Non-Error promise rejection captured'],
     denyUrls: [/^chrome-extension:\/\//, /^moz-extension:\/\//, /^safari-(web-)?extension:\/\//],
-    beforeSend: e => {
-      tags();
-      return beforeSend(e, testSink);
-    },
+    beforeSend: e => beforeSend(e, testSink),
     beforeBreadcrumb,
   });
   return ({ error, componentStack, handled }: { error: unknown; componentStack?: string; handled: boolean }) => {
-    tags();
     withScope(scope => {
       if (componentStack) scope.setContext('react', { componentStack });
       scope.setTag('handled', handled ? 'yes' : 'no');
