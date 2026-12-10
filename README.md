@@ -152,6 +152,24 @@ Playwright play-tests, with the report and screenshots kept for 14 days. Its bro
 Optional build setting: `VITE_EVENTS_URL=https://…` sends the first-session events (see below) to your
 own collector.
 
+### Crash reports (Sentry)
+
+The published game sends its errors to Sentry ([`src/monitoring/`](src/monitoring)), so a broken screen on a
+player's phone reaches the team with the game version, the screen, and whether the phone was online. It stays off
+until the repository has these settings (*Settings → Secrets and variables → Actions*):
+
+- variable `SENTRY_DSN`: the Sentry project's DSN (*Project settings → Client Keys*);
+- variables `SENTRY_ORG` and `SENTRY_PROJECT`: the organization and project slugs;
+- secret `SENTRY_AUTH_TOKEN`: an organization token, so the deploy can send source maps (they are deleted before
+  publishing, so players never download them).
+
+Reports carry no player: no name, player code, save file, cookies, query string or console messages. In the Sentry
+project's *Security & Privacy* settings, turn on **Data Scrubber** and **Prevent Storing of IP Addresses**. Reports
+made offline wait on the phone (up to 30) and go when the signal returns; at most 25 go per visit. The SDK downloads
+on its own after the first screen, so it never slows the start. It is off in development, design review (`?review`,
+`?screen`) and the play-tests; `localStorage['lima-sentry-test'] = '1'` turns on a test sink that keeps reports in
+`window.__limaSentry` and sends nothing ([`tests/sentry.spec.ts`](tests/sentry.spec.ts)).
+
 ## Project structure
 
 ```

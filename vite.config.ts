@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { sentryVitePlugin } from '@sentry/vite-plugin';
 import { createHash } from 'node:crypto';
 import { execSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from 'node:fs';
@@ -107,8 +108,28 @@ function gameVersion(): string {
   return sha ? `${pkg.version}+${sha.slice(0, 7)}` : pkg.version;
 }
 
+/* Sentry source maps (src/monitoring): only when the deploy workflow has the Sentry token. The build then makes source
+   maps, sends them to Sentry under this version, and deletes them, so crash reports show the real code and players
+   never download the maps. Without the token (local builds, pull requests) nothing changes. */
+function sentrySourceMaps(version: string): Plugin[] {
+  const { SENTRY_AUTH_TOKEN, SENTRY_ORG, SENTRY_PROJECT } = process.env;
+  if (!SENTRY_AUTH_TOKEN || !SENTRY_ORG || !SENTRY_PROJECT) return [];
+  return sentryVitePlugin({
+    authToken: SENTRY_AUTH_TOKEN,
+    org: SENTRY_ORG,
+    project: SENTRY_PROJECT,
+    release: { name: `temolima@${version}` },
+    sourcemaps: { filesToDeleteAfterUpload: ['dist/**/*.map'] },
+    telemetry: false,
+  }) as Plugin[];
+}
+
+const VERSION = gameVersion();
+
 export default defineConfig({
-  plugins: [react(), serviceWorkerManifest()],
-  define: { __LIMA_VERSION__: JSON.stringify(gameVersion()) },
+  // Sentry's plugin goes last, after the service worker's file list is written
+  plugins: [react(), serviceWorkerManifest(), ...sentrySourceMaps(VERSION)],
+  define: { __LIMA_VERSION__: JSON.stringify(VERSION) },
+  build: { sourcemap: process.env.SENTRY_AUTH_TOKEN ? 'hidden' : false },
   base: './',
 });

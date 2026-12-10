@@ -11,4 +11,6 @@ interface ImportMetaEnv {
   /** Mixpanel (src/analytics): another project's token, or 'off' to send nothing */
   readonly VITE_MIXPANEL_TOKEN?: string;
   readonly VITE_MIXPANEL?: string;
+  /** Sentry crash reports (src/monitoring): the project's DSN; no reports when unset */
+  readonly VITE_SENTRY_DSN?: string;
 }
