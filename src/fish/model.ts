@@ -242,6 +242,8 @@ export function doCare(f0: Partial<FishState> | undefined, id: FishCareId, day: 
   const f = fishOf(f0);
   const t = taskOf(id);
   if (f.stocked === null) return { error: 'No fish in the pond yet: stock the fingerlings first (step 2)' };
+  // every fish netted for the farm gate: nothing to feed, and no pellets wasted on an empty pond
+  if (f.fish <= 0) return { error: 'The pond is empty: buy fingerlings to stock it again' };
   if (careDone(f, id, day)) return { error: `${t.label}: done today` };
   const torn = id === 'net' && netTorn(f, day);
   const cost = torn ? FISH.mendCost : t.cost;
@@ -254,7 +256,7 @@ export function doCare(f0: Partial<FishState> | undefined, id: FishCareId, day: 
   if (id === 'water') return { f: next, cost: 0, points: FISH.points.care, text: `Water checked: the disc goes out of sight at 35 cm, good green water · topped up` };
   let text = `${t.label}: pellets gone in 5 minutes`;
   if (waterOverdue(f, day)) {
-    const dead = Math.max(1, Math.round(f.fish * FISH.gaspLoss));
+    const dead = Math.min(f.fish, Math.max(1, Math.round(f.fish * FISH.gaspLoss)));
     next = { ...next, fish: f.fish - dead, lost: f.lost + dead };
     text = `${dead} fish died gasping at dawn: the water was not checked for ${day - (f.care.water ?? f.stocked)} days. Check it every day`;
   }
