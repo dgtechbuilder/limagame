@@ -15,6 +15,7 @@ import { REST } from '../soil/model';
 import { arrived, footstep, type Ground } from '../audio/ambience';
 import { SB } from '../art/storybook';
 import { edgeMeshes } from './edges';
+import { SHOWN_ON_FARM } from '../security/model';
 import { place as here } from '../region/model';
 import { Diners, RESTAURANT_AT, RESTAURANT_DOOR, RESTAURANT_DOOR_GAP, RESTAURANT_FRIDGE, RESTAURANT_FURNITURE, restaurantInside, restaurantShell } from './restaurant';
 import { built, farmNight, farmSounds, hearAt, powerOn, workDone, working, type HumSpot } from '../audio/farm';
@@ -50,6 +51,7 @@ import {
   ghBedCenter,
   HOUSE_AT,
   FISH_POND_AT,
+  SECURITY_SPOTS,
   COOP_AT,
   TOOL_SHED_AT,
   GARAGE_AT,
@@ -129,6 +131,10 @@ import {
   generatorSet,
   fuelTank,
   lampPole,
+  kennel,
+  guardDog,
+  securityFlood,
+  watchman,
   roofedShed,
   zeroGrazing,
   shedRoof,
@@ -243,6 +249,8 @@ export const LAMPS: { x: number; z: number }[] = [
   { x: 11.4, z: 2.4 },
 ];
 export const TRACTOR_BOARD = { x: -17.4, z: 8.6 };
+/** The parts of what keeps the farm safe that the farm draws (src/security). */
+export type FarmSecurityPart = (typeof SHOWN_ON_FARM)[number];
 
 /** The partner billboards (src/partners/data.ts sets the brand on each), one in each corner of the farm so none of
     them stands in front of the fields, the yard or a building. The two at the top stand against the back fence (behind
@@ -1212,6 +1220,7 @@ export class FarmWorld {
     this.oxen.visible = false;
     this.scene.add(this.oxen);
     this.buildPower();
+    this.buildSecurity();
     this.buildWalkIns();
     this.buildGreenhouse();
     this.buildRestaurant();
@@ -1369,6 +1378,93 @@ export class FarmWorld {
       w.visible = n;
       (w.material as THREE.MeshBasicMaterial).color.set(this.powerKey.includes('switchOn') ? '#fff0b8' : '#e8a24a');
     });
+    this.applySecurityNight();
+    this.dirty = true;
+  }
+
+  /* ---------------- what keeps the farm safe at night (src/security) ---------------- */
+
+  private securityParts: Record<FarmSecurityPart, THREE.Object3D> = {} as Record<FarmSecurityPart, THREE.Object3D>;
+  private floodLens!: THREE.Mesh;
+  private floodLight = new THREE.PointLight('#f4f8ff', 0, 13, 1.3);
+  private torchLight = new THREE.PointLight('#ffe6a8', 0, 4.5, 1.6);
+  private securityKey = '';
+  private securityHad: FarmSecurityPart[] = [];
+
+  /** The guard dog and its kennel beside the farmhouse, the solar security light over the animal section's yard and
+      the night watchman under it: each shows once bought (or, for the watchman, hired for the night). */
+  private buildSecurity() {
+    // each part is built round its own spot, so it pops in where it stands
+    const mk = (parts: Part[], x = 0, z = 0, ry = 0) => {
+      const m = new THREE.Mesh(merge(place(parts, at(x, 0, z, { ry }))), vcMaterial(true));
+      m.castShadow = true;
+      m.receiveShadow = true;
+      return m;
+    };
+    const D = SECURITY_SPOTS;
+    const dog = new THREE.Group();
+    dog.position.set(D.kennel.x, 0, D.kennel.z);
+    dog.add(mk(kennel(), 0, 0, -0.35), mk(guardDog(), D.dog.x - D.kennel.x, D.dog.z - D.kennel.z, -0.55));
+    const light = new THREE.Group();
+    light.position.set(D.light.x, 0, D.light.z);
+    this.floodLens = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ color: '#8a8f94' }));
+    this.floodLens.scale.set(0.36, 0.03, 0.18);
+    this.floodLens.rotation.x = 0.5;
+    this.floodLens.position.set(0, 3.0, 0.44);
+    this.floodLight.position.set(0, 2.9, 0.8);
+    light.add(mk(securityFlood()), this.floodLens, this.floodLight);
+    // turned to the pond and the yard
+    light.rotation.y = -0.75;
+    const guard = new THREE.Group();
+    guard.position.set(D.watchman.x, 0, D.watchman.z);
+    this.torchLight.position.set(0.25, 0.9, 0.75);
+    guard.add(mk(watchman()), this.torchLight);
+    guard.rotation.y = -0.35;
+    this.securityParts = { dog, light, watchman: guard };
+    for (const o of Object.values(this.securityParts)) {
+      o.visible = false;
+      this.scene.add(o);
+    }
+    // solid only once there: a farm without them walks as it always did
+    this.securityBlocks = {
+      dog: [
+        { x: D.kennel.x, z: D.kennel.z, r: 0.65 },
+        { x: D.dog.x, z: D.dog.z, r: 0.3 },
+      ],
+      light: [{ x: D.light.x, z: D.light.z, r: 0.25 }],
+      watchman: [{ x: D.watchman.x, z: D.watchman.z, r: 0.35 }],
+    };
+  }
+  private securityBlocks: Record<FarmSecurityPart, { x: number; z: number; r: number }[]> = { dog: [], light: [], watchman: [] };
+
+  /** What keeps the farm safe as bought: each part shows once it's there, and pops in as it's added. The security
+      light and the watchman's torch glow at night. */
+  setSecurity(parts: FarmSecurityPart[]) {
+    const key = [...parts].sort().join();
+    if (key === this.securityKey) return;
+    this.securityKey = key;
+    const fresh = parts.filter(x => !this.securityHad.includes(x));
+    this.securityHad = [...parts];
+    for (const id of SHOWN_ON_FARM) {
+      const o = this.securityParts[id];
+      if (!o) continue;
+      const on = parts.includes(id);
+      o.visible = on;
+      if (on && fresh.includes(id) && this.settled()) this.popIn(o, 0.15);
+    }
+    if (fresh.length && this.settled()) built(`security:${fresh[0]}`);
+    this.applySecurityNight();
+  }
+  /** What keeps the farm safe as drawn now, and whether its lights glow (the play-tests read it). */
+  securityShown() {
+    return { parts: SHOWN_ON_FARM.filter(id => this.securityParts[id]?.visible), flood: this.floodLight.intensity > 0, torch: this.torchLight.intensity > 0 };
+  }
+  private applySecurityNight() {
+    const n = this.nightOn;
+    const lightOn = n && this.securityHad.includes('light');
+    this.floodLight.intensity = lightOn ? 11 : 0;
+    if (this.floodLens) (this.floodLens.material as THREE.MeshBasicMaterial).color.set(lightOn ? '#f4f8ff' : '#8a8f94');
+    this.torchLight.intensity = n && this.securityHad.includes('watchman') ? 3 : 0;
     this.dirty = true;
   }
 
@@ -3161,10 +3257,15 @@ export class FarmWorld {
     if (this.route && !this.target) this.route = null;
   }
 
+  /** What the farmer can't walk through: the farm's fixed obstacles, and what keeps it safe once it's there. */
+  private solid() {
+    const extra = this.securityHad.flatMap(id => this.securityBlocks[id] ?? []);
+    return extra.length ? [...this.obstacles, ...extra] : this.obstacles;
+  }
   private collide(p: THREE.Vector2) {
     p.x = Math.max(BOUNDS.x0, Math.min(BOUNDS.x1, p.x));
     p.y = Math.max(BOUNDS.z0, Math.min(BOUNDS.z1, p.y));
-    for (const o of this.obstacles) {
+    for (const o of this.solid()) {
       const dx = p.x - o.x;
       const dz = p.y - o.z;
       const d = Math.hypot(dx, dz);

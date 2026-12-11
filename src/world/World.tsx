@@ -1,6 +1,7 @@
 import { ForestIcon } from '../forest/art';
 import { saplingsHere, canPlant, forestOf, plantingGrown } from '../forest/model';
 import { fishOf, netTorn } from '../fish/model';
+import { shownOnFarm } from '../security/model';
 import { LoadGuard } from '../net/LoadGuard';
 import { growthOf, stageOfDay } from '../inspect/growth';
 import { checksOf } from '../inspect/model';
@@ -50,7 +51,7 @@ import {
   type TreatJob,
   type SprayFor,
 } from './field';
-import { BILLBOARDS, FarmWorld, PLACES, STAGE_H, STAGE_W, STOREHOUSE_WALK, TRACTOR_BOARD, type Fx } from './engine';
+import { BILLBOARDS, FarmWorld, PLACES, STAGE_H, STAGE_W, STOREHOUSE_WALK, TRACTOR_BOARD, type FarmSecurityPart, type Fx } from './engine';
 import { slotBrand, type SlotId } from '../partners/data';
 import { useSlotView } from '../partners/track';
 import { BrandMark, openOffer } from '../partners/ui';
@@ -611,6 +612,11 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
   useEffect(() => {
     eng.current?.setNet(torn);
   }, [torn]);
+  // the guard dog, the security light and the night watchman, once bought or hired (src/security)
+  const guardKey = shownOnFarm(s).join();
+  useEffect(() => {
+    eng.current?.setSecurity(guardKey ? (guardKey.split(',') as FarmSecurityPart[]) : []);
+  }, [guardKey]);
   const store = produceOf(s.produce).store;
   const COLORS: Partial<Record<string, string>> = { tomatoes: '#e2382a', capsicum: '#3f9a3a', cucumber: '#2f7a32', strawberries: '#e0364a', chillies: '#d42a1e', sukuma: '#2f7d3a', sauce: '#b8281e', jam: '#c21f45', chillisauce: '#e0581e', pickles: '#8fae3a', flour: '#f3ead2' };
   const shelf = {
