@@ -1,5 +1,5 @@
 import { useEffect, type Dispatch } from 'react';
-import { act } from '../onsite/model';
+import { act, jobWaiting } from '../onsite/model';
 import { NavBar } from '../components/Nav';
 import { CloseX } from '../components/Success';
 import { money } from '../money';
@@ -9,10 +9,10 @@ import type { Action, GameState, SecurityTab } from '../state';
 import { LIFE } from '../livestock/config';
 import { LockTag, OpenLine } from '../unlock/Lock';
 import { isOpen } from '../unlock/model';
-import { MEASURES, TARGETS, type Target } from './config';
+import { LOCKUP, MEASURES, TARGETS, type Target } from './config';
 import { measurePhoto } from './photos';
 import { PhotoPicture } from '../components/PhotoPicture';
-import { activeMeasures, bestAgainst, exposure, lightCovered, nightlyCost, securityOf, storeTheftShare, theftOpen } from './model';
+import { activeMeasures, bestAgainst, exposure, lightCovered, lockCutFor, lockRound, nightlyCost, securityOf, storeTheftShare, theftOpen } from './model';
 
 /* The Security page: keeping the farm safe from thieves (and the hens from predators). Protect (every measure, what
    it cuts and what it costs), Risks (what is out there tonight and its chance, before and after), and Night reports
@@ -22,6 +22,7 @@ type Props = { s: GameState; dispatch: Dispatch<Action>; tab?: SecurityTab };
 
 const TABS: { id: SecurityTab; label: string; icon: string }[] = [
   { id: 'protect', label: 'Protect', icon: '🛡' },
+  { id: 'lockup', label: 'Lock up', icon: '🔒' },
   { id: 'risk', label: 'Risks tonight', icon: '⚠️' },
   { id: 'reports', label: 'Night reports', icon: '🌙' },
 ];
@@ -58,6 +59,12 @@ export function SecurityPage({ s, dispatch, tab: startTab }: Props) {
             {sec.totals.safe} safe night{sec.totals.safe === 1 ? '' : 's'} in a row{sec.totals.bestSafe > sec.totals.safe ? ` · best ${sec.totals.bestSafe}` : ''}
             <br />
             Watch: {money(nightlyCost(s))} a night
+            {sec.totals.lockedNights ? (
+              <>
+                <br />
+                Locked up {sec.totals.lockedNights} night{sec.totals.lockedNights === 1 ? '' : 's'}
+              </>
+            ) : null}
           </p>
         </nav>
         <section className="set-content cl-content" aria-label={TABS.find(t => t.id === tab)!.label}>
@@ -67,6 +74,7 @@ export function SecurityPage({ s, dispatch, tab: startTab }: Props) {
             </p>
           )}
           {tab === 'protect' && <Protect s={s} dispatch={dispatch} />}
+          {tab === 'lockup' && <LockUp s={s} dispatch={dispatch} />}
           {tab === 'risk' && <Risks s={s} />}
           {tab === 'reports' && <Reports s={s} />}
         </section>
@@ -149,10 +157,67 @@ function Protect({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) 
           );
         })}
       </div>
+      <LockNote s={s} dispatch={dispatch} />
       <p className="cl-tip cl-note">
         Also: harvest the six farms on time (ripe maize left standing is stolen most), store the classic season’s maize in the co-op warehouse, shut the coop every night, and take
         payments on mobile money.
       </p>
+    </div>
+  );
+}
+
+/* Lock up: the evening round. Each job guards something out on the farm tonight, on top of what is bought, and has to
+   be done again each evening. Shutting the coop is the Animals page's own job (it may send the farmer to the coop). */
+function LockUp({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) {
+  const rows = lockRound(s);
+  const left = rows.filter(r => !r.done).length;
+  if (!rows.length) return <p className="cl-empty">Nothing out on the farm to lock up yet. Once there are animals, tools, a full tank or a sale’s cash, the evening round shows here.</p>;
+  return (
+    <div>
+      <p className="set-body lv-room" role="status">
+        {left ? (
+          <>
+            <b>Before dark:</b> {rows.length - left} of {rows.length} done. Each job guards tonight only, on top of what you have bought.
+          </>
+        ) : (
+          <b>All locked up for the night ✓</b>
+        )}
+      </p>
+      <ul className="lk-list">
+        {rows.map(r => {
+          const step = r.id === 'coop' ? null : LOCKUP.find(l => l.id === r.id)!;
+          const cuts = step ? (Object.keys(step.cut) as Target[]).map(t => `${SHORT[t]} −${pct(lockCutFor(t, [step.id]))}`).join(' · ') : 'hens and predators: the coop’s own protection';
+          const waiting = r.id === 'coop' && jobWaiting(s, 'care:closeCoop');
+          return (
+            <li key={r.id} className={`lv-job${r.done ? ' is-done' : ''}`} data-lock={r.id}>
+              <span className="lk-icon" aria-hidden="true">
+                {r.icon}
+              </span>
+              <span className="lv-job-text">
+                <b>{r.label}</b>
+                <small>
+                  {r.does} Guards {r.guards}. <i>{cuts}</i>
+                </small>
+              </span>
+              {r.done ? (
+                <span className="lv-done" aria-label={`${r.label}: done tonight`}>
+                  ✓ Done
+                </span>
+              ) : waiting ? (
+                <span className="lv-done is-later">On your jobs list</span>
+              ) : (
+                <button
+                  type="button"
+                  className="lv-btn is-go"
+                  onClick={() => (r.id === 'coop' ? act(s, dispatch, { type: 'animalCare', id: 'closeCoop' }) : dispatch({ type: 'securityLock', id: r.id }))}
+                >
+                  Do it
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -226,5 +291,22 @@ function Reports({ s }: { s: GameState }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** On Protect: how tonight's lock-up stands, with a way to it. */
+function LockNote({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) {
+  const rows = lockRound(s);
+  if (!rows.length || !theftOpen(s)) return null;
+  const left = rows.filter(r => !r.done).length;
+  return (
+    <p className="cl-tip lk-note">
+      <span aria-hidden="true">🔒</span> {left ? `Tonight’s lock-up: ${rows.length - left} of ${rows.length} done.` : 'Locked up for tonight.'}{' '}
+      {left ? (
+        <button type="button" className="lv-btn is-go" onClick={() => dispatch({ type: 'open', modal: { kind: 'security', tab: 'lockup' } })}>
+          Lock up
+        </button>
+      ) : null}
+    </p>
   );
 }

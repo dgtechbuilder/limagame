@@ -37,8 +37,8 @@ import { BED_NAMES, GREENHOUSE, ghCropOf, greenhouseOf, pickBed, plantBed, type 
 import { make as makeProduct, recipeOf, STOREHOUSE, type RecipeId, type StorehouseState } from './storehouse/model';
 import { trackSystems, coldRoom, repairCut, storeCtx } from './systems/track';
 import { trackLife } from './livestock/track';
-import { MEASURES, measureOf, type MeasureId } from './security/config';
-import { cropsTaken, harvestLessTheft, securityOf, storeTheftShare, type SecurityState } from './security/model';
+import { MEASURES, lockOf, measureOf, type LockStep, type MeasureId } from './security/config';
+import { cropsTaken, harvestLessTheft, lockRound, lockedTonight, securityOf, storeTheftShare, type SecurityState } from './security/model';
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { FARMS, ROUND_POINTS, dayNumber } from './rounds/farms';
 import {
@@ -254,7 +254,7 @@ export type ClimateTab = 'overview' | 'csa' | 'land' | 'areas' | 'emissions' | '
 export type AchTab = 'journey' | 'modules' | 'today' | 'badges' | 'certificates';
 export type PartnersTab = 'offers' | 'placements' | 'join' | 'shortlist';
 export type AnimalsTab = 'today' | 'health' | 'water' | 'coop' | 'shed' | 'herd';
-export type SecurityTab = 'protect' | 'risk' | 'reports';
+export type SecurityTab = 'lockup' | 'protect' | 'risk' | 'reports';
 export type WalletTab = 'history' | 'climate' | 'summary';
 export type FinanceTab = 'overview' | 'savings' | 'invest' | 'profit';
 export type PowerTab = 'build' | 'today' | 'impact' | 'history';
@@ -769,6 +769,8 @@ export type Action =
   /** theft (src/security): buy a measure; switch a nightly one (the watchman) on or off */
   | { type: 'securityBuy'; id: MeasureId }
   | { type: 'securityHire'; id: MeasureId; on: boolean }
+  /** one job of the evening lock-up (Security › Lock up): it guards tonight */
+  | { type: 'securityLock'; id: LockStep }
   /** the cow shed (from day 3) */
   | { type: 'shedBuild'; id: ShedId }
   /** the power system: a part put in (score: how its mini-game went), a load switched, diesel bought */
@@ -919,7 +921,7 @@ function trackFinance(prev: GameState, next: GameState): GameState {
 /** Flows: finishing one of these ends a whole piece of play. */
 const FLOWS = new Set<Action['type']>(['checkDone', 'achClaimAll', 'completeSale', 'trialHarvest', 'bizRun', 'bizHireOut', 'bizContract', 'bizGraduate', 'tractorDone']);
 /** Actions: finishing one of these is one thing done. Some only count when they earned something (their message). */
-const ACTIONS = new Set<Action['type']>(['achClaim', 'achDaily', 'levelClaim', 'partnerSave', 'buy', 'sell', 'bookTraining', 'task', 'finishStep', 'water', 'harvest', 'redeem', 'collect', 'newSeason', 'trialNew', 'trialPlant', 'trialNextDay', 'trialRecipe', 'plotSet', 'bizPartner', 'bizBuy', 'bizDemo', 'tidyClear', 'csaDone', 'animalCare', 'animalLarder', 'animalPrevent', 'checkFix', 'coopBuild', 'shedBuild', 'herdBuy', 'securityBuy', 'powerInstall', 'powerFuel', 'tractorHub', 'produceSell', 'produceSellGrades', 'storageSet', 'restaurantCook', 'shopSell', 'shopMeal', 'ghPlant', 'ghWater', 'ghHarvest', 'forestPlant', 'forestSell', 'fishTask', 'fishCare', 'fishStock', 'fishNet', 'storeMake', 'shedChoose', 'kakumaGive', 'kakumaGiveStore', 'give']);
+const ACTIONS = new Set<Action['type']>(['achClaim', 'achDaily', 'levelClaim', 'partnerSave', 'buy', 'sell', 'bookTraining', 'task', 'finishStep', 'water', 'harvest', 'redeem', 'collect', 'newSeason', 'trialNew', 'trialPlant', 'trialNextDay', 'trialRecipe', 'plotSet', 'bizPartner', 'bizBuy', 'bizDemo', 'tidyClear', 'csaDone', 'animalCare', 'animalLarder', 'animalPrevent', 'checkFix', 'coopBuild', 'shedBuild', 'herdBuy', 'securityBuy', 'securityLock', 'powerInstall', 'powerFuel', 'tractorHub', 'produceSell', 'produceSellGrades', 'storageSet', 'restaurantCook', 'shopSell', 'shopMeal', 'ghPlant', 'ghWater', 'ghHarvest', 'forestPlant', 'forestSell', 'fishTask', 'fishCare', 'fishStock', 'fishNet', 'storeMake', 'shedChoose', 'kakumaGive', 'kakumaGiveStore', 'give']);
 const EARNED = new Set<Action['type']>(['roundResult', 'trialCheck', 'fieldMark']);
 const FS_ORDER: FsPhase[] = ['create', 'story', 'walk1', 'update', 'review1', 'walkRetry', 'retry', 'walk2', 'review2', 'done'];
 
@@ -2199,6 +2201,20 @@ function play(s: GameState, a: Action): GameState {
         ...s,
         security: { ...sec, hired: a.on ? [...sec.hired, a.id] : sec.hired.filter(x => x !== a.id) },
         toast: toast(a.on ? `${m.name} hired: ${money(m.nightly ?? 0)} a night, paid each morning` : `${m.name}: no longer hired`),
+      };
+    }
+    case 'securityLock': {
+      const job = lockRound(s).find(r => r.id === a.id);
+      if (!job) return { ...s, toast: toast(`${lockOf(a.id).label}: nothing to guard tonight`) };
+      if (job.done) return s;
+      const sec = securityOf(s.security);
+      const day = lifeOf(s.life).day;
+      const left = lockRound(s).filter(r => !r.done && r.id !== a.id).length;
+      return {
+        ...s,
+        security: { ...sec, lockup: { day, done: [...lockedTonight(s), a.id] } },
+        ...gainXp(s, 0.01),
+        toast: toast(left ? `${job.label}: done · ${left} more before dark` : 'All locked up for the night'),
       };
     }
     case 'drawPolicy': {

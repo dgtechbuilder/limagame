@@ -3001,6 +3001,10 @@ a.ach-claim.pj-mail { display: inline-flex; align-items: center; text-decoration
 .lv-col .lv-job:first-of-type, .lv-measures .lv-job:first-child { border-top: 0; }
 .lv-job.is-done .lv-job-text { opacity: 0.6; }
 .lv-job-text { min-width: 0; display: flex; flex-direction: column; }
+.lk-list { list-style: none; margin: 0; padding: 0; }
+.lk-list .lv-job-text { flex: 1; }
+.lk-icon { font-size: 18px; width: 24px; text-align: center; flex: none; }
+.lk-note { display: flex; align-items: center; gap: 8px; }
 .lv-job-text b { font-size: 8px; }
 .lv-job-text small { font-size: 7px; line-height: 1.35; opacity: 0.8; }
 .lv-cuts { color: #2e6b35; opacity: 1 !important; font-weight: 600; }

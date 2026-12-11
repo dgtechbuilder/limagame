@@ -14,7 +14,7 @@ import { lifeOf, type LifeEvent, type LifeState, type NightSceneId } from '../li
 import { roll, rollInt } from '../livestock/rand';
 import { isOpen, type UnlockHost } from '../unlock/model';
 import { FISH, fishOf, netDays, netTorn, takeFish, type FishState } from '../fish/model';
-import { LATE_HARVEST, MAX_CUT, MEASURES, SECTION_OPEN, STORE_THEFT, TAKES, TARGETS, measureOf, type MeasureId, type Target } from './config';
+import { LATE_HARVEST, LOCKUP, MAX_CUT, MEASURES, SECTION_OPEN, STORE_THEFT, TAKES, TARGETS, lockOf, measureOf, type LockStep, type MeasureId, type Target } from './config';
 
 export interface NightReport {
   /** the farm day the night ended */
@@ -46,13 +46,17 @@ export interface SecurityState {
     /** nights in a row with nothing lost to thieves or predators, and the longest such run */
     safe: number;
     bestSafe: number;
+    /** nights with the whole evening lock-up done */
+    lockedNights: number;
   };
+  /** the evening lock-up done on this farm day (src/livestock's day): it guards that night only */
+  lockup: { day: number; done: LockStep[] };
 }
 
-export const newSecurity = (): SecurityState => ({ owned: [], hired: [], crops: { cycle: 0, share: [] }, cash: 0, reports: [], totals: { nights: 0, thefts: 0, lost: 0, recovered: 0, paid: 0, spent: 0, safe: 0, bestSafe: 0 } });
+export const newSecurity = (): SecurityState => ({ owned: [], hired: [], crops: { cycle: 0, share: [] }, cash: 0, reports: [], totals: { nights: 0, thefts: 0, lost: 0, recovered: 0, paid: 0, spent: 0, safe: 0, bestSafe: 0, lockedNights: 0 }, lockup: { day: 0, done: [] } });
 export const securityOf = (x: Partial<SecurityState> | undefined): SecurityState => {
   const base = newSecurity();
-  return { ...base, ...(x ?? {}), totals: { ...base.totals, ...(x?.totals ?? {}) }, crops: x?.crops ?? base.crops };
+  return { ...base, ...(x ?? {}), totals: { ...base.totals, ...(x?.totals ?? {}) }, crops: x?.crops ?? base.crops, lockup: x?.lockup ?? base.lockup };
 };
 
 /** What theft needs from the game state. */
@@ -111,6 +115,51 @@ export function recoverFor(target: Target, ids: MeasureId[]): number {
 /** What the measures in place cost each night. */
 export const nightlyCost = (s: SecurityHost) => activeMeasures(s).reduce((n, id) => n + (measureOf(id).nightly ?? 0), 0);
 
+/* ---------------- the evening lock-up ---------------- */
+
+/** The lock-up jobs done for tonight (yesterday's do not count). */
+export function lockedTonight(s: Pick<SecurityHost, 'security' | 'life'>): LockStep[] {
+  const l = securityOf(s.security).lockup;
+  return l.day === lifeOf(s.life).day ? l.done : [];
+}
+/** The share tonight's lock-up cuts off a target's chance (the jobs multiply). */
+export const lockCutFor = (target: Target, steps: LockStep[]) => 1 - steps.reduce((k, id) => k * (1 - (lockOf(id).cut[target] ?? 0)), 1);
+
+export interface LockRow {
+  id: LockStep | 'coop';
+  icon: string;
+  label: string;
+  does: string;
+  /** what it guards tonight, in a few words */
+  guards: string;
+  done: boolean;
+}
+
+/** Tonight's lock-up round: the jobs that guard something on the farm tonight, the coop first when there is one. */
+export function lockRound(s: SecurityHost): LockRow[] {
+  const life = lifeOf(s.life);
+  const tank = tankOf(s.tank);
+  const sec = securityOf(s.security);
+  const done = lockedTonight(s);
+  const rows: LockRow[] = [];
+  if (coopOption(life.coop) && tank.herd.hens > 0)
+    rows.push({ id: 'coop', icon: '🐔', label: 'Shut the coop', does: 'Hens in, door shut: safe from thieves, mongooses and hawks.', guards: `${tank.herd.hens} hens`, done: life.done.closeCoop === life.day });
+  const fishIn = fishOf(s.fish).stocked !== null && fishOf(s.fish).fish > 0;
+  const outside = [tank.herd.cows > 0 && 'the cows', !!s.trial && 'the six farms', fishIn && 'the fish pond'].filter(Boolean) as string[];
+  const shed = [toolsIn(s).length > 0 && 'the tools', s.stage === 6 && !!s.harvested && 'the stored maize', !!s.biz && 'the tractor’s diesel'].filter(Boolean) as string[];
+  const guards: Record<LockStep, string | null> = {
+    gate: outside.length ? outside.join(', ') : null,
+    shed: shed.length ? shed.join(', ') : null,
+    tap: tank.level > 1500 ? `${Math.round(tank.level).toLocaleString('en-US')} L in the tank` : null,
+    cash: sec.cash > 0 ? 'money from today’s sale' : null,
+  };
+  for (const l of LOCKUP) {
+    const g = guards[l.id];
+    if (g) rows.push({ id: l.id, icon: l.icon, label: l.label, does: l.does, guards: g, done: done.includes(l.id) });
+  }
+  return rows;
+}
+
 /** Theft is part of the farm from the day the animals are (day 2). */
 export const theftOpen = (s: Pick<SecurityHost, 'life'>) => lifeOf(s.life).day >= LIFE.startDay;
 
@@ -144,10 +193,12 @@ export function exposure(s: SecurityHost, cycleDay: CycleDay, off: MeasureId[] =
   const open = torn ? SECTION_OPEN : 1;
   const openWhy = torn ? [`the pond’s bird net has been torn ${netDays(fish, life.day)} days: the animal section looks unwatched`] : [];
   const rows: Exposure[] = [];
+  const locked = lockedTonight(s);
   const row = (target: Target, at: string | null, mult: number, why: string[], extraCut = 0) => {
     const base = Math.min(0.9, TARGETS[target].base * mult);
-    const cut = 1 - (1 - cutFor(target, ids)) * (1 - extraCut);
-    rows.push({ target, label: TARGETS[target].label, at, base: at ? base : 0, cut, chance: at ? base * (1 - cut) : 0, why });
+    const lock = lockCutFor(target, locked);
+    const cut = 1 - (1 - cutFor(target, ids)) * (1 - extraCut) * (1 - lock);
+    rows.push({ target, label: TARGETS[target].label, at, base: at ? base : 0, cut, chance: at ? base * (1 - cut) : 0, why: lock > 0 && at ? [...why, 'locked up for the night'] : why });
   };
   const t = s.trial;
   const ripe = !!t && t.phase === 'growing' && cycleDay >= 5;
@@ -181,6 +232,10 @@ export function bestAgainst(s: SecurityHost, target: Target, off: MeasureId[] = 
     if (!l.coop) return 'Build a coop and shut its door every night (Animals › Coop).';
     if (l.done.closeCoop !== l.day) return 'Shut the coop door every night (Animals › Today).';
   }
+  // a lock-up job that guards it and was not done tonight: the cheapest fix there is
+  const job = LOCKUP.filter(l => (l.cut[target] ?? 0) > 0 && !lockedTonight(s).includes(l.id)).sort((a, b) => (b.cut[target] ?? 0) - (a.cut[target] ?? 0))[0];
+  if (job && (target === 'tools' || target === 'water' || target === 'cash' || target === 'cows' || target === 'diesel'))
+    return `${job.label} every evening (Security › Lock up)${best ? `. A ${best.name.toLowerCase()} helps too` : ''}.`;
   if (target === 'birds') return 'Mend the bird net over the pond, then check it every day (Fish pond › Today).';
   if ((target === 'fish' || target === 'hens' || target === 'predators' || target === 'cows') && netTorn(fishOf(s.fish), lifeOf(s.life).day))
     return `Mend the pond’s bird net: the torn net leaves the whole animal section open (Fish pond › Today)${best ? `. A ${best.name.toLowerCase()} helps too` : ''}.`;
@@ -207,6 +262,9 @@ const SCENE: Partial<Record<Target, NightSceneId>> = { crops: 'crops', hens: 'he
 /** One night's thefts (and predators). Pays the night's watch first. */
 export function theftNight<S extends SecurityHost>(s: S, seed: string, cycleDay: CycleDay, date: string): { state: S; events: LifeEvent[]; paid: number } {
   if (!theftOpen(s)) return { state: s, events: [], paid: 0 };
+  // the whole evening lock-up done before this night (counted for the Security page)
+  const round = lockRound(s);
+  const lockedUp = round.length > 0 && round.every(r => r.done);
   let sec = securityOf(s.security);
   const events: LifeEvent[] = [];
   let coins = s.coins;
@@ -345,6 +403,7 @@ export function theftNight<S extends SecurityHost>(s: S, seed: string, cycleDay:
       // a safe night: nothing taken that stayed taken (a theft found again the same night still counts as safe)
       safe: safeNight ? sec.totals.safe + 1 : 0,
       bestSafe: Math.max(sec.totals.bestSafe, safeNight ? sec.totals.safe + 1 : 0),
+      lockedNights: sec.totals.lockedNights + (lockedUp ? 1 : 0),
     },
   };
   void date;
