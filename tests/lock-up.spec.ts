@@ -99,7 +99,8 @@ test('in the game: Security › Lock up lists tonight’s jobs, and each one is 
       modal: { kind: 'security', tab: 'lockup' },
     });
   });
-  const status = page.getByRole('status').filter({ hasText: 'Before dark' });
+  // the round's own line (the toast after each job is a status too, and says how many are left before dark)
+  const status = page.locator('.lv-room[role="status"]');
   await expect(status).toContainText('0 of 2 done');
   await page.locator('[data-lock="gate"]').getByRole('button', { name: 'Do it' }).click();
   await expect(status).toContainText('1 of 2 done');
