@@ -38,14 +38,16 @@ const FishPondPage = lazyPage(() => import('./fish/FishPond'), m => m.FishPondPa
 const GreenhousePage = lazyPage(() => import('./greenhouse/Greenhouse'), m => m.GreenhousePage, 1);
 const StorehousePage = lazyPage(() => import('./storehouse/Storehouse'), m => m.StorehousePage, 1);
 const KakumaPage = lazyPage(() => import('./events/Kakuma'), m => m.KakumaPage, 1);
+// the menu's own pages (settings, climate, achievements, partners, the glossary) are loaded when first opened, or
+// ahead of time once the farm is up, so they are not in the first download
+const SettingsPage = lazyPage(() => import('./screens/Settings'), m => m.SettingsPage, 1);
+const ClimatePage = lazyPage(() => import('./screens/Climate'), m => m.ClimatePage, 1);
+const AchievementsPage = lazyPage(() => import('./screens/Achievements'), m => m.AchievementsPage, 1);
+const PartnersPage = lazyPage(() => import('./screens/Partners'), m => m.PartnersPage, 1);
+const GlossaryPage = lazyPage(() => import('./learn/Glossary'), m => m.GlossaryPage, 1);
 // design review (?review=1) only: its sample screens are computed when it is opened, never for players
 const ReviewPicker = lazy(() => import('./review/Review').then(m => ({ default: m.ReviewPicker })));
 import { WelcomeModal } from './screens/Meta';
-import { SettingsPage } from './screens/Settings';
-import { ClimatePage } from './screens/Climate';
-import { AchievementsPage } from './screens/Achievements';
-import { PartnersPage } from './screens/Partners';
-import { GlossaryPage } from './learn/Glossary';
 import { InfoLayer } from './learn/Info';
 import { useSellReminder } from './produce/remind';
 
@@ -382,10 +384,26 @@ export default function App() {
 
         {m?.kind === 'menu' && <MainMenu s={s} dispatch={dispatch} />}
         {m?.kind === 'welcome' && <WelcomeModal s={s} dispatch={dispatch} />}
-        {m?.kind === 'settings' && <SettingsPage s={s} dispatch={dispatch} tab={m.tab} />}
-        {m?.kind === 'climate' && <ClimatePage s={s} dispatch={dispatch} tab={m.tab} practice={m.practice} daily={m.daily} />}
-        {m?.kind === 'achievements' && <AchievementsPage s={s} dispatch={dispatch} tab={m.tab} />}
-        {m?.kind === 'partners' && <PartnersPage s={s} dispatch={dispatch} tab={m.tab} brand={m.brand} />}
+        {m?.kind === 'settings' && (
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening settings…" />}>
+            <SettingsPage s={s} dispatch={dispatch} tab={m.tab} />
+          </Suspense></LoadGuard>
+        )}
+        {m?.kind === 'climate' && (
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening climate…" />}>
+            <ClimatePage s={s} dispatch={dispatch} tab={m.tab} practice={m.practice} daily={m.daily} />
+          </Suspense></LoadGuard>
+        )}
+        {m?.kind === 'achievements' && (
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening achievements…" />}>
+            <AchievementsPage s={s} dispatch={dispatch} tab={m.tab} />
+          </Suspense></LoadGuard>
+        )}
+        {m?.kind === 'partners' && (
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening partners…" />}>
+            <PartnersPage s={s} dispatch={dispatch} tab={m.tab} brand={m.brand} />
+          </Suspense></LoadGuard>
+        )}
         {m?.kind === 'animals' && (
           <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening the animals…" />}>
             <AnimalsPage s={s} dispatch={dispatch} tab={m.tab} />
@@ -478,7 +496,11 @@ export default function App() {
         {m?.kind === 'rewards' && <RewardsModal s={s} dispatch={dispatch} />}
         {m?.kind === 'loan' && <LoanModal s={s} dispatch={dispatch} view={m.view} />}
         {m?.kind === 'training' && <TrainingModal s={s} dispatch={dispatch} />}
-        {m?.kind === 'glossary' && <GlossaryPage key={m.tab ?? 'basics'} s={s} dispatch={dispatch} tab={m.tab} />}
+        {m?.kind === 'glossary' && (
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening the glossary…" />}>
+            <GlossaryPage key={m.tab ?? 'basics'} s={s} dispatch={dispatch} tab={m.tab} />
+          </Suspense></LoadGuard>
+        )}
 
         {/* the dialog after something worked: above every screen */}
         <SuccessLayer s={s} dispatch={dispatch} />
