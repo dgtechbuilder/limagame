@@ -1404,7 +1404,7 @@ export class FarmWorld {
     const D = SECURITY_SPOTS;
     const dog = new THREE.Group();
     dog.position.set(D.kennel.x, 0, D.kennel.z);
-    dog.add(mk(kennel()), mk(guardDog(), D.dog.x - D.kennel.x, D.dog.z - D.kennel.z, 0.25));
+    dog.add(mk(kennel(), 0, 0, -0.35), mk(guardDog(), D.dog.x - D.kennel.x, D.dog.z - D.kennel.z, -0.55));
     const light = new THREE.Group();
     light.position.set(D.light.x, 0, D.light.z);
     this.floodLens = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({ color: '#8a8f94' }));
@@ -1413,22 +1413,29 @@ export class FarmWorld {
     this.floodLens.position.set(0, 3.0, 0.44);
     this.floodLight.position.set(0, 2.9, 0.8);
     light.add(mk(securityFlood()), this.floodLens, this.floodLight);
+    // turned to the pond and the yard
+    light.rotation.y = -0.75;
     const guard = new THREE.Group();
     guard.position.set(D.watchman.x, 0, D.watchman.z);
     this.torchLight.position.set(0.25, 0.9, 0.75);
-    guard.add(mk(watchman(), 0, 0, -0.2), this.torchLight);
+    guard.add(mk(watchman()), this.torchLight);
+    guard.rotation.y = -0.35;
     this.securityParts = { dog, light, watchman: guard };
     for (const o of Object.values(this.securityParts)) {
       o.visible = false;
       this.scene.add(o);
     }
-    this.obstacles.push(
-      { x: D.kennel.x, z: D.kennel.z, r: 0.65 },
-      { x: D.dog.x, z: D.dog.z, r: 0.3 },
-      { x: D.light.x, z: D.light.z, r: 0.25 },
-      { x: D.watchman.x, z: D.watchman.z, r: 0.35 },
-    );
+    // solid only once there: a farm without them walks as it always did
+    this.securityBlocks = {
+      dog: [
+        { x: D.kennel.x, z: D.kennel.z, r: 0.65 },
+        { x: D.dog.x, z: D.dog.z, r: 0.3 },
+      ],
+      light: [{ x: D.light.x, z: D.light.z, r: 0.25 }],
+      watchman: [{ x: D.watchman.x, z: D.watchman.z, r: 0.35 }],
+    };
   }
+  private securityBlocks: Record<FarmSecurityPart, { x: number; z: number; r: number }[]> = { dog: [], light: [], watchman: [] };
 
   /** What keeps the farm safe as bought: each part shows once it's there, and pops in as it's added. The security
       light and the watchman's torch glow at night. */
@@ -3250,10 +3257,15 @@ export class FarmWorld {
     if (this.route && !this.target) this.route = null;
   }
 
+  /** What the farmer can't walk through: the farm's fixed obstacles, and what keeps it safe once it's there. */
+  private solid() {
+    const extra = this.securityHad.flatMap(id => this.securityBlocks[id] ?? []);
+    return extra.length ? [...this.obstacles, ...extra] : this.obstacles;
+  }
   private collide(p: THREE.Vector2) {
     p.x = Math.max(BOUNDS.x0, Math.min(BOUNDS.x1, p.x));
     p.y = Math.max(BOUNDS.z0, Math.min(BOUNDS.z1, p.y));
-    for (const o of this.obstacles) {
+    for (const o of this.solid()) {
       const dx = p.x - o.x;
       const dz = p.y - o.z;
       const d = Math.hypot(dx, dz);

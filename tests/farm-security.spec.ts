@@ -34,7 +34,7 @@ const jump = (page: Page, patch: Record<string, unknown>) =>
     L.jump({ ...L.state, ...p, settings: { ...L.state.settings, ...(p.settings as object) } } as never);
   }, patch);
 
-test('on the farm: what is bought shows, the light and the torch glow at night, and the farmer still reaches the fish pond', async ({ page }) => {
+test('on the farm: what is bought shows, the light and the torch glow at night, and the farmer still walks past them to the fish pond', async ({ page }) => {
   await boot(page);
   await page.evaluate(() => (window as unknown as Win).__lima.jump({ view: 'world', coins: 20_000, life: { day: 6, date: null, started: 2 }, settings: { ...(window as unknown as Win).__lima.state.settings, night: 'day' } } as never));
   await page.waitForFunction(() => !!(window as unknown as Win).__limaWorld);
@@ -51,10 +51,16 @@ test('on the farm: what is bought shows, the light and the torch glow at night, 
   await jump(page, { security: { owned: ['dog', 'light'], hired: [] } });
   await expect.poll(() => shown(page)).toEqual({ parts: ['dog', 'light'], flood: true, torch: false });
 
-  // the farmer still walks from the yard to the pond's feeding spot (past the kennel) and its left end (past the light)
+  // the farmer still walks past them: to the pond's feeding spot (just in front of them) from the yard and from the
+  // farmhouse's path, and from the farmhouse's path across to the pond's front
   const farmerAt = () => page.evaluate(() => (window as unknown as Win).__limaWorld!.farmerAt());
-  for (const to of [FISH.feed, FISH.left, FISH.front]) {
-    await page.evaluate(() => (window as unknown as Win).__limaWorld!.spawn(-1, -11.5));
+  const walks: [{ x: number; z: number }, { x: number; z: number }][] = [
+    [{ x: 1.4, z: -12.4 }, FISH.feed],
+    [{ x: 6.6, z: -13.4 }, FISH.feed],
+    [{ x: 6.6, z: -13.4 }, FISH.front],
+  ];
+  for (const [from, to] of walks) {
+    await page.evaluate(p => (window as unknown as Win).__limaWorld!.spawn(p.x, p.z), from);
     await page.evaluate(p => (window as unknown as Win).__limaWorld!.walkTo(p.x, p.z), to);
     await expect.poll(async () => { const f = await farmerAt(); return Math.hypot(f.x - to.x, f.z - to.z); }, { timeout: 30_000 }).toBeLessThan(0.3);
   }

@@ -1561,9 +1561,10 @@ cuts the risk by the watch's own share a second time. Lock up marks the job that
 seeded by the farmer's name and the farm day (`alertTonight` in `src/security/model.ts`), so the morning's warning is
 the night the thieves come.
 On the 3D farm, what is bought stands where it guards (`SECURITY_SPOTS` in `src/world/field.ts`, `shownOnFarm` in
-`src/security/model.ts`): the guard dog sits up by its kennel between the fish pond and the farmhouse, the solar
-security light stands at the fish pond's front-left corner over the animal section's yard, and on a night they are
-hired the watchman stands beside it with a rungu and a torch. At night the security light shines and the torch is lit.
+`src/security/model.ts`): all three stand on the grass behind the fish pond's feeding spot, between the pond and the
+farmhouse. The guard dog sits up by its kennel against the house, the solar security light stands at the house's
+corner turned to the pond and the animal section's yard, and on a night they are hired the watchman stands in front of
+them with a rungu and a torch. Each is solid only once it's there. At night the security light shines and the torch is lit.
 The farm's own lights count as a security light against theft, but they don't put one up on the farm.
 The farm's lit lights already count as the solar security light, so Protect shows *Your farm lights do this* instead
 of selling it again. A guard dog whose food cannot be paid does not watch that night. A stolen thing found again
