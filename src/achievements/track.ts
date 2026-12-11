@@ -23,6 +23,7 @@ import {
 } from './model';
 import { dueLevels } from '../progress/model';
 import { csaOf, practised } from '../csa/model';
+import { securityOf } from '../security/model';
 
 /** The day the game counts in (tests set their own). */
 export const achClock = { today: () => localDay() };
@@ -44,6 +45,7 @@ export function viewOf(s: GameState, a: AchState, today: string): AchView {
     csaPractised: practised(csaOf(s.csa)),
     csaDrills: csaOf(s.csa).drill.days,
     courses: (s.trainings ?? []).length,
+    safeNights: securityOf(s.security).totals.bestSafe,
   };
 }
 

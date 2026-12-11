@@ -55,6 +55,8 @@ export function SecurityPage({ s, dispatch, tab: startTab }: Props) {
             {sec.totals.thefts} theft{sec.totals.thefts === 1 ? '' : 's'} · {money(sec.totals.lost)} lost
             {sec.totals.recovered ? ` · ${money(sec.totals.recovered)} found again` : ''}
             <br />
+            {sec.totals.safe} safe night{sec.totals.safe === 1 ? '' : 's'} in a row{sec.totals.bestSafe > sec.totals.safe ? ` · best ${sec.totals.bestSafe}` : ''}
+            <br />
             Watch: {money(nightlyCost(s))} a night
           </p>
         </nav>

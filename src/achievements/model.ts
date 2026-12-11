@@ -74,6 +74,8 @@ export interface AchView {
   csaDrills: number;
   /** farmer courses booked (learning credits in My Progress) */
   courses: number;
+  /** the longest run of nights with nothing lost to thieves or predators (src/security) */
+  safeNights: number;
 }
 
 /* ---------------- the badges ---------------- */
@@ -163,6 +165,11 @@ export const ACHIEVEMENTS: Achievement[] = [
     ['Tidy farmer', 3, 'Finish the daily tidy-up on 3 days'],
     ['Good neighbour', 14, 'Finish the daily tidy-up on 14 days'],
     ['Pride of the village', 50, 'Finish the daily tidy-up on 50 days'],
+  ]),
+  ...tiers('safe', 'farm', '🛡️', v => v.safeNights, [
+    ['Quiet nights', 3, 'Lose nothing to thieves or predators 3 nights in a row'],
+    ['Safe farm', 10, 'Lose nothing to thieves or predators 10 nights in a row'],
+    ['Nobody gets past', 30, 'Lose nothing to thieves or predators 30 nights in a row'],
   ]),
   ...tiers('seasons', 'farm', '🧺', v => v.seasonsSold, [
     ['Market day', 1, 'Sell a season of maize'],
