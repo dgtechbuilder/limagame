@@ -61,6 +61,7 @@ import { rating } from '../climate/model';
 import { TRACTOR_BONUS } from '../tractor/data';
 import { JOB_INFO, KIND_WORDS, toolJobs, toolName, tractorName, type PlotKind } from '../plots/data';
 import type { Rig } from '../plots/TractorPick';
+import { ATLAS_FOR_CARRY, atlasForImpl } from '../atlas/links';
 import { currency, money, moneyShort } from '../money';
 import { sfx } from '../sfx';
 import { progressAlerts } from '../components/ProgressButton';
@@ -1465,6 +1466,15 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
           </span>
         )}
         {s.field.carry && <span className="is-carry">Carrying: {CARRY_NAME[s.field.carry].toLowerCase()}</span>}
+        {/* the Farm atlas while farming: what is in hand (or the tractor ridden) in 3D, else the whole atlas */}
+        <button
+          type="button"
+          className="hud-atlas"
+          onClick={() => dispatch({ type: 'open', modal: { kind: 'atlas', ...(anchors.riding ? atlasForImpl(rig?.tool) : s.field.carry ? ATLAS_FOR_CARRY[s.field.carry] : { shelf: 'seeds' }) } })}
+          aria-label={anchors.riding ? 'Learn the tractor and its tool in 3D' : s.field.carry ? `Learn the ${CARRY_NAME[s.field.carry].toLowerCase()} in 3D` : 'Farm atlas: seeds, tools, machines and animals in 3D'}
+        >
+          🔎 {anchors.riding ? 'Learn this machine' : s.field.carry ? 'Learn what you carry' : 'Farm atlas'}
+        </button>
       </div>
       )}
 

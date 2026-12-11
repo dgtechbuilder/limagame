@@ -5303,3 +5303,7 @@ button.pp-card:active { transform: scale(0.98); }
 .at-result p { margin: 2px 0 8px; font-size: var(--text-body-sm); color: var(--ink-2); }
 .gl-atlas { display: flex; align-items: center; gap: 6px; width: 100%; margin: 2px 0 6px; padding: 6px 10px; border-radius: var(--tile-radius); background: var(--stat); border: 1.5px solid var(--stat-edge); color: var(--ink); font: 600 9px var(--font); text-align: left; }
 .gl-atlas span { font-size: 13px; }
+/* the Farm atlas while playing: a chip under the farmer's status, a button in the plant check, a bar in Training */
+.hud-atlas { pointer-events: auto; padding: 3px 10px; border-radius: 100px; background: rgba(40, 30, 20, 0.7); border: 1.5px solid var(--gold); color: #fff; font: 800 8.5px var(--font); white-space: nowrap; }
+.ex-atlas { pointer-events: auto; flex-shrink: 0; padding: 4px 9px; border-radius: 999px; background: var(--gold); color: var(--ink-on-gold); box-shadow: var(--gold-inset); font-size: 8.5px; font-weight: 800; }
+.train-atlas { display: block; width: 100%; margin: 0 0 6px; padding: 5px 10px; border-radius: var(--tile-radius); background: var(--stat); border: 1.5px solid var(--stat-edge); color: var(--ink); font: 500 8.5px var(--font); text-align: left; }

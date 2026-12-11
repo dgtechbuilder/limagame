@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type PointerEvent as RPointerEvent, type ReactNode, type WheelEvent as RWheelEvent } from 'react';
+import { atlasForCrop } from '../atlas/links';
 import { useVoice } from '../art/style';
 import { money } from '../money';
 import { sfx } from '../sfx';
@@ -512,6 +513,11 @@ export function Exam({ s, dispatch, subject, issue = null, since = 0, onClose, d
               </button>
             ))}
           </span>
+        )}
+        {crops && (mode === 'idle' || mode === 'free' || mode === 'done') && (
+          <button type="button" className="ex-atlas" onClick={() => dispatch({ type: 'open', modal: { kind: 'atlas', ...atlasForCrop(subject) } })} aria-label={`Learn ${crops.list.find(c => c.id === subject)?.label ?? 'this crop'} in 3D in the Farm atlas`}>
+            🔎 3D
+          </button>
         )}
         {crop && growth && crop.pic[growth] && (mode === 'idle' || mode === 'free' || mode === 'done') && (
           <span className="ex-stages" role="group" aria-label="Stages of growth">
