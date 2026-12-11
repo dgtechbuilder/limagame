@@ -8,6 +8,7 @@ import { achOfSave, streakNow, unclaimed } from '../achievements/model';
 import { achClock } from '../achievements/track';
 import { currentLevel } from '../progress/model';
 import { liveEvents } from '../events/live';
+import { tf, tr } from '../i18n/lang';
 
 /* The main menu: one place to reach every part of the game from any screen. It opens on top of whatever the player
    is doing, so Back (or the close button) returns to it. */
@@ -33,7 +34,7 @@ export function MainMenu({ s, dispatch }: { s: GameState; dispatch: Dispatch<Act
       ]
     : [
         { label: 'My farm', note: 'Back to the farm', run: () => dispatch({ type: 'home' }) },
-        { label: live ? `Special events (${live})` : 'Special events', note: 'Today’s events, special days, regions', run: () => open({ kind: 'events', tab: 'now' }) },
+        { label: live ? tf('Special events ({n})', { n: live }) : 'Special events', note: 'Today’s events, special days, regions', run: () => open({ kind: 'events', tab: 'now' }) },
         { label: 'Mission', note: 'Plan, progress, results', run: () => dispatch({ type: 'trials', open: true }) },
         { label: 'Tracking', note: 'Sustainability score, climate, water, power, profit', run: () => open({ kind: 'tracking', tab: 'overview' }) },
         { label: 'Field rounds', note: 'Check every bed', run: () => dispatch({ type: 'rounds', open: true }) },
@@ -55,8 +56,8 @@ export function MainMenu({ s, dispatch }: { s: GameState; dispatch: Dispatch<Act
         { label: 'Security', note: 'Keep thieves off the farm', run: () => open({ kind: 'security' }) },
         { label: 'Shop', note: 'Seeds, fertilizer, tools', run: () => open({ kind: 'shop', tab: 'food' }) },
         {
-          label: waiting ? `My Progress (${waiting})` : 'My Progress',
-          note: `${level ? `Level ${level.n} · ${level.name}` : 'Certification levels'}${streak ? ` · ${streak}-day streak` : ', badges, credits'}`,
+          label: waiting ? tf('My Progress ({n})', { n: waiting }) : 'My Progress',
+          note: `${level ? `${tf('Level {n}', { n: level.n })} · ${tr(level.name)}` : tr('Certification levels')}${streak ? ` · ${tf('{n}-day streak', { n: streak })}` : tr(', badges, credits')}`,
           run: () => open({ kind: 'achievements' }),
         },
         { label: 'Climate', note: 'Emissions, water, soil, credits', run: () => open({ kind: 'climate' }) },
@@ -64,24 +65,24 @@ export function MainMenu({ s, dispatch }: { s: GameState; dispatch: Dispatch<Act
         { label: 'Donate', note: 'Give to the World Food Programme and others', run: () => open({ kind: 'events', tab: 'donate' }) },
         { label: 'Partners & offers', note: 'Offers, and ways to partner with TemoLima', run: () => open({ kind: 'partners', tab: 'offers' }) },
         { label: 'Farm words', note: 'Farm basics, and every fertilizer, spray and tool', run: () => open({ kind: 'glossary', tab: 'basics' }) },
-        { label: 'Training', note: (s.trainings ?? []).length ? `${(s.trainings ?? []).length} booked · book a course` : 'Book a farmer course', run: () => open({ kind: 'training' }) },
+        { label: 'Training', note: (s.trainings ?? []).length ? tf('{n} booked · book a course', { n: (s.trainings ?? []).length }) : 'Book a farmer course', run: () => open({ kind: 'training' }) },
         { label: 'Loan calculator', note: 'What a farm loan costs', run: () => open({ kind: 'loan', view: 'calc' }) },
         { label: 'Farming steps', note: 'The classic maize season', run: () => open({ kind: 'steps', step: 'landprep' }) },
         { label: 'Settings', note: 'Farm view, full screen', run: () => open({ kind: 'settings' }) },
       ];
   return (
-    <ModalShell frame="shop" x={178} y={28} title="Main menu" onClose={() => dispatch({ type: 'close' })} isMenu>
+    <ModalShell frame="shop" x={178} y={28} title={tr('Main menu')} onClose={() => dispatch({ type: 'close' })} isMenu>
       <div className="panel" style={{ left: 213, top: 78, width: 446, height: 254, padding: '12px 18px' }}>
         <p className="section-title">
-          {s.farmer?.name ?? 'Farmer'} · Level {s.level} <span style={{ fontWeight: 400, opacity: 0.75 }}>· {money(s.coins)} · {fmt(s.points)} points</span>
+          {s.farmer?.name ?? tr('Farmer')} · {tf('Level {n}', { n: s.level })} <span style={{ fontWeight: 400, opacity: 0.75 }}>· {money(s.coins)} · {tf('{n} points', { n: fmt(s.points) })}</span>
         </p>
         <MenuScroll>
           {items.map(it => (
             <div key={it.label} className="menu-item">
               <GoldButton font={11} height={30} style={{ width: '100%' }} onClick={it.run}>
-                {it.label}
+                {tr(it.label)}
               </GoldButton>
-              <small>{it.note}</small>
+              <small>{tr(it.note)}</small>
             </div>
           ))}
         </MenuScroll>
@@ -120,18 +121,18 @@ function MenuScroll({ children }: { children: ReactNode }) {
   const scrolls = pos.view < 1;
   return (
     <div className="menu-scroll">
-      <div ref={box} className="menu-grid" tabIndex={0} role="group" aria-label="Menu items" onScroll={measure}>
+      <div ref={box} className="menu-grid" tabIndex={0} role="group" aria-label={tr('Menu items')} onScroll={measure}>
         {children}
       </div>
       {scrolls && (
-        <div className="menu-wheel" aria-label="Scroll the menu">
-          <button type="button" aria-label="Scroll up" disabled={pos.top <= 0.001} onClick={() => by(-90)}>
+        <div className="menu-wheel" aria-label={tr('Scroll the menu')}>
+          <button type="button" aria-label={tr('Scroll up')} disabled={pos.top <= 0.001} onClick={() => by(-90)}>
             ▲
           </button>
           <span className="menu-track">
             <span className="menu-thumb" style={{ height: `${pos.view * 100}%`, top: `${pos.top * (1 - pos.view) * 100}%` }} onPointerDown={drag} />
           </span>
-          <button type="button" aria-label="Scroll down" disabled={pos.top >= 0.999} onClick={() => by(90)}>
+          <button type="button" aria-label={tr('Scroll down')} disabled={pos.top >= 0.999} onClick={() => by(90)}>
             ▼
           </button>
         </div>

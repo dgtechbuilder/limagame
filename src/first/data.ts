@@ -3,6 +3,7 @@
 
 import { kshText, withMoney } from '../money';
 import { Greens, greens, greensShort } from '../region/model';
+import { tr } from '../i18n/lang';
 
 export type Call =
   | 'healthy'
@@ -161,7 +162,7 @@ export const SHAMBAS: Record<string, ShambaReview> = {
 };
 
 /** {greens} is the leafy green where the player farms (src/region): sukuma wiki in Kenya, gomen in Ethiopia… */
-export const say = (line: string, name: string) => withMoney(line.replace(/\{name\}/g, name).replace(/\{greensShort\}/g, greensShort()).replace(/\{greens\}/g, greens()));
+export const say = (line: string, name: string) => withMoney(tr(line).replace(/\{name\}/g, name).replace(/\{greensShort\}/g, greensShort()).replace(/\{greens\}/g, greens()));
 
 /* ------------------------------------------------------------------ */
 /* The story so far: three pages, after the farmer is named and before the first walk.
@@ -344,5 +345,5 @@ export const FARM_UPDATE = {
 };
 
 /** What a problem puts at stake, in words for the check screen. */
-export const stakeLine = (n: number) => `Left alone, this costs about ${ksh(n)} of harvest.`;
-export const savedLine = (n: number) => `Caught in time: about ${ksh(n)} of harvest saved.`;
+export const stakeLine = (n: number) => tr('Left alone, this costs about {money} of harvest.').replace('{money}', ksh(n));
+export const savedLine = (n: number) => tr('Caught in time: about {money} of harvest saved.').replace('{money}', ksh(n));

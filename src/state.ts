@@ -1,6 +1,7 @@
 import { DEFAULT_PAD, type PadSettings } from './input/pad';
 import { DEFAULT_TRACTOR, type TractorSettings } from './business/tune';
 import type { HudKey } from './hud/prefs';
+import type { Lang } from './i18n/lang';
 import { DEFAULT_VOLUME, volumeSettings, type VolumeSettings } from './audio/volume';
 import { farmSignal } from './business/signal';
 import { idBlock, lockBlock } from './unlock/model';
@@ -247,6 +248,8 @@ export interface Settings {
   hud?: Partial<Record<HudKey, boolean>>;
   /** Settings → Sound (src/audio/volume.ts): the overall volume (2% to start) and each kind of sound's share of it */
   volume?: VolumeSettings;
+  /** the game's language (src/i18n): English, or Kiswahili where a line has been translated */
+  lang?: Lang;
 }
 export type SettingsTab = 'farmer' | 'game' | 'sound' | 'display' | 'home' | 'tractor' | 'controller' | 'help';
 export type ClimateTab = 'overview' | 'csa' | 'land' | 'areas' | 'emissions' | 'water' | 'tank' | 'credits' | 'shocks' | 'activity';

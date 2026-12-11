@@ -7,6 +7,7 @@ import { speak } from '../speech';
 import { Plant } from './art';
 import { FARM_UPDATE, SHAMBAS, ksh, say } from './data';
 import { track } from './track';
+import { tf, tr } from '../i18n/lang';
 
 /* The farm update: the farmer has walked to the maize, and before the first check sees how this season is going:
    7 weeks in, KSh 54,000 spent, and heading for a loss of most of it. Each crop's problem is still unread; what
@@ -22,21 +23,21 @@ export function FarmUpdate({ name, onDone }: { name: string; onDone: () => void 
   const voice = useVoice();
   useEffect(() => {
     if (!voice) return;
-    speak([u.title, ...u.lines.map(fill), `At this rate the harvest brings back about ${ksh(u.atThisRate)}: a loss of ${ksh(loss)}.`].join(' '));
+    speak([tr(u.title), ...u.lines.map(fill), tf('At this rate the harvest brings back about {money}: a loss of {loss}.', { money: ksh(u.atThisRate), loss: ksh(loss) })].join(' '));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voice]);
 
   return (
     <div className="abs fs-screen" style={{ inset: 0 }}>
       <div className="abs" style={{ inset: 0, background: 'rgba(20,30,12,0.5)' }} />
-      <section className="fs-panel story-card update-card" style={{ left: 40, top: 40, width: 794, height: 334 }} aria-label={u.title}>
+      <section className="fs-panel story-card update-card" style={{ left: 40, top: 40, width: 794, height: 334 }} aria-label={tr(u.title)}>
         <div className="abs" style={{ left: 280, top: -22, width: 234, height: 58 }}>
           <img src={img.plank} alt="" width={234} height={58} />
-          <h2 className="label abs story-title">{u.title}</h2>
+          <h2 className="label abs story-title">{tr(u.title)}</h2>
         </div>
-        <span className="update-week">Week {u.weeks} of the season</span>
+        <span className="update-week">{tf('Week {weeks} of the season', { weeks: u.weeks })}</span>
 
-        <div className="story-art update-art" role="img" aria-label={`Spent ${ksh(u.spent)}; at this rate the harvest brings ${ksh(u.atThisRate)}; a loss of ${ksh(loss)}`}>
+        <div className="story-art update-art" role="img" aria-label={tf('Spent {spent}; at this rate the harvest brings {money}; a loss of {loss}', { spent: ksh(u.spent), money: ksh(u.atThisRate), loss: ksh(loss) })}>
           <LossChart spent={u.spent} back={u.atThisRate} />
         </div>
 
@@ -51,10 +52,10 @@ export function FarmUpdate({ name, onDone }: { name: string; onDone: () => void 
                   <Plant crop={c.crop} x={0} y={0} s={c.crop === 'maize' ? 0.75 : 1.1} cond={SHAMBAS[c.stake].condition} seed={3} bg="#f5e4cb" />
                 </svg>
                 <span>
-                  <b>{c.name}</b>
-                  <i>{c.sign}</i>
+                  <b>{tr(c.name)}</b>
+                  <i>{tr(c.sign)}</i>
                 </span>
-                <em>{ksh(SHAMBAS[c.stake].atStake)} at stake</em>
+                <em>{tf('{money} at stake', { money: ksh(SHAMBAS[c.stake].atStake) })}</em>
               </li>
             ))}
           </ul>
@@ -62,9 +63,9 @@ export function FarmUpdate({ name, onDone }: { name: string; onDone: () => void 
         </div>
 
         <div className="story-foot">
-          <p className="update-nudge">Find each problem to save most of it.</p>
-          <GoldButton font={13} height={40} style={{ minWidth: 190, padding: '0 18px' }} onClick={onDone} ariaLabel={u.button}>
-            {u.button}
+          <p className="update-nudge">{tr('Find each problem to save most of it.')}</p>
+          <GoldButton font={13} height={40} style={{ minWidth: 190, padding: '0 18px' }} onClick={onDone} ariaLabel={tr(u.button)}>
+            {tr(u.button)}
           </GoldButton>
         </div>
       </section>
@@ -89,7 +90,7 @@ function LossChart({ spent, back }: { spent: number; back: number }) {
         {k(spent)}
       </text>
       <text x={87} y={base + 18} textAnchor="middle" fontSize={8.5} fontWeight={700} fill="#6b402b">
-        Spent so far
+        {tr('Spent so far')}
       </text>
       {/* back at this rate, and the loss above it */}
       <rect x={178} y={base - hSpent} width={70} height={hSpent - hBack} rx={6} fill="none" stroke="#c0392b" strokeWidth={2.5} strokeDasharray="7 5" />
@@ -97,17 +98,17 @@ function LossChart({ spent, back }: { spent: number; back: number }) {
         −{k(spent - back)}
       </text>
       <text x={213} y={base - hSpent + (hSpent - hBack) / 2 + 18} textAnchor="middle" fontSize={8} fontWeight={700} fill="#c0392b">
-        lost
+        {tr('lost')}
       </text>
       <rect x={178} y={base - hBack} width={70} height={hBack} rx={6} fill="#2f9b14" />
       <text x={213} y={base - hBack + 18} textAnchor="middle" fontSize={10} fontWeight={800} fill="#fff">
         {k(back)}
       </text>
       <text x={213} y={base + 18} textAnchor="middle" fontSize={8.5} fontWeight={700} fill="#6b402b">
-        Harvest at this rate
+        {tr('Harvest at this rate')}
       </text>
       <text x={150} y={22} textAnchor="middle" fontSize={8.5} fontWeight={700} fill="#8a6a4a">
-        Shillings, this season
+        {tr('Shillings, this season')}
       </text>
     </svg>
   );
