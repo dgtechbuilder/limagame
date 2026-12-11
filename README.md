@@ -1548,6 +1548,11 @@ tapping a line shows its own. With motion turned down, each one stands still at 
 The Security sidebar counts **safe nights in a row** (nothing lost to thieves or predators; a theft found again
 the same night still counts) and the best run so far, and three *Farm Moja* badges reward a run of 3, 10 and 30
 (`safe` in `src/achievements/model.ts`).
+**Lock up** (`#/security/lock-up`) is the evening round before dark: shut the coop, walk the fence and shut the gate,
+lock the shed and the store, close the tank's tap, and put away the day's cash. Only the jobs that guard something
+tonight are listed. Each one cuts that night's chance for what it guards, on top of the measures bought
+(`LOCKUP` in `src/security/config.ts`), and has to be done again the next farm day. After a theft that a skipped
+job would have guarded, the morning tip points to it first, and the sidebar counts the nights the whole round was done.
 The farm's lit lights already count as the solar security light, so Protect shows *Your farm lights do this* instead
 of selling it again. A guard dog whose food cannot be paid does not watch that night. A stolen thing found again
 names what found it (the community watch, the cow's brand and tag, or the tractor's GPS tracker). Crops and water

@@ -169,3 +169,26 @@ export const MAX_CUT = 0.95;
 export const SECTION_OPEN = 2;
 /** Harvest on time: ripe maize left standing past the harvest is this much likelier to be stolen each night. */
 export const LATE_HARVEST = 1.6;
+
+/* The evening lock-up: a round of small jobs before dark, done each farm day on the Security page (Lock up). Each one
+   cuts that night's chance for what it guards, on top of the measures, and is gone again the next day: protection
+   bought does most, but only a farmer who locks up gets all of it. Shutting the coop is the Animals page's own job
+   (src/livestock), so it is listed on the round and works as it always has. */
+export type LockStep = 'gate' | 'shed' | 'tap' | 'cash';
+
+export interface LockUp {
+  id: LockStep;
+  icon: string;
+  label: string;
+  does: string;
+  /** the share it cuts off tonight's chance for each target */
+  cut: Partial<Record<Target, number>>;
+}
+
+export const LOCKUP: LockUp[] = [
+  { id: 'gate', icon: '🚪', label: 'Walk the fence and shut the gate', does: 'Cows in the pen, the gate chained, a look at the fence line and the pond.', cut: { cows: 0.3, crops: 0.15, fish: 0.15, hens: 0.1 } },
+  { id: 'shed', icon: '🔐', label: 'Lock the shed and the store', does: 'Tools inside, every door locked, the keys with you.', cut: { tools: 0.4, store: 0.3, diesel: 0.25 } },
+  { id: 'tap', icon: '🚰', label: 'Close the tank’s tap', does: 'The tap shut off and its cover closed for the night.', cut: { water: 0.4 } },
+  { id: 'cash', icon: '💵', label: 'Put away today’s cash', does: 'The sale’s money out of sight, or sent to mobile money before dark.', cut: { cash: 0.5 } },
+];
+export const lockOf = (id: LockStep) => LOCKUP.find(l => l.id === id)!;
