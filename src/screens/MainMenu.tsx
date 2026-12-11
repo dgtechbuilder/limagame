@@ -28,6 +28,7 @@ export function MainMenu({ s, dispatch }: { s: GameState; dispatch: Dispatch<Act
         { label: 'Back to the game', note: 'Carry on where you were', run: () => dispatch({ type: 'close' }) },
         { label: 'How the farm works', note: 'A quick guide', run: () => open({ kind: 'welcome' }) },
         { label: 'Farm words', note: 'What fertilizer, pesticides and herbicides are', run: () => open({ kind: 'glossary', tab: 'basics' }) },
+        { label: 'Farm atlas', note: 'Seeds, tools, machines and animals in 3D', run: () => open({ kind: 'atlas', shelf: 'seeds' }) },
         { label: 'Donate', note: 'Give to the World Food Programme and others', run: () => open({ kind: 'events', tab: 'donate' }) },
         { label: 'Settings', note: 'Full screen, reset', run: () => open({ kind: 'settings' }) },
       ]
@@ -64,6 +65,7 @@ export function MainMenu({ s, dispatch }: { s: GameState; dispatch: Dispatch<Act
         { label: 'Donate', note: 'Give to the World Food Programme and others', run: () => open({ kind: 'events', tab: 'donate' }) },
         { label: 'Partners & offers', note: 'Offers, and ways to partner with TemoLima', run: () => open({ kind: 'partners', tab: 'offers' }) },
         { label: 'Farm words', note: 'Farm basics, and every fertilizer, spray and tool', run: () => open({ kind: 'glossary', tab: 'basics' }) },
+        { label: 'Farm atlas', note: 'Seeds, tools, machines and animals in 3D, with quizzes', run: () => open({ kind: 'atlas', shelf: 'seeds' }) },
         { label: 'Training', note: (s.trainings ?? []).length ? `${(s.trainings ?? []).length} booked · book a course` : 'Book a farmer course', run: () => open({ kind: 'training' }) },
         { label: 'Loan calculator', note: 'What a farm loan costs', run: () => open({ kind: 'loan', view: 'calc' }) },
         { label: 'Farming steps', note: 'The classic maize season', run: () => open({ kind: 'steps', step: 'landprep' }) },

@@ -45,6 +45,8 @@ const ClimatePage = lazyPage(() => import('./screens/Climate'), m => m.ClimatePa
 const AchievementsPage = lazyPage(() => import('./screens/Achievements'), m => m.AchievementsPage, 1);
 const PartnersPage = lazyPage(() => import('./screens/Partners'), m => m.PartnersPage, 1);
 const GlossaryPage = lazyPage(() => import('./learn/Glossary'), m => m.GlossaryPage, 1);
+// the Farm atlas: its 3D models and their files load only when it is opened
+const AtlasPage = lazyPage(() => import('./atlas/Atlas'), m => m.AtlasPage, 1);
 // design review (?review=1) only: its sample screens are computed when it is opened, never for players
 const ReviewPicker = lazy(() => import('./review/Review').then(m => ({ default: m.ReviewPicker })));
 import { WelcomeModal } from './screens/Meta';
@@ -499,6 +501,11 @@ export default function App() {
         {m?.kind === 'glossary' && (
           <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening the glossary…" />}>
             <GlossaryPage key={m.tab ?? 'basics'} s={s} dispatch={dispatch} tab={m.tab} />
+          </Suspense></LoadGuard>
+        )}
+        {m?.kind === 'atlas' && (
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening the Farm atlas…" />}>
+            <AtlasPage key={m.shelf ?? 'seeds'} dispatch={dispatch} shelf={m.shelf} item={m.item} />
           </Suspense></LoadGuard>
         )}
 

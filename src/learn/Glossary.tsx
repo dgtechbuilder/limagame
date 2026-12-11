@@ -3,6 +3,10 @@ import { Page } from '../components/Page';
 import type { Action, GameState, GlossaryTab } from '../state';
 import { BASICS, SECTIONS, TERMS, termList, termsIn, type Term } from './glossary';
 import { openLesson, openTerm } from './Info';
+import type { AtlasShelf } from '../state';
+
+/** the Farm atlas shelf that shows a section's things in 3D */
+const ATLAS_SHELF: Partial<Record<Term['section'], AtlasShelf>> = { seed: 'seeds', tools: 'tools', machines: 'machines', water: 'water', power: 'water', animals: 'animals' };
 
 /* Farm words: every word in the game in one place, with the Farm basics lessons first. A section lists its words;
    the search box finds a word in any section. Tapping a word opens its card (Info.tsx). */
@@ -73,6 +77,11 @@ export function GlossaryPage({ s, dispatch, tab = 'basics' }: { s: GameState; di
           <p className="pg-lead">
             <b>{section?.label}.</b> {section?.lead}
           </p>
+          {ATLAS_SHELF[tab as Term['section']] && (
+            <button type="button" className="gl-atlas" onClick={() => dispatch({ type: 'open', modal: { kind: 'atlas', shelf: ATLAS_SHELF[tab as Term['section']] } })}>
+              <span aria-hidden="true">🔎</span> See them in 3D in the Farm atlas: turn each one, learn its parts, take the quiz ›
+            </button>
+          )}
           <Words list={termsIn(tab as Term['section'])} />
         </>
       )}
