@@ -3005,6 +3005,10 @@ a.ach-claim.pj-mail { display: inline-flex; align-items: center; text-decoration
 .lk-list .lv-job-text { flex: 1; }
 .lk-icon { font-size: 18px; width: 24px; text-align: center; flex: none; }
 .lk-note { display: flex; align-items: center; gap: 8px; }
+/* the community watch's warning (Security, every tab) and the lock-up job it points to */
+.wa-note { background: #fff4d6; border-left: 3px solid #d08a1a; padding: 4px 8px; margin: 0 0 6px; }
+.lk-list .is-warned { box-shadow: inset 3px 0 0 #d08a1a; }
+.lk-warned { display: block; color: #9a5b00; font-style: normal; font-weight: 600; }
 .lv-job-text b { font-size: 8px; }
 .lv-job-text small { font-size: 7px; line-height: 1.35; opacity: 0.8; }
 .lv-cuts { color: #2e6b35; opacity: 1 !important; font-weight: 600; }
