@@ -169,3 +169,44 @@ export const MAX_CUT = 0.95;
 export const SECTION_OPEN = 2;
 /** Harvest on time: ripe maize left standing past the harvest is this much likelier to be stolen each night. */
 export const LATE_HARVEST = 1.6;
+
+/* The evening lock-up: a round of small jobs before dark, done each farm day on the Security page (Lock up). Each one
+   cuts that night's chance for what it guards, on top of the measures, and is gone again the next day: protection
+   bought does most, but only a farmer who locks up gets all of it. Shutting the coop is the Animals page's own job
+   (src/livestock), so it is listed on the round and works as it always has. */
+export type LockStep = 'gate' | 'shed' | 'tap' | 'cash';
+
+export interface LockUp {
+  id: LockStep;
+  icon: string;
+  label: string;
+  does: string;
+  /** the share it cuts off tonight's chance for each target */
+  cut: Partial<Record<Target, number>>;
+}
+
+export const LOCKUP: LockUp[] = [
+  { id: 'gate', icon: '🚪', label: 'Walk the fence and shut the gate', does: 'Cows in the pen, the gate chained, a look at the fence line and the pond.', cut: { cows: 0.3, crops: 0.15, fish: 0.15, hens: 0.1 } },
+  { id: 'shed', icon: '🔐', label: 'Lock the shed and the store', does: 'Tools inside, every door locked, the keys with you.', cut: { tools: 0.4, store: 0.3, diesel: 0.25 } },
+  { id: 'tap', icon: '🚰', label: 'Close the tank’s tap', does: 'The tap shut off and its cover closed for the night.', cut: { water: 0.4 } },
+  { id: 'cash', icon: '💵', label: 'Put away today’s cash', does: 'The sale’s money out of sight, or sent to mobile money before dark.', cut: { cash: 0.5 } },
+];
+export const lockOf = (id: LockStep) => LOCKUP.find(l => l.id === id)!;
+
+/* The community watch's warning: some evenings neighbours hear that a gang is about in the area, after one kind of
+   thing. That night it is likelier to be taken from every farm, whether or not the farmer is in the watch; a member is
+   told in the morning, and the watch walks the farms together that night, which cuts the risk by the watch's own share
+   a second time. From day 3 (the first night of theft is a quiet one to learn on). */
+export const WATCH_ALERT = { chance: 0.2, rise: 1.5, fromDay: 3 };
+
+/** What the neighbours heard, for each thing a gang can be after (none for the predators, the birds or the store). */
+export const ALERT_ABOUT: Partial<Record<Target, { who: string; heard: string }>> = {
+  crops: { who: 'cob thieves', heard: 'Maize was cut off two farms down the road last night.' },
+  hens: { who: 'hen thieves', heard: 'A coop was emptied in the next village last night.' },
+  cows: { who: 'cattle thieves', heard: 'Strangers were asking about cows at the market, and a heifer went missing near the river.' },
+  fish: { who: 'pond thieves', heard: 'Someone netted a neighbour’s pond in the dark.' },
+  tools: { who: 'shed breakers', heard: 'Two sheds were broken into on the next ridge.' },
+  cash: { who: 'house breakers', heard: 'A house was broken into for the money from a market-day sale.' },
+  water: { who: 'water thieves', heard: 'Tanks have been drained with jerrycans after dark.' },
+  diesel: { who: 'fuel siphoners', heard: 'Diesel was siphoned from a tractor at the shopping centre.' },
+};

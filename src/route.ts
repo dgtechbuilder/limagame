@@ -4,7 +4,7 @@ import { CHECK_DAYS, currentDay } from './trials/model';
 import { dayNumber } from './rounds/farms';
 import { PRACTICES, practiceOf } from './csa/data';
 import type { SubjectId } from './inspect/types';
-import type { AchTab, Action, AnimalsTab, BizTab, TrialsTab, ClimateTab, EventsTab, FsPhase, GameState, GlossaryTab, KakumaTab, MarketTab, Modal, StoreTab, PartnersTab, PowerTab, SecurityTab, SettingsTab, WalletTab, FinanceTab, TrackingTab } from './state';
+import type { AchTab, Action, AnimalsTab, BizTab, TrialsTab, ClimateTab, EventsTab, FsPhase, GameState, GlossaryTab, AtlasShelf, KakumaTab, MarketTab, Modal, StoreTab, PartnersTab, PowerTab, SecurityTab, SettingsTab, WalletTab, FinanceTab, TrackingTab } from './state';
 import { BRANDS, type BrandId } from './partners/data';
 import { REGIONS, type RegionId } from './events/regions';
 import { PLANTS, SAPLINGS, type ForestTab } from './forest/model';
@@ -34,7 +34,8 @@ const MARKET_TABS: Record<MarketTab, string> = { sell: 'sell', restaurant: 'rest
 const STORE_TABS: Record<StoreTab, string> = { store: 'store', harvest: 'harvest', produce: 'produce' };
 const FOREST_TABS: Record<ForestTab, string> = { tree: 'trees', bush: 'bushes', grass: 'grasses', plant: 'planting' };
 const FISH_TABS: Record<FishTab, string> = { today: 'today', steps: 'training', health: 'health', harvest: 'harvest' };
-const SECURITY: Record<SecurityTab, string> = { protect: 'protect', risk: 'risks', reports: 'night-reports' };
+const SECURITY: Record<SecurityTab, string> = { lockup: 'lock-up', protect: 'protect', risk: 'risks', reports: 'night-reports' };
+const ATLAS_SHELVES: AtlasShelf[] = ['seeds', 'tools', 'machines', 'water', 'animals'];
 const GLOSSARY: Record<GlossaryTab, string> = { basics: 'basics', feed: 'fertilizer', protect: 'sprays', pests: 'pests', seed: 'seeds', tools: 'tools', machines: 'tractors', water: 'water-and-storage', animals: 'animals', power: 'power-and-climate' };
 const EVENTS: Record<EventsTab, string> = { now: 'happening-now', days: 'special-days', regions: 'regions', donate: 'donate' };
 const REGION_WORD: Record<RegionId, string> = { horn: 'horn-of-africa', sahel: 'sahel', southern: 'southern-africa', lakechad: 'lake-chad', madagascar: 'madagascar', sudan: 'sudan' };
@@ -124,6 +125,8 @@ function modalPath(s: GameState, m: Modal): string {
       return `/mini-forest/${FOREST_TABS[m.tab ?? 'tree']}${m.plant ? `/${m.plant}` : m.tree ? `/${m.tree}` : ''}`;
     case 'glossary':
       return `/farm-words/${GLOSSARY[m.tab ?? 'basics']}`;
+    case 'atlas':
+      return `/atlas/${m.shelf ?? 'seeds'}${m.item ? `/${m.item}` : ''}`;
     case 'events':
       return `/events/${EVENTS[m.tab ?? 'now']}${m.tab === 'regions' && m.region ? `/${REGION_WORD[m.region]}` : ''}`;
     case 'kakuma':
@@ -233,6 +236,13 @@ function modalFor(s: GameState, path: string[]): Modal | null | 'bad' {
   }
   // the restaurant, and what each crop is worth to eat
   if ((first === 'restaurant' || first === 'nutrition') && parts.length === 1) return { kind: 'market', tab: first };
+  // the Farm atlas: a shelf, and a subject on it (an unknown subject shows the shelf)
+  if (first === 'atlas') {
+    const shelf = second === undefined ? 'seeds' : (ATLAS_SHELVES as string[]).includes(second) ? (second as AtlasShelf) : null;
+    const item = parts[2];
+    if (!shelf || parts.length > 3 || (item !== undefined && !/^[a-z0-9-]+$/.test(item))) return 'bad';
+    return { kind: 'atlas', shelf, item };
+  }
   if (first === 'farm-words') {
     const t = tab(GLOSSARY);
     return t === 'bad' || parts.length > 2 ? 'bad' : { kind: 'glossary', tab: t ?? 'basics' };
@@ -307,7 +317,7 @@ export function routeTo(s: GameState, raw: string): Action[] {
   if (phase !== 'done') {
     // the menu and Settings are open during the first session, as their buttons are; so is Partners, for a partner
     // visiting before they play, the Kakuma event, and the Donate page (it links to real organisations)
-    if (modal) return modal.kind === 'menu' || modal.kind === 'settings' || modal.kind === 'partners' || modal.kind === 'glossary' || modal.kind === 'kakuma' || (modal.kind === 'events' && modal.tab === 'donate') ? [{ type: 'open', modal }] : say('Finish checking your first crops to open the farm.');
+    if (modal) return modal.kind === 'menu' || modal.kind === 'settings' || modal.kind === 'partners' || modal.kind === 'glossary' || modal.kind === 'atlas' || modal.kind === 'kakuma' || (modal.kind === 'events' && modal.tab === 'donate') ? [{ type: 'open', modal }] : say('Finish checking your first crops to open the farm.');
     const close: Action[] = s.modal ? [{ type: 'close' }, { type: 'close' }] : [];
     const step = (to: FsPhase, page?: number): Action[] => [...close, { type: 'fs', phase: to, page }];
     // the step the player is on (e.g. Back from the menu to it)

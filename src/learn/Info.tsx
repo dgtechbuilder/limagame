@@ -3,6 +3,7 @@ import { useVoice } from '../art/style';
 import { canSpeak, speak, stopSpeaking } from '../speech';
 import type { Action } from '../state';
 import { BASICS, TERMS, termFor, type Term } from './glossary';
+import { ATLAS_FOR_TERM } from '../atlas/links';
 
 /* Info buttons: a small ⓘ beside the name of a fertilizer, a spray, a tool, a machine or any farm word. It opens that
    word's card on top of everything (InfoLayer, mounted once in App): what it is, what it does, when to use it, and a
@@ -180,6 +181,11 @@ export function InfoLayer({ dispatch, read }: { dispatch: Dispatch<Action>; read
             {canSpeak() && (
               <button type="button" className="mg-plain" onClick={() => speak(sayTerm(t))} aria-label={`Read ${t.name} aloud`}>
                 🔊 Read aloud
+              </button>
+            )}
+            {ATLAS_FOR_TERM[t.id] && (
+              <button type="button" className="mg-plain" onClick={() => allWords({ kind: 'atlas', ...ATLAS_FOR_TERM[t.id] })}>
+                🔎 See it in 3D
               </button>
             )}
             <button type="button" className="mg-plain" onClick={() => allWords({ kind: 'glossary', tab: t.section })}>

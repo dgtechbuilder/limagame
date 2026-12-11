@@ -1548,6 +1548,24 @@ tapping a line shows its own. With motion turned down, each one stands still at 
 The Security sidebar counts **safe nights in a row** (nothing lost to thieves or predators; a theft found again
 the same night still counts) and the best run so far, and three *Farm Moja* badges reward a run of 3, 10 and 30
 (`safe` in `src/achievements/model.ts`).
+**Lock up** (`#/security/lock-up`) is the evening round before dark: shut the coop, walk the fence and shut the gate,
+lock the shed and the store, close the tank's tap, and put away the day's cash. Only the jobs that guard something
+tonight are listed. Each one cuts that night's chance for what it guards, on top of the measures bought
+(`LOCKUP` in `src/security/config.ts`), and has to be done again the next farm day. After a theft that a skipped
+job would have guarded, the morning tip points to it first, and the sidebar counts the nights the whole round was done.
+About one evening in five from day 3, a **gang is about** in the area after one kind of thing (cows, hens, cobs, fish,
+tools, cash, water or diesel; `WATCH_ALERT` and `ALERT_ABOUT` in `src/security/config.ts`). That night it is 1.5 times
+likelier to be taken from every farm. A note at the top of every Security tab says what the gang is after and the
+farm's chance tonight; a member of the community watch hears it from the group, and the watch patrols that night, which
+cuts the risk by the watch's own share a second time. Lock up marks the job that guards against it. The warning is
+seeded by the farmer's name and the farm day (`alertTonight` in `src/security/model.ts`), so the morning's warning is
+the night the thieves come.
+On the 3D farm, what is bought stands where it guards (`SECURITY_SPOTS` in `src/world/field.ts`, `shownOnFarm` in
+`src/security/model.ts`): all three stand on the grass behind the fish pond's feeding spot, between the pond and the
+farmhouse. The guard dog sits up by its kennel against the house, the solar security light stands at the house's
+corner turned to the pond and the animal section's yard, and on a night they are hired the watchman stands in front of
+them with a rungu and a torch. Each is solid only once it's there. At night the security light shines and the torch is lit.
+The farm's own lights count as a security light against theft, but they don't put one up on the farm.
 The farm's lit lights already count as the solar security light, so Protect shows *Your farm lights do this* instead
 of selling it again. A guard dog whose food cannot be paid does not watch that night. A stolen thing found again
 names what found it (the community watch, the cow's brand and tag, or the tractor's GPS tracker). Crops and water
