@@ -192,3 +192,21 @@ export const LOCKUP: LockUp[] = [
   { id: 'cash', icon: '💵', label: 'Put away today’s cash', does: 'The sale’s money out of sight, or sent to mobile money before dark.', cut: { cash: 0.5 } },
 ];
 export const lockOf = (id: LockStep) => LOCKUP.find(l => l.id === id)!;
+
+/* The community watch's warning: some evenings neighbours hear that a gang is about in the area, after one kind of
+   thing. That night it is likelier to be taken from every farm, whether or not the farmer is in the watch; a member is
+   told in the morning, and the watch walks the farms together that night, which cuts the risk by the watch's own share
+   a second time. From day 3 (the first night of theft is a quiet one to learn on). */
+export const WATCH_ALERT = { chance: 0.2, rise: 1.5, fromDay: 3 };
+
+/** What the neighbours heard, for each thing a gang can be after (none for the predators, the birds or the store). */
+export const ALERT_ABOUT: Partial<Record<Target, { who: string; heard: string }>> = {
+  crops: { who: 'cob thieves', heard: 'Maize was cut off two farms down the road last night.' },
+  hens: { who: 'hen thieves', heard: 'A coop was emptied in the next village last night.' },
+  cows: { who: 'cattle thieves', heard: 'Strangers were asking about cows at the market, and a heifer went missing near the river.' },
+  fish: { who: 'pond thieves', heard: 'Someone netted a neighbour’s pond in the dark.' },
+  tools: { who: 'shed breakers', heard: 'Two sheds were broken into on the next ridge.' },
+  cash: { who: 'house breakers', heard: 'A house was broken into for the money from a market-day sale.' },
+  water: { who: 'water thieves', heard: 'Tanks have been drained with jerrycans after dark.' },
+  diesel: { who: 'fuel siphoners', heard: 'Diesel was siphoned from a tractor at the shopping centre.' },
+};

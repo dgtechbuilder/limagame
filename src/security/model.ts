@@ -14,7 +14,7 @@ import { lifeOf, type LifeEvent, type LifeState, type NightSceneId } from '../li
 import { roll, rollInt } from '../livestock/rand';
 import { isOpen, type UnlockHost } from '../unlock/model';
 import { FISH, fishOf, netDays, netTorn, takeFish, type FishState } from '../fish/model';
-import { LATE_HARVEST, LOCKUP, MAX_CUT, MEASURES, SECTION_OPEN, STORE_THEFT, TAKES, TARGETS, lockOf, measureOf, type LockStep, type MeasureId, type Target } from './config';
+import { ALERT_ABOUT, LATE_HARVEST, LOCKUP, MAX_CUT, MEASURES, SECTION_OPEN, STORE_THEFT, TAKES, TARGETS, WATCH_ALERT, lockOf, measureOf, type LockStep, type MeasureId, type Target } from './config';
 
 export interface NightReport {
   /** the farm day the night ended */
@@ -74,6 +74,8 @@ export interface SecurityHost {
   stage: number;
   harvested: { bags: number; quality: number } | null;
   storage: string;
+  /** the farmer's name seeds the community watch's warnings */
+  farmer?: { name: string } | null;
 }
 
 /** Equipment from the Shop, which is kept in the shed. */
@@ -133,6 +135,8 @@ export interface LockRow {
   /** what it guards tonight, in a few words */
   guards: string;
   done: boolean;
+  /** it guards what the community watch warned of tonight */
+  warned: boolean;
 }
 
 /** Tonight's lock-up round: the jobs that guard something on the farm tonight, the coop first when there is one. */
@@ -141,9 +145,10 @@ export function lockRound(s: SecurityHost): LockRow[] {
   const tank = tankOf(s.tank);
   const sec = securityOf(s.security);
   const done = lockedTonight(s);
+  const alert = alertTonight(s);
   const rows: LockRow[] = [];
   if (coopOption(life.coop) && tank.herd.hens > 0)
-    rows.push({ id: 'coop', icon: '🐔', label: 'Shut the coop', does: 'Hens in, door shut: safe from thieves, mongooses and hawks.', guards: `${tank.herd.hens} hens`, done: life.done.closeCoop === life.day });
+    rows.push({ id: 'coop', icon: '🐔', label: 'Shut the coop', does: 'Hens in, door shut: safe from thieves, mongooses and hawks.', guards: `${tank.herd.hens} hens`, done: life.done.closeCoop === life.day, warned: alert === 'hens' });
   const fishIn = fishOf(s.fish).stocked !== null && fishOf(s.fish).fish > 0;
   const outside = [tank.herd.cows > 0 && 'the cows', !!s.trial && 'the six farms', fishIn && 'the fish pond'].filter(Boolean) as string[];
   const shed = [toolsIn(s).length > 0 && 'the tools', s.stage === 6 && !!s.harvested && 'the stored maize', !!s.biz && 'the tractor’s diesel'].filter(Boolean) as string[];
@@ -155,13 +160,31 @@ export function lockRound(s: SecurityHost): LockRow[] {
   };
   for (const l of LOCKUP) {
     const g = guards[l.id];
-    if (g) rows.push({ id: l.id, icon: l.icon, label: l.label, does: l.does, guards: g, done: done.includes(l.id) });
+    if (g) rows.push({ id: l.id, icon: l.icon, label: l.label, does: l.does, guards: g, done: done.includes(l.id), warned: !!alert && (l.cut[alert] ?? 0) > 0 });
   }
   return rows;
 }
 
 /** Theft is part of the farm from the day the animals are (day 2). */
 export const theftOpen = (s: Pick<SecurityHost, 'life'>) => lifeOf(s.life).day >= LIFE.startDay;
+
+/* ---------------- the community watch's warning ---------------- */
+
+const ALERTABLE = Object.keys(ALERT_ABOUT) as Target[];
+
+/** What a gang is after in the area tonight (the farm day's warning), or null on a night with none. The same farmer
+    and day always give the same answer, so the warning in the morning is the night the thieves come. */
+export function alertTonight(s: Pick<SecurityHost, 'life' | 'farmer'>): Target | null {
+  if (!theftOpen(s)) return null;
+  const day = lifeOf(s.life).day;
+  if (day < WATCH_ALERT.fromDay) return null;
+  const key = `${s.farmer?.name ?? 'farm'}:watch-alert:${day}`;
+  if (roll(key) >= WATCH_ALERT.chance) return null;
+  return ALERTABLE[rollInt(`${key}:what`, 0, ALERTABLE.length - 1)];
+}
+
+/** In the community watch: told of a warning, and out on patrol on its night. */
+export const inWatch = (s: SecurityHost) => securityOf(s.security).owned.includes('watch');
 
 export interface Exposure {
   target: Target;
@@ -194,11 +217,16 @@ export function exposure(s: SecurityHost, cycleDay: CycleDay, off: MeasureId[] =
   const openWhy = torn ? [`the pond’s bird net has been torn ${netDays(fish, life.day)} days: the animal section looks unwatched`] : [];
   const rows: Exposure[] = [];
   const locked = lockedTonight(s);
+  // a gang about in the area tonight: likelier for everyone; the watch's members patrol together against it
+  const alert = alertTonight(s);
   const row = (target: Target, at: string | null, mult: number, why: string[], extraCut = 0) => {
-    const base = Math.min(0.9, TARGETS[target].base * mult);
+    const warned = alert === target;
+    const base = Math.min(0.9, TARGETS[target].base * mult * (warned ? WATCH_ALERT.rise : 1));
     const lock = lockCutFor(target, locked);
-    const cut = 1 - (1 - cutFor(target, ids)) * (1 - extraCut) * (1 - lock);
-    rows.push({ target, label: TARGETS[target].label, at, base: at ? base : 0, cut, chance: at ? base * (1 - cut) : 0, why: lock > 0 && at ? [...why, 'locked up for the night'] : why });
+    const patrol = warned && ids.includes('watch') ? (measureOf('watch').cut[target] ?? 0) : 0;
+    const cut = 1 - (1 - cutFor(target, ids)) * (1 - extraCut) * (1 - lock) * (1 - patrol);
+    const notes = [...why, ...(warned ? [`${ALERT_ABOUT[target]!.who} about in the area tonight`] : []), ...(patrol > 0 ? ['the community watch is out on patrol'] : []), ...(lock > 0 ? ['locked up for the night'] : [])];
+    rows.push({ target, label: TARGETS[target].label, at, base: at ? base : 0, cut, chance: at ? base * (1 - cut) : 0, why: at ? notes : why });
   };
   const t = s.trial;
   const ripe = !!t && t.phase === 'growing' && cycleDay >= 5;

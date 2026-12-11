@@ -9,10 +9,10 @@ import type { Action, GameState, SecurityTab } from '../state';
 import { LIFE } from '../livestock/config';
 import { LockTag, OpenLine } from '../unlock/Lock';
 import { isOpen } from '../unlock/model';
-import { LOCKUP, MEASURES, TARGETS, type Target } from './config';
+import { ALERT_ABOUT, LOCKUP, MEASURES, TARGETS, type Target } from './config';
 import { measurePhoto } from './photos';
 import { PhotoPicture } from '../components/PhotoPicture';
-import { activeMeasures, bestAgainst, exposure, lightCovered, lockCutFor, lockRound, nightlyCost, securityOf, storeTheftShare, theftOpen } from './model';
+import { activeMeasures, alertTonight, bestAgainst, inWatch, exposure, lightCovered, lockCutFor, lockRound, nightlyCost, securityOf, storeTheftShare, theftOpen } from './model';
 
 /* The Security page: keeping the farm safe from thieves (and the hens from predators). Protect (every measure, what
    it cuts and what it costs), Risks (what is out there tonight and its chance, before and after), and Night reports
@@ -73,6 +73,7 @@ export function SecurityPage({ s, dispatch, tab: startTab }: Props) {
               Thieves notice a farm once it has animals and a crop: from <b>day {LIFE.startDay}</b>, every night has its risks. Put protection in place now.
             </p>
           )}
+          <WatchAlert s={s} dispatch={dispatch} />
           {tab === 'protect' && <Protect s={s} dispatch={dispatch} />}
           {tab === 'lockup' && <LockUp s={s} dispatch={dispatch} />}
           {tab === 'risk' && <Risks s={s} />}
@@ -189,7 +190,7 @@ function LockUp({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) {
           const cuts = step ? (Object.keys(step.cut) as Target[]).map(t => `${SHORT[t]} −${pct(lockCutFor(t, [step.id]))}`).join(' · ') : 'hens and predators: the coop’s own protection';
           const waiting = r.id === 'coop' && jobWaiting(s, 'care:closeCoop');
           return (
-            <li key={r.id} className={`lv-job${r.done ? ' is-done' : ''}`} data-lock={r.id}>
+            <li key={r.id} className={`lv-job${r.done ? ' is-done' : ''}${r.warned ? ' is-warned' : ''}`} data-lock={r.id}>
               <span className="lk-icon" aria-hidden="true">
                 {r.icon}
               </span>
@@ -197,6 +198,7 @@ function LockUp({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) {
                 <b>{r.label}</b>
                 <small>
                   {r.does} Guards {r.guards}. <i>{cuts}</i>
+                  {r.warned ? <em className="lk-warned"> The watch warned of this tonight.</em> : null}
                 </small>
               </span>
               {r.done ? (
@@ -306,6 +308,39 @@ function LockNote({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> })
         <button type="button" className="lv-btn is-go" onClick={() => dispatch({ type: 'open', modal: { kind: 'security', tab: 'lockup' } })}>
           Lock up
         </button>
+      ) : null}
+    </p>
+  );
+}
+
+/** The community watch's warning for tonight, on every tab: what a gang is after, and what the farm has against it. A
+    member hears it from the group and the watch patrols that night; anyone else hears it as talk in the village. */
+function WatchAlert({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) {
+  const alert = alertTonight(s);
+  if (!alert) return null;
+  const about = ALERT_ABOUT[alert]!;
+  const member = inWatch(s);
+  const row = exposure(s, s.trial ? currentDay(s.trial, dayNumber()) : 0).find(x => x.target === alert)!;
+  return (
+    <p className="cl-tip wa-note" role="note" data-alert={alert}>
+      <span aria-hidden="true">📣</span>{' '}
+      {member ? (
+        <>
+          <b>The community watch warns: {about.who} are about tonight.</b> {about.heard} The watch walks the farms together tonight.
+        </>
+      ) : (
+        <>
+          <b>Talk in the village: {about.who} are about tonight.</b> {about.heard} Members of the community watch hear it first and patrol together.
+        </>
+      )}{' '}
+      {row.at ? <span>Your {TARGETS[alert].label.toLowerCase()}: {pct(row.chance)} tonight.</span> : <span>You have nothing of that kind out tonight.</span>}
+      {!member && isOpen(s, MEASURES.findIndex(m => m.id === 'watch')) ? (
+        <>
+          {' '}
+          <button type="button" className="lv-btn" onClick={() => dispatch({ type: 'open', modal: { kind: 'security', tab: 'protect' } })}>
+            See the watch
+          </button>
+        </>
       ) : null}
     </p>
   );
