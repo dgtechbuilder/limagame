@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { boot, state } from './helpers';
+import { boot, state, type Win } from './helpers';
 import { SHELVES, subjectOf } from '../src/atlas/shelves';
 import { ATLAS_FOR_TERM, SHELF_IDS } from '../src/atlas/links';
 import { TERMS } from '../src/learn/glossary';
@@ -104,4 +104,21 @@ test('tools, machines and animals are built in 3D; a Farm word opens its subject
   await expect(page).toHaveURL(/#\/atlas\/tools\/hoe$/);
   await expect(page.locator('.at-stage[data-ready="whole"]')).toBeVisible({ timeout: 60_000 });
   expect((await state(page)).modal).toEqual({ kind: 'atlas', shelf: 'tools', item: 'hoe' });
+});
+
+test('the atlas opens while farming, from the plant check of a crop, and from Farmer training', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => (window as unknown as Win).__lima.jump({ fs: { phase: 'done', at: 'first', opened: true }, view: 'world', viewPicked: true }));
+  // on the farm: the chip under the farmer's status
+  await page.locator('.hud-atlas').click();
+  await expect(page).toHaveURL(/#\/atlas\/seeds$/);
+  await page.keyboard.press('Escape');
+  // checking a crop: its seed in 3D
+  await page.goto('./?dev#/farm-checks/beans');
+  await page.getByRole('button', { name: /Learn Beans in 3D/ }).click();
+  await expect(page).toHaveURL(/#\/atlas\/seeds\/bean$/);
+  // the farmer class: study for it in the atlas
+  await page.evaluate(() => (window as unknown as Win).__lima.dispatch({ type: 'open', modal: { kind: 'training' } }));
+  await page.locator('.train-atlas').click();
+  expect((await state(page)).modal).toEqual({ kind: 'atlas', shelf: 'seeds' });
 });

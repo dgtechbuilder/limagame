@@ -19,6 +19,9 @@ export function TrainingModal({ s, dispatch }: { s: GameState; dispatch: Dispatc
         <p className="pp-sub" style={{ textAlign: 'center' }}>
           Learn from people who farm for a living · {booked.length ? `${booked.length} booked` : 'book a seat'} · +{COURSE_CREDITS} learning credits each
         </p>
+        <button type="button" className="train-atlas" onClick={() => dispatch({ type: 'open', modal: { kind: 'atlas', shelf: 'seeds' } })}>
+          <span aria-hidden="true">🔎</span> <b>Study for class in the Farm atlas</b> · seeds, tools, machines and animals in 3D, with quizzes · free ›
+        </button>
         <div className="pp-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', flex: 1, gridAutoRows: '1fr' }}>
           {COURSES.map(c => {
             const mine = booked.find(b => b.id === c.id);
