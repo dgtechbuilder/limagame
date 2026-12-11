@@ -112,6 +112,15 @@ export const COOP_AT = { x: -7.9, z: -18.9, w: 3.2, d: 2.2 };
 /** The fish pond (src/fish), right of the coop: an oval pond, w by d, its long side to the camera, under a bird net
     on posts. Its feeding spot is at its right end, between the pond and the farmhouse (src/onsite/spots.ts). */
 export const FISH_POND_AT = { x: -1.7, z: -17.1, w: 4.2, d: 3.0 };
+/** What keeps the farm safe at night, as the farm draws it (src/security), and where each stands. The kennel sits on
+    the grass between the fish pond and the farmhouse, behind the pond's feeding spot, with the dog sat up in front of it; the security light stands at the front-left corner of the fish pond,
+    lighting the animal section's yard, with the watchman beside it, clear of the pond's front spot and the coop. */
+export const SECURITY_SPOTS = {
+  kennel: { x: 2.5, z: -18.6 },
+  dog: { x: 2.5, z: -17.45 },
+  light: { x: -4.7, z: -14.9 },
+  watchman: { x: -3.7, z: -14.1 },
+};
 export const TOOL_SHED_AT = { x: -18.75, z: 0 };
 export const GARAGE_AT = { x: -20.5, z: 6.4 };
 

@@ -94,6 +94,13 @@ export function activeMeasures(s: SecurityHost, off: MeasureId[] = []): MeasureI
   const lit = lightCovered(s);
   return MEASURES.filter(m => !off.includes(m.id) && (m.kind === 'once' ? sec.owned.includes(m.id) || (m.id === 'light' && lit) : sec.hired.includes(m.id))).map(m => m.id);
 }
+/** What the 3D farm shows (src/world): the guard dog and the security light once bought, the watchman on a night
+    they're hired for. The farm's own lights don't put the security light up, though they count as one for theft. */
+export const SHOWN_ON_FARM = ['dog', 'light', 'watchman'] as const;
+export function shownOnFarm(s: Pick<SecurityHost, 'security'>): (typeof SHOWN_ON_FARM)[number][] {
+  const sec = securityOf(s.security);
+  return SHOWN_ON_FARM.filter(id => (id === 'watchman' ? sec.hired.includes(id) : sec.owned.includes(id)));
+}
 export const hasMeasure = (s: SecurityHost, id: MeasureId) => activeMeasures(s).includes(id);
 
 /** The share of a target's chance the measures in place cut off (they multiply), capped. */

@@ -2485,3 +2485,81 @@ export function workTable(): Part[] {
     ...place(jar('#e0364a'), at(0.45, 0.53, -0.15)),
   ];
 }
+
+/* ---------------- what keeps the farm safe at night (src/security) ---------------- */
+
+/** The guard dog's kennel: a little wooden house with a pitched roof, its doorway facing +z. */
+export function kennel(): Part[] {
+  return [
+    { geo: G.box, color: C.woodPlank, m: at(0, 0.36, 0, { sx: 0.95, sy: 0.72, sz: 1.1 }) },
+    { geo: G.box, color: C.roofDark, m: at(-0.27, 0.86, 0, { sx: 0.62, sy: 0.07, sz: 1.24, rz: 0.62 }) },
+    { geo: G.box, color: C.roofDark, m: at(0.27, 0.86, 0, { sx: 0.62, sy: 0.07, sz: 1.24, rz: -0.62 }) },
+    { geo: G.box, color: C.woodDark, m: at(0, 0.82, 0, { sx: 0.7, sy: 0.3, sz: 1.08 }) },
+    { geo: G.box, color: '#3b2414', m: at(0, 0.3, 0.552, { sx: 0.42, sy: 0.5, sz: 0.02 }) },
+    { geo: G.cyl, color: '#3b2414', m: at(0, 0.55, 0.552, { sx: 0.42, sy: 0.02, sz: 0.42, rx: Math.PI / 2 }) },
+  ];
+}
+
+/** The guard dog, sitting up and watching, facing +z: a brown coat with a dark muzzle and a red collar. */
+export function guardDog(): Part[] {
+  const coat = '#b5773a', dark = '#5a3a1e';
+  return [
+    // the body, sloped up to the chest as it sits
+    { geo: G.sphere, color: coat, m: at(0, 0.26, -0.06, { sx: 0.34, sy: 0.32, sz: 0.5, rx: -0.5 }) },
+    { geo: G.sphere, color: coat, m: at(0, 0.4, 0.1, { sx: 0.3, sy: 0.42, sz: 0.3 }) },
+    // the front legs and paws
+    { geo: G.cyl6, color: coat, m: at(-0.08, 0.14, 0.18, { sx: 0.07, sy: 0.28, sz: 0.07 }) },
+    { geo: G.cyl6, color: coat, m: at(0.08, 0.14, 0.18, { sx: 0.07, sy: 0.28, sz: 0.07 }) },
+    { geo: G.sphere, color: dark, m: at(-0.08, 0.02, 0.22, { sx: 0.09, sy: 0.05, sz: 0.12 }) },
+    { geo: G.sphere, color: dark, m: at(0.08, 0.02, 0.22, { sx: 0.09, sy: 0.05, sz: 0.12 }) },
+    // the collar and the head, the muzzle and the nose, the ears pricked up
+    { geo: G.cyl, color: '#d8342a', m: at(0, 0.58, 0.12, { sx: 0.22, sy: 0.05, sz: 0.22 }) },
+    { geo: G.sphere, color: coat, m: at(0, 0.7, 0.16, { sx: 0.24, sy: 0.23, sz: 0.25 }) },
+    { geo: G.box, color: dark, m: at(0, 0.66, 0.3, { sx: 0.12, sy: 0.1, sz: 0.14 }) },
+    { geo: G.sphere, color: '#1a1a1a', m: at(0, 0.69, 0.37, { s: 0.05 }) },
+    { geo: G.cone4, color: dark, m: at(-0.08, 0.86, 0.13, { sx: 0.07, sy: 0.13, sz: 0.06, rz: 0.25 }) },
+    { geo: G.cone4, color: dark, m: at(0.08, 0.86, 0.13, { sx: 0.07, sy: 0.13, sz: 0.06, rz: -0.25 }) },
+    { geo: G.sphere, color: '#141414', m: at(-0.06, 0.74, 0.27, { s: 0.035 }) },
+    { geo: G.sphere, color: '#141414', m: at(0.06, 0.74, 0.27, { s: 0.035 }) },
+    // the tail, curled round on the ground
+    { geo: G.cyl6, color: coat, m: at(0.16, 0.06, -0.34, { sx: 0.05, sy: 0.3, sz: 0.05, rx: Math.PI / 2, rz: 0.6 }) },
+  ];
+}
+
+/** The solar security light: a tall pole with a small panel on top and a flood lamp aimed down and forward (+z). */
+export function securityFlood(): Part[] {
+  return [
+    { geo: G.cyl6, color: '#5d656a', m: at(0, 1.7, 0, { sx: 0.1, sy: 3.4, sz: 0.1 }) },
+    { geo: G.box, color: '#5d656a', m: at(0, 0.06, 0, { sx: 0.4, sy: 0.12, sz: 0.4 }) },
+    // the panel, tilted to the sun
+    { geo: G.box, color: '#c9ced2', m: at(0, 3.5, -0.12, { sx: 0.74, sy: 0.04, sz: 0.5, rx: -0.45 }) },
+    { geo: G.box, color: '#1d3557', m: at(0, 3.53, -0.12, { sx: 0.68, sy: 0.03, sz: 0.44, rx: -0.45 }) },
+    // the arm and the lamp's housing; its lens is a separate mesh that glows at night
+    { geo: G.box, color: '#5d656a', m: at(0, 3.15, 0.18, { sx: 0.07, sy: 0.07, sz: 0.36 }) },
+    { geo: G.box, color: '#2e3338', m: at(0, 3.08, 0.4, { sx: 0.42, sy: 0.16, sz: 0.24, rx: 0.5 }) },
+  ];
+}
+
+/** The night watchman, standing guard facing +z: a long dark coat, a woollen cap, a rungu (club) and a torch. */
+export function watchman(): Part[] {
+  const skin = '#6b4128', coat = '#3d4a3a';
+  return [
+    { geo: G.cyl6, color: '#2a2a2a', m: at(-0.1, 0.38, 0, { sx: 0.13, sy: 0.76, sz: 0.13 }) },
+    { geo: G.cyl6, color: '#2a2a2a', m: at(0.1, 0.38, 0, { sx: 0.13, sy: 0.76, sz: 0.13 }) },
+    { geo: G.box, color: '#1b1b1b', m: at(-0.1, 0.04, 0.05, { sx: 0.15, sy: 0.08, sz: 0.24 }) },
+    { geo: G.box, color: '#1b1b1b', m: at(0.1, 0.04, 0.05, { sx: 0.15, sy: 0.08, sz: 0.24 }) },
+    // the coat, wider at the hem
+    { geo: G.cyl6, color: coat, m: at(0, 1.05, 0, { sx: 0.5, sy: 0.9, sz: 0.36 }) },
+    { geo: G.box, color: '#e9c13a', m: at(0, 1.18, 0.17, { sx: 0.5, sy: 0.07, sz: 0.04 }) },
+    { geo: G.cyl6, color: coat, m: at(-0.3, 1.05, 0.06, { sx: 0.12, sy: 0.62, sz: 0.12, rz: 0.12, rx: -0.3 }) },
+    { geo: G.cyl6, color: coat, m: at(0.3, 1.1, 0.1, { sx: 0.12, sy: 0.6, sz: 0.12, rz: -0.1, rx: -0.6 }) },
+    // the head and the cap
+    { geo: G.sphere, color: skin, m: at(0, 1.68, 0, { s: 0.32 }) },
+    { geo: G.sphere, color: '#8a1f1f', m: at(0, 1.79, -0.01, { sx: 0.34, sy: 0.22, sz: 0.34 }) },
+    // the rungu at the left side, the torch held out in the right hand
+    { geo: G.cyl6, color: C.woodDark, m: at(-0.38, 0.78, 0.1, { sx: 0.05, sy: 0.6, sz: 0.05 }) },
+    { geo: G.sphere, color: C.woodDark, m: at(-0.38, 0.5, 0.1, { s: 0.13 }) },
+    { geo: G.sphere, color: skin, m: at(0.34, 0.86, 0.32, { s: 0.1 }) },
+    { geo: G.cyl6, color: '#2b2f33', m: at(0.34, 0.86, 0.42, { sx: 0.07, sy: 0.24, sz: 0.07, rx: Math.PI / 2 }) },
+  ];
+}
