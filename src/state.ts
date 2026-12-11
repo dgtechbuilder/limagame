@@ -179,6 +179,9 @@ export type Modal =
   | { kind: 'tractorGame' }
   /** Farm words: what every fertilizer, spray, tool and machine is, and the Farm basics lessons (src/learn) */
   | { kind: 'glossary'; tab?: GlossaryTab }
+  /** the Farm atlas: seeds, tools, machines, water and power, animals in 3D, each with its parts, lesson and quiz
+      (src/atlas); item: one subject on the shelf */
+  | { kind: 'atlas'; shelf?: AtlasShelf; item?: string }
   /** Special events: what is happening across the game world, the special days, the regions in need and the Donate
       page (src/events); region: the region to show */
   | { kind: 'events'; tab?: EventsTab; region?: RegionId }
@@ -263,6 +266,7 @@ export type MarketTab = 'sell' | 'restaurant' | 'nutrition' | 'sales';
 export type StoreTab = 'store' | 'harvest' | 'produce';
 /** the Farm words page: the Farm basics lessons, or one section of words (src/learn/glossary.ts) */
 export type GlossaryTab = 'basics' | SectionId;
+export type AtlasShelf = 'seeds' | 'tools' | 'machines' | 'water' | 'animals';
 /** Special events (src/events): happening now, the special days, the regions in need, the Donate page */
 export type EventsTab = 'now' | 'days' | 'regions' | 'donate';
 export type KakumaTab = 'about' | 'foods' | 'life' | 'donate';
