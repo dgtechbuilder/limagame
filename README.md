@@ -1545,6 +1545,9 @@ night with news opens a **morning dialog**: what was stolen or lost, its value, 
 a short looping picture of each line (`src/security/NightScene.tsx`): a mongoose running up the ramp into the coop, a
 thief walking off with a sack of hens, a cow led from the pen, a feverish cow, a dry trough. The pictures take turns;
 tapping a line shows its own. With motion turned down, each one stands still at its telling moment.
+The Security sidebar counts **safe nights in a row** (nothing lost to thieves or predators; a theft found again
+the same night still counts) and the best run so far, and three *Farm Moja* badges reward a run of 3, 10 and 30
+(`safe` in `src/achievements/model.ts`).
 The farm's lit lights already count as the solar security light, so Protect shows *Your farm lights do this* instead
 of selling it again. A guard dog whose food cannot be paid does not watch that night. A stolen thing found again
 names what found it (the community watch, the cow's brand and tag, or the tractor's GPS tracker). Crops and water
@@ -2165,7 +2168,7 @@ A reason to come back every day, and something won in every part of the game. Ev
   sound). Days in a row build the streak; a whole day missed starts it again. The day turns at the player's own
   midnight. Each day played has a reward to claim: 200 coins and 10 points on day 1, growing to 1,400 coins and
   70 points from day 7 on (`STREAK_REWARD`).
-- **Badges** (63), by part of the game: *Every day*, *Farm Moja*, *Six farms*, *Field rounds*, *Tractor*,
+- **Badges** (73), by part of the game: *Every day*, *Farm Moja*, *Six farms*, *Field rounds*, *Tractor*,
   *Tractor business*, *Climate*. Eleven **day-one badges** are easy firsts, one or two in each part (finish the first
   crop checks, do a farming task, buy in the Shop, collect the milk or eggs, finish the daily tidy-up, read a bed right, plant the farms, read
   a daily check right, finish a tractor drive, run a business day, earn a climate credit). The rest come in

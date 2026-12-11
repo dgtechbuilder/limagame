@@ -36,10 +36,20 @@ export interface SecurityState {
   cash: number;
   /** newest first, the last 14 nights */
   reports: NightReport[];
-  totals: { nights: number; thefts: number; lost: number; recovered: number; paid: number; spent: number };
+  totals: {
+    nights: number;
+    thefts: number;
+    lost: number;
+    recovered: number;
+    paid: number;
+    spent: number;
+    /** nights in a row with nothing lost to thieves or predators, and the longest such run */
+    safe: number;
+    bestSafe: number;
+  };
 }
 
-export const newSecurity = (): SecurityState => ({ owned: [], hired: [], crops: { cycle: 0, share: [] }, cash: 0, reports: [], totals: { nights: 0, thefts: 0, lost: 0, recovered: 0, paid: 0, spent: 0 } });
+export const newSecurity = (): SecurityState => ({ owned: [], hired: [], crops: { cycle: 0, share: [] }, cash: 0, reports: [], totals: { nights: 0, thefts: 0, lost: 0, recovered: 0, paid: 0, spent: 0, safe: 0, bestSafe: 0 } });
 export const securityOf = (x: Partial<SecurityState> | undefined): SecurityState => {
   const base = newSecurity();
   return { ...base, ...(x ?? {}), totals: { ...base.totals, ...(x?.totals ?? {}) }, crops: x?.crops ?? base.crops };
@@ -318,13 +328,24 @@ export function theftNight<S extends SecurityHost>(s: S, seed: string, cycleDay:
       events.push({ kind: x.target === 'predators' || x.target === 'birds' ? 'predator' : 'theft', text, value: value || undefined, tip, scene: SCENE[x.target] });
     }
   }
+  const safeNight = !events.some(e => e.kind === 'theft' || e.kind === 'predator');
   const t = next.trial;
   sec = securityOf(next.security);
   sec = {
     ...sec,
     cash: 0,
     crops: t ? { cycle: t.cycle, share: crops } : sec.crops,
-    totals: { ...sec.totals, nights: sec.totals.nights + 1, thefts: sec.totals.thefts + thefts, lost: sec.totals.lost + lost, recovered: sec.totals.recovered + recovered, paid: sec.totals.paid + paid },
+    totals: {
+      ...sec.totals,
+      nights: sec.totals.nights + 1,
+      thefts: sec.totals.thefts + thefts,
+      lost: sec.totals.lost + lost,
+      recovered: sec.totals.recovered + recovered,
+      paid: sec.totals.paid + paid,
+      // a safe night: nothing taken that stayed taken (a theft found again the same night still counts as safe)
+      safe: safeNight ? sec.totals.safe + 1 : 0,
+      bestSafe: Math.max(sec.totals.bestSafe, safeNight ? sec.totals.safe + 1 : 0),
+    },
   };
   void date;
   return { state: { ...next, inventory, security: sec, tank: { ...tank, herd } }, events, paid };
