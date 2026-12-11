@@ -2427,7 +2427,9 @@ player's saved game or events.
 ## Performance on low-cost phones
 
 - Field rounds are a separate chunk (about 17 KB compressed) loaded when opened; they add about 3 KB to the first load.
-- The first screen needs about **340 KB** of compressed code (React and the game's rules); it does not wait for the farm art.
+- The first screen needs about **430 KB** of compressed code (React and the game's rules); it does not wait for the farm art.
+  The menu's own pages (Settings, Climate, Achievements, Partners, the glossary) are separate chunks, about 55 KB
+  compressed together, fetched once the farm is up or when first opened.
 - The farm map is **86 KB** at 1× and **194 KB** at 2× (phones with sharp screens pick 2×).
 - All first-session crop art is SVG drawn in code: no images to download.
 - Checked with the CPU slowed 6×: taps respond in 0.3–0.6 s and the crop-recovery animation holds ~60 fps.
