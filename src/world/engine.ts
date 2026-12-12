@@ -614,7 +614,7 @@ export class FarmWorld {
     // the lighting look (Settings → Display → Lighting, src/lighting): applied with the day or night (applyLighting),
     // and again whenever the player picks another
     this.fill = fillLight(this.sun);
-    this.rig = { scene: this.scene, renderer: this.renderer, hemi, sun: this.sun, fill: this.fill };
+    this.lightRig = { scene: this.scene, renderer: this.renderer, hemi, sun: this.sun, fill: this.fill };
     this.offLighting = onLighting(id => {
       this.lighting = id;
       this.applyLighting();
@@ -1389,7 +1389,7 @@ export class FarmWorld {
 
   private lighting: LightingId = getLighting();
   private fill: THREE.DirectionalLight;
-  private rig: Rig;
+  private lightRig: Rig;
   private offLighting: () => void;
   /** the glow look's halos: over the task arrow, at each lamp's bulb and at the farmhouse windows (made when first shown) */
   private halos: { arrow: THREE.Sprite; lamps: THREE.Sprite[]; windows: THREE.Sprite[]; mats: THREE.SpriteMaterial[] } | null = null;
@@ -1398,7 +1398,7 @@ export class FarmWorld {
   private applyLighting() {
     const n = this.nightOn;
     const look = applyLook(
-      this.rig,
+      this.lightRig,
       {
         sky: n ? '#8ea2d8' : '#ffffff',
         ground: n ? '#1d2a1c' : '#8fb83a',
@@ -3817,7 +3817,7 @@ export class FarmWorld {
       sc.top = 26;
       sc.bottom = -26;
       sc.updateProjectionMatrix();
-      if (this.fill.parent) placeFill(this.rig, lookOf(this.lighting));
+      if (this.fill.parent) placeFill(this.lightRig, lookOf(this.lighting));
       return;
     }
     const a = this.camAt;
@@ -3825,7 +3825,7 @@ export class FarmWorld {
     this.camera.lookAt(a.x, 0.4, a.z + 0.6);
     this.sun.position.set(a.x - 9, 22, a.z + 9);
     this.sun.target.position.set(a.x, 0, a.z);
-    if (this.fill.parent) placeFill(this.rig, lookOf(this.lighting));
+    if (this.fill.parent) placeFill(this.lightRig, lookOf(this.lighting));
   }
 }
 
