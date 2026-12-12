@@ -61,6 +61,7 @@ iPhone, *Add to Home screen* runs it full screen like an app.
 - [Money: savings, investments and profit](#money-savings-investments-and-profit)
 - [The power system](#the-power-system)
 - [Night mode](#night-mode)
+- [Lighting looks](#lighting-looks)
 - [Tracking and the sustainability score](#tracking-and-the-sustainability-score)
 - [The tractor screen](#the-tractor-screen)
 - [The coop and the cow shed](#the-coop-and-the-cow-shed)
@@ -243,6 +244,8 @@ src/
     photos-lite/           their light copies for Data saver (scripts/lite-photos.py)
   world/                   the 3D farm world (see below): field.ts the work by hand and the task card (no three.js),
                            engine.ts the scene, models.ts the low-poly models, toon.ts the cel shading, World.tsx the HUD
+  lighting/                lighting looks (see Lighting looks): looks.ts the four looks and the saved choice (no three.js),
+                           three.ts the hook that lights a scene by a look, the rim shader term and the glow halo
   trials/                  the six farms (see below): model.ts holds every number; Trials.tsx the screens (loaded when
                            opened); samples.ts sample cycles for design review and the play-tests
   care/                    from Wakala Agent: the fix after a right call, the safety kit and product, follow-ups (data.ts),
@@ -1214,7 +1217,7 @@ its own sections. Every control works at once and is saved on the device; *Reset
 | **My farmer** | rename the farmer; change the look (the farm, the rounds and the HUD all follow) |
 | **Game** | *Character style*: Retro anime or Original · *Farm view*: 3D farm or Classic · *Read aloud*: speaks the guide's lines and the game's messages with the phone's voice (a Kenyan English voice when the phone has one), with a Test button · *Sound effects*: on or off, with a button to hear each one · *Upgrade messages*: the dialog after a storage upgrade, on or off |
 | **Sound** | *Mute* · *Overall volume*: every sound in the game, **2% to start** · *Music* · *Footsteps* (with *Grass* and *Soil* to hear one) · *Farm animals* (*Cluck*, *Moo*) · *Farm work* (*Cut*, *Build*, *Power*) · *Ambience* (*Fridge*, *Freezer*) · *Effects*: the reward cues and the tractor (*Ping*) · *Reset volume*. Each is a share of the overall volume (see [Music, footsteps and the farm animals](#music-footsteps-and-the-farm-animals)) |
-| **Display** | *Graphics*: Auto (shadows and a picture sized to the phone, lighter by itself if it slows down; see [Performance](#performance-on-low-cost-phones)), High (always shadows, the sharpest picture), Low (no shadows, 1× resolution) · *Reduce motion*: ends every animation and transition at once · *Full screen* |
+| **Display** | *Graphics*: Auto (shadows and a picture sized to the phone, lighter by itself if it slows down; see [Performance](#performance-on-low-cost-phones)), High (always shadows, the sharpest picture), Low (no shadows, 1× resolution) · *Lighting*: Flat, Key light, Fill + rim or Glow + fog (see [Lighting looks](#lighting-looks)) · *Reduce motion*: ends every animation and transition at once · *Full screen* |
 | **Home screen** | which of the farm's buttons show, each with *Hide* / *Show*, plus *Hide all* and *Show all*. Side buttons: Mission, Shop, Water tank, Climate, Partners · top of the screen: the day counter, Points · daily chips and notes: Animal chores, Daily tidy-up, Climate-smart drill, Farm basics lesson, Today's build, Carrying and riding. Settings, Menu, the money, the tractor and the next task always stay, and anything hidden is still in the Main menu. The left and right button columns close up over a hidden button. The list is `src/hud/prefs.ts` |
 | **Controller** | the controllers connected, by name and make · *Use a controller*: on or off · *Button names*: Auto (as printed on the controller in use), Xbox, PlayStation or Nintendo · *Confirm button*: Bottom (Xbox, PlayStation) or Right (Nintendo style) · *Stick dead zone*: Small, Medium or Large · *Rumble* · a chart of every button, lit while held · *Set up buttons*: press each button in turn, for a controller the browser does not know (see [Game controllers](#game-controllers)) |
 | **Help & data** | How the farm works · Page addresses (what the address after the `#` does, with this page's) · Design review · Reset progress (asks twice) |
@@ -1863,6 +1866,28 @@ of the game:
 *Night*. At night the sky goes dark blue, the moon lights the farm, the farmer carries a lantern, the farmhouse windows
 glow, and once the power system's lights are lit the poles light the paths (`setNight`, `setPower` in the engine).
 There is no night chip on the farm's HUD: its place beside the money holds the sustainability score (below).
+
+## Lighting looks
+
+**Settings › Display › Lighting** picks one of four looks for the 3D farm, the same four (ids, labels, order) as every
+Kunta Content web game. The choice is kept on the device under `lima-lighting` (not in the save, so *Reset progress*
+keeps it); anything unknown there opens in Key light. `src/lighting/looks.ts` is the table (`LIGHTING_LOOKS`,
+`getLighting()`, `setLighting(id)`, `onLighting(fn)`); `src/lighting/three.ts` has `applyLook`, the hook a scene calls.
+Every value is a share of the scene's own light, so one table fits the day, the night and the shop floor.
+
+| Look | On the farm |
+| --- | --- |
+| **Flat** (`flat`) | the sky light alone, the same from every side, no sun, no shadow map, no fog: the clearest and cheapest |
+| **Key light** (`key`, the default) | the sun from the upper left with cast shadows over the bright sky light, and the far-edge fade: exactly the farm as it was lit before the choice existed |
+| **Fill + rim** (`rim`) | a softer sun with lighter shadows, a raised sky light, a cool shadowless fill light from the other side, and a warm fresnel rim on the farmer, the animals, the tractor and the things to pick up (`withRim` on `models.ts`'s `lam` materials; shared uniforms, so switching rebuilds nothing) |
+| **Glow + fog** (`glow`) | the task arrow lights up and wears a soft halo; at night the lit lamp bulbs and the farmhouse windows do too; a warm haze tints the far side of the farm and the sky behind it (the farmer, about 17 units from the camera, stays under 10% haze) |
+
+Cost on low-cost phones: the glow is a cached 64 px halo texture on a few additive sprites, not a bloom pass; on *Low*
+graphics only the arrow's halo is drawn and there are no shadows in any look; fog stays linear in every look (Flat
+pushes it out of reach instead of removing it), so a switch only recompiles shaders when the fill light or the shadows
+come or go. The shop floor (`src/shop/scene.ts`) takes the look as it opens. The Seed Atlas viewer keeps its own
+studio rig, and the mini farm, the tractor screens and the business drive are drawn in 2D, so they are not relit.
+`tests/lighting.spec.ts` checks the table, the saving and each look in the game.
 
 ## Tracking and the sustainability score
 
