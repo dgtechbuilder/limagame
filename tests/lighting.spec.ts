@@ -140,13 +140,16 @@ const settings = (page: Page) => page.getByRole('dialog', { name: 'Settings' });
 test('Settings → Display → Lighting: each look relights the farm at once, with no errors, and is kept', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
+  // a rim term that no longer fits three's shaders shows as a program error in the console
+  page.on('console', m => m.type() === 'error' && /WebGLProgram|Shader Error/i.test(m.text()) && errors.push(m.text()));
   await boot(page);
   await scenario(page, 'tractor');
-  // Key light to start, the farm as always lit (graphics on High, so the shadows are on whatever the machine)
+  // Key light to start, the farm as always lit (graphics on High, so the shadows are on whatever the machine; always
+  // day, so the test machine's clock does not bring the night light)
   await page.evaluate(() => {
     const w = window as unknown as { __lima: { dispatch: (a: object) => void }; __limaWorld?: unknown; __oldWorld?: unknown };
     w.__oldWorld = w.__limaWorld;
-    w.__lima.dispatch({ type: 'settings', patch: { graphics: 'high' } });
+    w.__lima.dispatch({ type: 'settings', patch: { graphics: 'high', night: 'day' } });
   });
   // the farm is rebuilt for the new graphics setting
   await page.waitForFunction(() => {
@@ -154,6 +157,7 @@ test('Settings → Display → Lighting: each look relights the farm at once, wi
     return !!w.__limaWorld && w.__limaWorld !== w.__oldWorld;
   });
   await expect.poll(async () => (await lit(page)).shadows).toBe(true);
+  await expect.poll(async () => (await lit(page)).ambient).toBeCloseTo(1.55);
   const start = await lit(page);
   expect(start.look).toBe('key');
   expect(start.ambient).toBeCloseTo(1.55);
