@@ -21,6 +21,7 @@ import { linkLabel, lowData, onNetChange, online, slowLink } from '../net/connec
 import { keptStatus, onWarm, warmGame, type KeptStatus } from '../net/offline';
 import { HUD_GROUPS, HUD_KEYS, hudHiddenCount, hudShown } from '../hud/prefs';
 import { clearSave, initialState, replaceSave, type Action, type GameState, type Settings, type SettingsTab } from '../state';
+import { LANGS, tr } from '../i18n/lang';
 import { cleanCode, cloudEnabled, cloudPlayerId, cloudRestore, adoptPlayer, type RestoreResult } from '../net/cloud';
 
 /* Settings: a full page with eight sections. Every control changes the game straight away and is kept on this device.
@@ -210,6 +211,9 @@ function GameTab({ s, dispatch, set }: Props & { set: (p: Partial<Settings>) => 
   const voiceOk = canSpeak();
   return (
     <div className="set-rows">
+      <Row title={`🌍 ${tr('Language')}`} body={tr('Kiswahili covers the start of the game and the main menu so far. The rest is in English for now.')}>
+        <Seg label={tr('Language')} value={st.lang ?? 'en'} onChange={lang => set({ lang })} options={LANGS.map(l => ({ id: l.id, label: l.name }))} />
+      </Row>
       <Row title="Country and money" body={`Money is shown in ${countryOf(st.country).currency.name}: you have ${money(s.coins)}.`}>
         <select className="set-select" aria-label="Country" value={st.country} onChange={e => set({ country: e.target.value })}>
           {COUNTRIES.map(c => (

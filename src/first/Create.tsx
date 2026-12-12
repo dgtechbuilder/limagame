@@ -5,6 +5,7 @@ import { initialState } from '../state';
 import { GoldButton } from '../components/ui';
 import { FarmerFigure, FarmerPortrait } from './art';
 import { LOOKS, NAME_SUGGESTIONS } from './data';
+import { LANGS, lang, tf, tr, type Lang } from '../i18n/lang';
 import { PlankArt } from '../components/Lima';
 
 const clean = (raw: string) => {
@@ -14,7 +15,7 @@ const clean = (raw: string) => {
 
 /** The first screen a new player sees: name a farmer and pick a look, then say which country they farm in (it sets
     the currency money is shown in). */
-export function CreateFarmer({ onDone, country: startCountry }: { onDone: (name: string, look: number, country: string) => void; country?: string }) {
+export function CreateFarmer({ onDone, country: startCountry, onLang }: { onDone: (name: string, look: number, country: string) => void; country?: string; onLang?: (l: Lang) => void }) {
   const [name, setName] = useState('');
   const [look, setLook] = useState(0);
   const [step, setStep] = useState<'farmer' | 'country'>('farmer');
@@ -56,24 +57,34 @@ export function CreateFarmer({ onDone, country: startCountry }: { onDone: (name:
             Karibu TemoLima
           </span>
         </div>
+        {onLang && (
+          <div className="lang-switch" role="radiogroup" aria-label="Language · Lugha">
+            <span aria-hidden="true">🌍</span>
+            {LANGS.map(l => (
+              <button type="button" role="radio" aria-checked={lang() === l.id} key={l.id} className={lang() === l.id ? 'is-on' : ''} onClick={() => onLang(l.id)}>
+                {l.name}
+              </button>
+            ))}
+          </div>
+        )}
 
         {step === 'farmer' ? (
           <>
         <label className="create-label" htmlFor="farmer-name">
-          Name your farmer
+          {tr('Name your farmer')}
         </label>
         <input
           id="farmer-name"
           className="name-input"
           value={name}
           onChange={e => setName(clean(e.target.value))}
-          placeholder="Type a name"
+          placeholder={tr('Type a name')}
           autoComplete="off"
           autoCapitalize="words"
           enterKeyHint="go"
           maxLength={14}
         />
-        <div className="chips" role="group" aria-label="Name ideas">
+        <div className="chips" role="group" aria-label={tr('Name ideas')}>
           {NAME_SUGGESTIONS.map(n => (
             <button type="button" key={n} className={`name-chip${name === n ? ' is-on' : ''}`} onClick={() => setName(n)}>
               {n}
@@ -82,24 +93,24 @@ export function CreateFarmer({ onDone, country: startCountry }: { onDone: (name:
         </div>
 
         <p className="create-label" style={{ marginTop: 14 }}>
-          Pick a look
+          {tr('Pick a look')}
         </p>
-        <div className="looks" role="radiogroup" aria-label="Looks">
+        <div className="looks" role="radiogroup" aria-label={tr('Looks')}>
           {LOOKS.map((l, i) => (
-            <button type="button" role="radio" aria-checked={look === i} aria-label={`Look ${i + 1}`} key={i} className={`look-btn${look === i ? ' is-on' : ''}`} onClick={() => setLook(i)}>
+            <button type="button" role="radio" aria-checked={look === i} aria-label={tf('Look {n}', { n: i + 1 })} key={i} className={`look-btn${look === i ? ' is-on' : ''}`} onClick={() => setLook(i)}>
               <FarmerPortrait look={l} size={50} />
             </button>
           ))}
         </div>
 
-        <GoldButton font={13} height={40} style={{ position: 'absolute', left: 30, right: 30, bottom: 20, opacity: ready ? 1 : 0.5 }} onClick={submit} ariaLabel="Next">
-          Next
+        <GoldButton font={13} height={40} style={{ position: 'absolute', left: 30, right: 30, bottom: 20, opacity: ready ? 1 : 0.5 }} onClick={submit} ariaLabel={tr('Next')}>
+          {tr('Next')}
         </GoldButton>
           </>
         ) : (
           <>
             <p className="create-label" id="country-label">
-              Where do you farm?
+              {tr('Where do you farm?')}
             </p>
             <div className="countries" role="radiogroup" aria-labelledby="country-label">
               {COUNTRIES.map(c => (
@@ -107,22 +118,30 @@ export function CreateFarmer({ onDone, country: startCountry }: { onDone: (name:
                   <span className="country-flag" aria-hidden="true">
                     {c.flag}
                   </span>
-                  <span className="country-name">{c.name}</span>
+                  <span className="country-name">{tr(c.name)}</span>
                 </button>
               ))}
             </div>
             <p className="country-note" aria-live="polite">
-              Money is shown in <b>{picked.currency.name}</b>. You start with <b>{moneyIn(initialState.coins, picked.currency)}</b>.
+              {tr('Money is shown in')} <b>{tr(picked.currency.name)}</b>. {tr('You start with')} <b>{moneyIn(initialState.coins, picked.currency)}</b>.
             </p>
             <p className="country-farm" aria-live="polite">
-              On your farm: <b>{farm.cows.name}</b> cows, <b>{farm.hens.name}</b> hens, <b>{farm.fish.name}</b>, <b>{farm.greens}</b> and trees native to <b>{farm.regionName}</b>.
+              {lang() === 'sw' ? (
+                <>
+                  Shambani kwako: ng'ombe wa <b>{farm.cows.name}</b>, kuku wa <b>{farm.hens.name}</b>, <b>{farm.fish.name}</b>, <b>{farm.greens}</b> na miti ya asili ya <b>{tr(farm.regionName)}</b>.
+                </>
+              ) : (
+                <>
+                  On your farm: <b>{farm.cows.name}</b> cows, <b>{farm.hens.name}</b> hens, <b>{farm.fish.name}</b>, <b>{farm.greens}</b> and trees native to <b>{farm.regionName}</b>.
+                </>
+              )}
             </p>
             <div className="create-actions">
               <button type="button" className="create-back" onClick={() => setStep('farmer')}>
-                ‹ Back
+                ‹ {tr('Back')}
               </button>
-              <GoldButton font={13} height={40} style={{ flex: 1 }} onClick={submit} ariaLabel="Twende! Let's go">
-                Twende! Let's go
+              <GoldButton font={13} height={40} style={{ flex: 1 }} onClick={submit} ariaLabel={tr("Twende! Let's go")}>
+                {tr("Twende! Let's go")}
               </GoldButton>
             </div>
           </>

@@ -70,6 +70,7 @@ import { reviewing, useGame } from './state';
 import { pathOf } from './route';
 import { setCountry } from './money';
 import { setPlace } from './region/model';
+import { setLang, tr } from './i18n/lang';
 import { fitScale } from './fit';
 
 
@@ -140,6 +141,8 @@ export default function App() {
   setCountry(s.settings.country);
   // and what grows and lives on the farm is that country's (src/region): crops, greens, breeds, native trees
   setPlace(s.settings.country);
+  // and the language every line is shown in (src/i18n): English, or Kiswahili
+  setLang(s.settings.lang);
   // Data saver (Settings → Display; src/net/connection.ts): set before anything below picks a picture
   setDataPref(s.settings.data);
   const goHome = () => dispatch({ type: 'home' });
@@ -369,15 +372,15 @@ export default function App() {
               !s.roundsOpen && !s.trialsOpen && !s.bizOpen && <FarmScene s={s} dispatch={dispatch} />
             )}
             {s.roundsOpen ? (
-              <LoadGuard onBack={goHome}><Suspense fallback={<><FarmMap /><ActivityLoading full label="Opening the field rounds…" /></>}>
+              <LoadGuard onBack={goHome}><Suspense fallback={<><FarmMap /><ActivityLoading full label={tr("Opening the field rounds…")} /></>}>
                 <Rounds s={s} dispatch={dispatch} />
               </Suspense></LoadGuard>
             ) : s.trialsOpen ? (
-              <LoadGuard onBack={goHome}><Suspense fallback={<><FarmMap /><ActivityLoading full label="Opening Mission…" /></>}>
+              <LoadGuard onBack={goHome}><Suspense fallback={<><FarmMap /><ActivityLoading full label={tr("Opening Mission…")} /></>}>
                 <Trials s={s} dispatch={dispatch} />
               </Suspense></LoadGuard>
             ) : s.bizOpen ? (
-              <LoadGuard onBack={goHome}><Suspense fallback={<><FarmMap /><ActivityLoading full label="Opening the business…" /></>}>
+              <LoadGuard onBack={goHome}><Suspense fallback={<><FarmMap /><ActivityLoading full label={tr("Opening the business…")} /></>}>
                 <Business s={s} dispatch={dispatch} />
               </Suspense></LoadGuard>
             ) : null}
@@ -387,102 +390,102 @@ export default function App() {
         {m?.kind === 'menu' && <MainMenu s={s} dispatch={dispatch} />}
         {m?.kind === 'welcome' && <WelcomeModal s={s} dispatch={dispatch} />}
         {m?.kind === 'settings' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening settings…" />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr("Opening settings…")} />}>
             <SettingsPage s={s} dispatch={dispatch} tab={m.tab} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'climate' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening climate…" />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr("Opening climate…")} />}>
             <ClimatePage s={s} dispatch={dispatch} tab={m.tab} practice={m.practice} daily={m.daily} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'achievements' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening achievements…" />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr("Opening achievements…")} />}>
             <AchievementsPage s={s} dispatch={dispatch} tab={m.tab} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'partners' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening partners…" />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr("Opening partners…")} />}>
             <PartnersPage s={s} dispatch={dispatch} tab={m.tab} brand={m.brand} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'animals' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening the animals…" />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr("Opening the animals…")} />}>
             <AnimalsPage s={s} dispatch={dispatch} tab={m.tab} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'security' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening security…" />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr("Opening security…")} />}>
             <SecurityPage s={s} dispatch={dispatch} tab={m.tab} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'wallet' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening your wallet…" />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr("Opening your wallet…")} />}>
             <WalletPage s={s} dispatch={dispatch} tab={m.tab} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'finance' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening your money…" />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr("Opening your money…")} />}>
             <FinancePage s={s} dispatch={dispatch} tab={m.tab} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'checks' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening the farm checks…" />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr("Opening the farm checks…")} />}>
             <ChecksPage key={m.subject ?? 'all'} s={s} dispatch={dispatch} subject={m.subject} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'tracking' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening tracking…" />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr("Opening tracking…")} />}>
             <TrackingPage s={s} dispatch={dispatch} tab={m.tab} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'power' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening the power yard…" />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr("Opening the power yard…")} />}>
             <PowerPage s={s} dispatch={dispatch} tab={m.tab} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'market' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening the market…" />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr("Opening the market…")} />}>
             <MarketPage s={s} dispatch={dispatch} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'serve' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={m.shop === 'market' ? 'Opening the market…' : 'Opening the restaurant…'} />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr(m.shop === 'market' ? 'Opening the market…' : 'Opening the restaurant…')} />}>
             <ShopFloor key={m.shop} s={s} dispatch={dispatch} kind={m.shop} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'tractorGame' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening the tractor game…" />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr("Opening the tractor game…")} />}>
             <TractorGamePage dispatch={dispatch} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'greenhouse' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening the greenhouse…" />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr("Opening the greenhouse…")} />}>
             <GreenhousePage s={s} dispatch={dispatch} bed={m.bed} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'forest' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening the mini forest…" />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr("Opening the mini forest…")} />}>
             <ForestPage s={s} dispatch={dispatch} tab={m.tab ?? 'tree'} plant={m.plant} tree={m.tree} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'fish' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening the fish pond…" />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr("Opening the fish pond…")} />}>
             <FishPondPage s={s} dispatch={dispatch} tab={m.tab} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'storehouse' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening the storehouse…" />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr("Opening the storehouse…")} />}>
             <StorehousePage s={s} dispatch={dispatch} tab={m.tab ?? 'store'} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'events' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening special events…" />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr("Opening special events…")} />}>
             <EventsPage s={s} dispatch={dispatch} tab={m.tab} region={m.region} />
           </Suspense></LoadGuard>
         )}
         {m?.kind === 'kakuma' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening the Kakuma event…" />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr("Opening the Kakuma event…")} />}>
             <KakumaPage s={s} dispatch={dispatch} tab={m.tab} />
           </Suspense></LoadGuard>
         )}
@@ -499,7 +502,7 @@ export default function App() {
         {m?.kind === 'loan' && <LoanModal s={s} dispatch={dispatch} view={m.view} />}
         {m?.kind === 'training' && <TrainingModal s={s} dispatch={dispatch} />}
         {m?.kind === 'glossary' && (
-          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label="Opening the glossary…" />}>
+          <LoadGuard onBack={goHome}><Suspense fallback={<ActivityLoading label={tr("Opening the glossary…")} />}>
             <GlossaryPage key={m.tab ?? 'basics'} s={s} dispatch={dispatch} tab={m.tab} />
           </Suspense></LoadGuard>
         )}

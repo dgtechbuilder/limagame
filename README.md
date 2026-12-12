@@ -2612,7 +2612,9 @@ kept with the run for 14 days.
   with six check days, the last row would have only two days of care before harvest.
 - **Art styles**: the farm and UI are the painted Figma art; the first-session crops and the farmer are
   drawn flat in code.
-- **Language**: English with a little Swahili (*Karibu*, *Twende*, shamba, sukuma wiki). Full Swahili is not done.
+- **Language**: English, with a little Swahili (*Karibu*, *Twende*, shamba, sukuma wiki). A **Kiswahili** version is started (🌍 on the Create your farmer card, and Settings → Game → Language): the start of the game (creating the farmer, the story so far, the farm map, the farm update and the crop checks), the main menu and the loading screens. Everything else stays in English until it is translated. Read aloud uses a Swahili voice when the phone has one, and is quiet otherwise.
+  - How it works: `src/i18n/lang.ts` keeps the language; `tr(english)` gives the line in it and `tf(english, values)` fills in `{name}`-style parts. Translations are in `src/i18n/sw.ts`, keyed by the English line. A line with no translation shows in English.
+  - Checking: the Kiswahili was written for a first version and has **not yet been checked by a native speaker**. `docs/kiswahili-review.csv` lists every line (where it shows, English, Kiswahili, and a Corrections column). After changing `sw.ts`, run `npx tsx scripts/kiswahili-sheet.ts` to write the sheet again. `tests/kiswahili.spec.ts` checks that every covered line has Kiswahili with the same `{…}` parts, and that the sheet is up to date.
 - **Messages** shows a reminder to check every bed; there is no inbox yet.
 - The faint 5% pattern texture on the cream panels in Figma is omitted.
 - **From Wakala Agent**, waiting on a decision: the fix lessons, products, follow-up days and Mama Achieng's lines

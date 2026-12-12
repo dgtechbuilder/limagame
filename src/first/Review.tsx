@@ -12,6 +12,7 @@ import { Field, FIELD_H, FIELD_W, FarmerFigure, PartArt, rowGeometry } from './a
 import { CALLS, PART_LABELS, savedLine, say, stakeLine, type Call, type Look, type PartId, type ShambaReview } from './data';
 import { track } from './track';
 import { Confetti } from '../minigames/fun';
+import { tf, tr } from '../i18n/lang';
 import { PlankArt } from '../components/Lima';
 
 /* One review, driven entirely by a ShambaReview record:
@@ -182,7 +183,7 @@ export function CallIcon({ id }: { id: Call }) {
 function Pic({ shamba, part, ring = false, credit = false }: { shamba: ShambaReview; part: PartId; ring?: boolean; credit?: boolean }) {
   const key = shamba.photos?.[part];
   const photo = key ? photoByKey(key) : undefined;
-  if (photo) return <PhotoPicture photo={photo} alt={`${PART_LABELS[part]}: a real photo`} clue={ring} credit={credit} />;
+  if (photo) return <PhotoPicture photo={photo} alt={tf('{part}: a real photo', { part: tr(PART_LABELS[part]) })} clue={ring} credit={credit} />;
   return <PartArt part={part} crop={shamba.crop} cond={shamba.condition} problemRows={shamba.problemRows} rows={shamba.rows} ring={ring} />;
 }
 
@@ -280,29 +281,29 @@ export function Review({
   let line: ReactNode = '';
   let action: { label: string; onClick: () => void; aria?: string } | undefined;
   if (zoom) {
-    line = shamba.captions[zoom];
-    action = allSeen || step !== 'look' ? { label: 'Done looking', onClick: () => setZoom(null) } : { label: 'Next part', onClick: () => nextPart && openPart(nextPart) };
+    line = t(shamba.captions[zoom]);
+    action = allSeen || step !== 'look' ? { label: tr('Done looking'), onClick: () => setZoom(null) } : { label: tr('Next part'), onClick: () => nextPart && openPart(nextPart) };
   } else if (step === 'look') {
-    line = allSeen ? t('Now find the rows that look wrong, {name}.') : seen.length === 0 ? t(shamba.intro ?? (full ? 'Look at each part of your shamba, {name}. Tap the glowing one.' : 'Same as before, {name}: look at every part first.')) : full ? 'Good. Tap the next glowing picture.' : `${PARTS.length - seen.length} more to look at.`;
-    if (allSeen) action = { label: 'Spot the problem', onClick: () => setStep('spot') };
+    line = allSeen ? t('Now find the rows that look wrong, {name}.') : seen.length === 0 ? t(shamba.intro ?? (full ? 'Look at each part of your shamba, {name}. Tap the glowing one.' : 'Same as before, {name}: look at every part first.')) : full ? tr('Good. Tap the next glowing picture.') : tf('{n} more to look at.', { n: PARTS.length - seen.length });
+    if (allSeen) action = { label: tr('Spot the problem'), onClick: () => setStep('spot') };
   } else if (step === 'spot') {
-    line = found ? 'You found it!' : misses === 0 ? t('Tap the rows that look wrong, {name}.') : full ? (misses >= 2 ? 'Those rows are fine. Look where leaves are pale and torn.' : 'Those rows are fine. Compare the leaves.') : misses >= 3 ? 'Compare the back rows with the front.' : 'Those look fine. Look again.';
+    line = tr(found ? 'You found it!' : misses === 0 ? t('Tap the rows that look wrong, {name}.') : full ? (misses >= 2 ? 'Those rows are fine. Look where leaves are pale and torn.' : 'Those rows are fine. Compare the leaves.') : misses >= 3 ? 'Compare the back rows with the front.' : 'Those look fine. Look again.');
   } else if (step === 'judge') {
     line = t("What's wrong in those rows, {name}?");
   } else if (step === 'right') {
-    line = phase === 0 ? t(shamba.right) : shamba.practice;
+    line = phase === 0 ? t(shamba.right) : t(shamba.practice);
   } else if (step === 'wrong') {
     line = t(shamba.clue.text);
     action = shamba.retry
       ? {
-          label: 'Try the back maize',
+          label: tr('Try the back maize'),
           onClick: () => {
             track('review_failed', { shamba: shamba.id, call: wrongCall });
             onFailed();
           },
         }
       : {
-          label: 'Judge again',
+          label: tr('Judge again'),
           onClick: () => {
             track('review_failed', { shamba: shamba.id, call: wrongCall });
             setStep('judge');
@@ -341,10 +342,10 @@ export function Review({
         </p>
       )}
 
-      <ol className="review-steps" aria-label="Review steps">
+      <ol className="review-steps" aria-label={tr('Review steps')}>
         {steps.map(([, label], i) => (
           <li key={label} className={i === stepAt ? (step === 'wrong' ? 'is-wrong' : 'is-now') : i < stepAt ? 'is-done' : ''}>
-            {label}
+            {tr(label)}
           </li>
         ))}
       </ol>
@@ -358,13 +359,13 @@ export function Review({
                 key={p}
                 className={`part-tile${full && p === nextPart ? ' is-next' : ''}${seen.includes(p) ? ' is-seen' : ''}`}
                 onClick={() => openPart(p)}
-                aria-label={`Look at ${PART_LABELS[p]}`}
+                aria-label={tf('Look at {part}', { part: tr(PART_LABELS[p]) })}
               >
                 <span className="part-img">
                   <Pic shamba={shamba} part={p} />
                 </span>
                 <span className="part-label">
-                  {PART_LABELS[p]} {seen.includes(p) && <CheckBadge size={12} />}
+                  {tr(PART_LABELS[p])} {seen.includes(p) && <CheckBadge size={12} />}
                 </span>
               </button>
             ))}
@@ -377,7 +378,7 @@ export function Review({
             viewBox={`0 0 ${FIELD_W} ${FIELD_H}`}
             style={{ position: 'absolute', left: step === 'right' ? 70 : 143, top: 4, width: 552, height: 239 }}
             role={step === 'spot' ? 'group' : 'img'}
-            aria-label={step === 'spot' ? 'The shamba. Tap the rows that look wrong.' : 'The shamba recovering'}
+            aria-label={tr(step === 'spot' ? 'The shamba. Tap the rows that look wrong.' : 'The shamba recovering')}
           >
             <g className="heal-from" style={{ opacity: step === 'right' && phase >= 1 ? 0 : 1 }}>
               <Field crop={shamba.crop} cond={shamba.condition} problemRows={shamba.problemRows} rows={shamba.rows} seed={7} />
@@ -409,7 +410,7 @@ export function Review({
                       const p = pt.matrixTransform(svg.getScreenCTM()!.inverse());
                       tapRow(i, p.x, p.y);
                     }}
-                    aria-label={`Row ${i + 1} from the front`}
+                    aria-label={tf('Row {n} from the front', { n: i + 1 })}
                     role="button"
                   />
                 );
@@ -449,7 +450,7 @@ export function Review({
           <>
             <div className="judge-thumbs">
               {PARTS.map(p => (
-                <button type="button" key={p} className="part-tile small" onClick={() => setZoom(p)} aria-label={`Look again at ${PART_LABELS[p]}`}>
+                <button type="button" key={p} className="part-tile small" onClick={() => setZoom(p)} aria-label={tf('Look again at {part}', { part: tr(PART_LABELS[p]) })}>
                   <span className="part-img">
                     <Pic shamba={shamba} part={p} />
                   </span>
@@ -460,7 +461,7 @@ export function Review({
               {CALLS.map(c => (
                 <button type="button" key={c.id} className="call-btn" onClick={() => judge(c.id)}>
                   <CallIcon id={c.id} />
-                  <span>{c.label}</span>
+                  <span>{tr(c.label)}</span>
                 </button>
               ))}
             </div>
@@ -473,7 +474,7 @@ export function Review({
               <Pic shamba={shamba} part={shamba.clue.part} ring credit />
             </div>
             <div className="wrong-note">
-              <p className="wrong-title">Not quite, {name}.</p>
+              <p className="wrong-title">{t('Not quite, {name}.')}</p>
               <svg viewBox="-40 -100 80 104" width={92} height={120} aria-hidden="true">
                 <FarmerFigure look={look} />
               </svg>
@@ -483,11 +484,11 @@ export function Review({
       </div>
 
       {zoom && (
-        <div className="abs zoom" style={{ inset: 0 }} onClick={() => setZoom(null)} role="dialog" aria-label={PART_LABELS[zoom]}>
+        <div className="abs zoom" style={{ inset: 0 }} onClick={() => setZoom(null)} role="dialog" aria-label={tr(PART_LABELS[zoom])}>
           <div className="zoom-art" onClick={e => e.stopPropagation()}>
             <CloseX onClick={() => setZoom(null)} />
             <Pic shamba={shamba} part={zoom} credit />
-            <span className="zoom-label">{PART_LABELS[zoom]}</span>
+            <span className="zoom-label">{tr(PART_LABELS[zoom])}</span>
           </div>
         </div>
       )}

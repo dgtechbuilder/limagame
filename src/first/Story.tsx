@@ -10,6 +10,7 @@ import { greensShort } from '../region/model';
 import { ksh, say, STORY, STORY_CHORE_S, STORY_STEP_S, type Cheer, type Look, type StoryChore, type StoryPage } from './data';
 import { track } from './track';
 import { sfx } from '../sfx';
+import { tf, tr } from '../i18n/lang';
 import { PlankArt } from '../components/Lima';
 
 /* The story so far: three pages between naming the farmer and the first walk, each with something to do.
@@ -47,10 +48,10 @@ const SEEDS: { id: Seed; name: string; bed: string }[] = [
   {
     id: 'kale',
     get name() {
-      return `${cap(greensShort())} seeds`;
+      return tf('{Greens} seeds', { Greens: cap(greensShort()) });
     },
     get bed() {
-      return `${cap(greensShort())} bed`;
+      return tf('{Greens} bed', { Greens: cap(greensShort()) });
     },
   },
 ];
@@ -146,7 +147,7 @@ export function Story({ name, look, page: at, onPage, onDone }: { name: string; 
   const caredAll = !page.morning || p.cared.length >= page.morning.chores.length;
 
   const ready = !cheer && (page.id === 'bought' ? p.signed && caredAll : page.id === 'failed' ? p.summed : p.flipped.length === (page.mistakes?.length ?? 0));
-  const waiting = page.id === 'bought' ? (p.signed ? 'Do the morning work to go on' : 'Sign for your farm to go on') : page.id === 'failed' ? (p.steps < 3 ? 'Play each step of last season' : 'Press = to see how it went') : 'Tap each mistake to go on';
+  const waiting = tr(page.id === 'bought' ? (p.signed ? 'Do the morning work to go on' : 'Sign for your farm to go on') : page.id === 'failed' ? (p.steps < 3 ? 'Play each step of last season' : 'Press = to see how it went') : 'Tap each mistake to go on');
 
   const next = () => (last ? (track('story_done'), onDone()) : onPage(i + 1));
   const skip = () => (track('story_skipped', { page: page.id }), onDone());
@@ -154,13 +155,13 @@ export function Story({ name, look, page: at, onPage, onDone }: { name: string; 
   return (
     <div className="abs fs-screen" style={{ inset: 0 }}>
       <div className="abs" style={{ inset: 0, background: 'rgba(20,30,12,0.5)' }} />
-      <section className="fs-panel story-card" style={{ left: 40, top: 40, width: 794, height: 334 }} aria-label="The story so far" aria-roledescription="story">
+      <section className="fs-panel story-card" style={{ left: 40, top: 40, width: 794, height: 334 }} aria-label={tr('The story so far')} aria-roledescription="story">
         <div className="abs" style={{ left: 280, top: -22, width: 234, height: 58 }}>
           <PlankArt w={234} h={58} />
-          <h2 className="label abs story-title">{page.title}</h2>
+          <h2 className="label abs story-title">{t(page.title)}</h2>
         </div>
         <button type="button" className="story-skip" onClick={skip}>
-          Skip story
+          {tr('Skip story')}
         </button>
 
         <div key={page.id} className="story-art" aria-hidden="true">
@@ -172,14 +173,14 @@ export function Story({ name, look, page: at, onPage, onDone }: { name: string; 
                 <img src={photoSrc(ARMYWORM)} alt="" draggable={false} />
               </span>
               <span className="story-credit">
-                Photo: {ARMYWORM.author} · {ARMYWORM.license}
+                {tr('Photo')}: {ARMYWORM.author} · {ARMYWORM.license}
               </span>
             </>
           )}
         </div>
 
         {page.id === 'failed' && planting && (
-          <div className="story-plant" role="group" aria-label="Plant the season by hand">
+          <div className="story-plant" role="group" aria-label={tr('Plant the season by hand')}>
             {SEEDS.map(sd => {
               const sown = p.sown.includes(sd.id);
               return (
@@ -187,11 +188,11 @@ export function Story({ name, look, page: at, onPage, onDone }: { name: string; 
                   key={`bed-${sd.id}`}
                   type="button"
                   className={`story-bed is-${sd.id}${holding === sd.id ? ' is-ready' : ''}${sown ? ' is-sown' : ''}`}
-                  aria-label={sown ? `${sd.bed}: sown` : `${sd.bed}: tap to sow`}
+                  aria-label={tf(sown ? '{bed}: sown' : '{bed}: tap to sow', { bed: tr(sd.bed) })}
                   disabled={sown}
                   onClick={() => sowBed(sd.id)}
                 >
-                  {!sown && <span>{sd.bed}</span>}
+                  {!sown && <span>{tr(sd.bed)}</span>}
                 </button>
               );
             })}
@@ -203,13 +204,13 @@ export function Story({ name, look, page: at, onPage, onDone }: { name: string; 
                   key={`seed-${sd.id}`}
                   type="button"
                   className={`story-seed is-${sd.id}${holding === sd.id ? ' is-held' : ''}${turn && !holding ? ' is-turn' : ''}${sown ? ' is-used' : ''}`}
-                  aria-label={sd.name}
+                  aria-label={tr(sd.name)}
                   aria-pressed={holding === sd.id}
                   disabled={sown || !turn}
                   onClick={() => pickSeed(sd.id)}
                 >
                   <SeedBunch seed={sd.id} />
-                  <small>{sown ? 'Sown ✓' : sd.name}</small>
+                  <small>{sown ? tr('Sown') + ' ✓' : tr(sd.name)}</small>
                 </button>
               );
             })}
@@ -222,8 +223,8 @@ export function Story({ name, look, page: at, onPage, onDone }: { name: string; 
           ))}
           {page.deed && <Deed deed={page.deed} name={name} signed={p.signed} compact={p.signed && !!page.morning} onSign={() => (set({ signed: true }), track('story_signed'), celebrate(page.deed!.cheer))} />}
           {page.morning && p.signed && !(cheer && p.cared.length === 0) && (
-            <div className="story-care" role="group" aria-label="Morning work on the farm">
-              <p className="story-hint">{page.morning.intro}</p>
+            <div className="story-care" role="group" aria-label={tr('Morning work on the farm')}>
+              <p className="story-hint">{t(page.morning.intro)}</p>
               <div className="story-care-row">
                 {page.morning.chores.map(c => {
                   const done = p.cared.includes(c.id);
@@ -235,10 +236,10 @@ export function Story({ name, look, page: at, onPage, onDone }: { name: string; 
                       className={`story-step story-chore${done ? ' is-done' : ''}${on ? ' is-on' : ''}${!done && !on && !caring && !cheer ? ' is-turn' : ''}`}
                       disabled={done || !!caring || !!cheer}
                       onClick={() => setCaring(c.id)}
-                      aria-label={done ? `${c.button}: done` : c.button}
+                      aria-label={done ? tf('{task}: done', { task: tr(c.button) }) : tr(c.button)}
                     >
                       {on ? <ChoreRing /> : <span className="story-step-n" aria-hidden="true">{done ? '✓' : c.icon}</span>}
-                      {on ? c.doing : done ? c.done : c.button}
+                      {tr(on ? c.doing : done ? c.done : c.button)}
                     </button>
                   );
                 })}
@@ -255,12 +256,12 @@ export function Story({ name, look, page: at, onPage, onDone }: { name: string; 
               paused={!!cheer}
               summed={p.summed}
               onStep={k => (page.replay![k].plant ? (setPlanting(true), setHolding(null), set({ sown: [] })) : setRunning({ step: k, start: performance.now() }))}
-              onSum={() => (set({ summed: true }), track('story_sum'), sfx.action(), tell(`${page.sum!.done} ${ksh(page.ledger![2].ksh)} lost.`))}
+              onSum={() => (set({ summed: true }), track('story_sum'), sfx.action(), tell(`${tr(page.sum!.done)} ${tf('{money} lost.', { money: ksh(page.ledger![2].ksh) })}`))}
             />
           )}
           {page.mistakes && (
             <>
-              <p className="story-hint">{page.tapHint}</p>
+              <p className="story-hint">{page.tapHint && tr(page.tapHint)}</p>
               <ol className="story-mistakes">
                 {page.mistakes.map((m, k) => {
                   const open = p.flipped.includes(k);
@@ -273,15 +274,15 @@ export function Story({ name, look, page: at, onPage, onDone }: { name: string; 
                         onClick={() => {
                           if (open) return;
                           set({ flipped: [...p.flipped, k] });
-                          tell(`${m.what} ${m.lesson}`);
+                          tell(`${tr(m.what)} ${tr(m.lesson)}`);
                         }}
                       >
                         <span className="story-icon">
                           <CallIcon id={m.icon} />
                         </span>
                         <span>
-                          <s>{m.what}</s>
-                          {open ? <b>{m.lesson}</b> : <i>Tap to see what to do instead</i>}
+                          <s>{tr(m.what)}</s>
+                          {open ? <b>{tr(m.lesson)}</b> : <i>{tr('Tap to see what to do instead')}</i>}
                         </span>
                       </button>
                     </li>
@@ -293,19 +294,19 @@ export function Story({ name, look, page: at, onPage, onDone }: { name: string; 
         </div>
 
         <div className="story-foot">
-          <div className="story-dots" aria-label={`Page ${i + 1} of ${STORY.length}`} role="img">
+          <div className="story-dots" aria-label={tf('Page {n} of {of}', { n: i + 1, of: STORY.length })} role="img">
             {STORY.map((q, k) => (
               <span key={q.id} className={k === i ? 'is-on' : k < i ? 'is-done' : ''} />
             ))}
           </div>
           {i > 0 && (
             <button type="button" className="story-back" onClick={() => onPage(i - 1)}>
-              Previous
+              {tr('Previous')}
             </button>
           )}
           {ready ? (
-            <GoldButton font={13} height={40} style={{ minWidth: last ? 210 : 140, padding: '0 18px' }} onClick={next} ariaLabel={page.button}>
-              {page.button}
+            <GoldButton font={13} height={40} style={{ minWidth: last ? 210 : 140, padding: '0 18px' }} onClick={next} ariaLabel={tr(page.button)}>
+              {tr(page.button)}
             </GoldButton>
           ) : (
             !cheer && <span className="story-wait">{waiting}</span>
@@ -319,8 +320,8 @@ export function Story({ name, look, page: at, onPage, onDone }: { name: string; 
               <Burst />
               <p className="story-cheer-title">{t(cheer.title)}</p>
               <p className="story-cheer-line">{t(cheer.line)}</p>
-              <GoldButton font={13} height={38} style={{ minWidth: 170, marginTop: 6 }} onClick={() => (setCheer(null), track('story_cheer', { title: cheer.title }))} ariaLabel="Continue">
-                Continue
+              <GoldButton font={13} height={38} style={{ minWidth: 170, marginTop: 6 }} onClick={() => (setCheer(null), track('story_cheer', { title: cheer.title }))} ariaLabel={tr('Continue')}>
+                {tr('Continue')}
               </GoldButton>
             </div>
           </div>
@@ -342,10 +343,10 @@ function Deed({ deed, name, signed, compact, onSign }: { deed: NonNullable<Story
   }, [signed, shown, name.length]);
   return (
     <div className={`story-deed${signed ? ' is-signed' : ''}${compact ? ' is-compact' : ''}`}>
-      <span className="story-deed-title">{deed.title}</span>
+      <span className="story-deed-title">{tr(deed.title)}</span>
       <span className="story-deed-line">
-        <i>{deed.owner}</i>
-        <b className="story-sign" aria-label={signed ? name : 'not signed yet'}>
+        <i>{tr(deed.owner)}</i>
+        <b className="story-sign" aria-label={signed ? name : tr('not signed yet')}>
           {name.slice(0, shown)}
           {signed && shown < name.length && <span className="story-pen" aria-hidden="true" />}
         </b>
@@ -354,7 +355,7 @@ function Deed({ deed, name, signed, compact, onSign }: { deed: NonNullable<Story
         <span className="story-deed-done">{say(deed.done, name)}</span>
       ) : (
         <button type="button" className="story-do" onClick={onSign}>
-          ✍ {deed.button}
+          ✍ {tr(deed.button)}
         </button>
       )}
     </div>
@@ -403,7 +404,7 @@ function Replay({
             <li key={st.id}>
               <button type="button" className={`story-step${done ? ' is-done' : ''}${turn ? ' is-turn' : ''}${on ? ' is-on' : ''}`} disabled={!turn} onClick={() => onStep(k)}>
                 {on && !planting ? <Ring frac={frac} /> : <span className="story-step-n">{done ? '✓' : k + 1}</span>}
-                {st.button}
+                {tr(st.button)}
               </button>
             </li>
           );
@@ -415,35 +416,35 @@ function Replay({
         </p>
       )}
       {/* after the harvest and its pop-up: the season's financial result */}
-      {steps >= 3 && !paused && <p className="story-sum-title">{page.sum!.title}</p>}
+      {steps >= 3 && !paused && <p className="story-sum-title">{tr(page.sum!.title)}</p>}
       {steps >= 3 && !paused && (
-        <div className="story-sum" aria-label="The season's sum">
+        <div className="story-sum" aria-label={tr("The season's sum")}>
           <span className="is-out">
-            <small>Spent</small>
+            <small>{tr('Spent')}</small>
             {ksh(spent.ksh)}
           </span>
           <b aria-hidden="true">−</b>
           <span className="is-in">
-            <small>Earned</small>
+            <small>{tr('Earned')}</small>
             {ksh(earned.ksh)}
           </span>
           {summed ? (
             <>
               <b aria-hidden="true">=</b>
               <span className="is-lost">
-                <small>Lost</small>
+                <small>{tr('Lost')}</small>
                 <Count to={lost.ksh} />
               </span>
             </>
           ) : (
-            <button type="button" className="story-equals" onClick={onSum} aria-label="Equals: see how the season went">
+            <button type="button" className="story-equals" onClick={onSum} aria-label={tr('Equals: see how the season went')}>
               =
             </button>
           )}
         </div>
       )}
-      {steps >= 3 && !paused && !summed && <p className="story-hint">{page.sum!.ask}</p>}
-      {summed && <p className="story-hint is-lost">{page.sum!.done}</p>}
+      {steps >= 3 && !paused && !summed && <p className="story-hint">{tr(page.sum!.ask)}</p>}
+      {summed && <p className="story-hint is-lost">{tr(page.sum!.done)}</p>}
     </div>
   );
 }
@@ -557,7 +558,7 @@ function StoryArt({ page, look, name, p, running, planting, holding, caring }: {
           <rect x={-2.5} y={-46} width={5} height={46} fill="#644a30" />
           <rect x={-46} y={-62} width={92} height={22} rx={3} fill="#f1e0be" stroke="#815b39" strokeWidth={1.6} />
           <text x={0} y={-47} textAnchor="middle" fontSize={8.5} fontWeight={700} fill={p.signed ? '#6b402b' : '#b29f80'}>
-            {p.signed ? (name.length > 9 ? 'My farm' : `${name}'s farm`) : 'FOR SALE'}
+            {p.signed ? (name.length > 9 ? tr('My farm') : tf("{name}'s farm", { name })) : tr('FOR SALE')}
           </text>
           {p.signed && (
             <g transform="rotate(-8)" className="story-pop">
@@ -619,7 +620,7 @@ function StoryArt({ page, look, name, p, running, planting, holding, caring }: {
         <rect x={0} y={0} width={96} height={112} rx={6} fill="#fdfaf2" stroke="#815b39" strokeWidth={2} />
         <rect x={0} y={0} width={96} height={18} rx={6} fill="#bd8d61" />
         <text x={48} y={13} textAnchor="middle" fontSize={7} fontWeight={800} fill="#fbf8ee">
-          THIS SEASON
+          {tr('THIS SEASON')}
         </text>
         {['Every 2 days', 'Feel the soil', 'Store, sell later'].map((l, k) => (
           <g key={l} transform={`translate(8,${34 + k * 28})`}>
@@ -629,7 +630,7 @@ function StoryArt({ page, look, name, p, running, planting, holding, caring }: {
               <rect x={0} y={-6} width={11} height={11} rx={2} fill="none" stroke="#c3b090" strokeWidth={1.5} />
             )}
             <text x={15} y={4} fontSize={7} fontWeight={600} fill={p.flipped.includes(k) ? '#6b402b' : '#b29f80'}>
-              {l}
+              {tr(l)}
             </text>
           </g>
         ))}
