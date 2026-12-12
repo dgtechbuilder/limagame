@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Info } from '../learn/Info';
 import { NavBar } from '../components/Nav';
-import { img } from '../assets';
 import { FarmMap } from '../components/FarmMap';
 import { GuideLine } from '../first/Review';
 import { track } from '../first/track';
@@ -9,6 +8,7 @@ import { HAZARD_WORDS } from '../trials/model';
 import type { SprayFor } from '../world/field';
 import { KIT, KIT_LESSON, PRODUCTS, type Product } from './data';
 import { Coach, Confetti, iconFor } from '../minigames/fun';
+import { PlankArt } from '../components/Lima';
 
 /** What a spray is against, in words: a problem a check found, or stalk borer (scheduled care). */
 const sprayWords = (h: SprayFor) => (h === 'borer' ? 'stalk borer' : HAZARD_WORDS[h]);
@@ -58,7 +58,7 @@ export function Spray({ jobs, name, onDone, onLeave }: { jobs: { farm: number; h
     <div className="abs fs-screen review care-screen" style={{ inset: 0 }}>
       <FarmMap dim={0.42} />
       <div className="abs" style={{ left: 336, top: -4, width: 203, height: 58 }}>
-        <img src={img.plank} alt="" width={203} height={58} />
+        <PlankArt w={203} h={58} />
         <span className="label abs" style={{ left: 0, right: 0, top: 21, textAlign: 'center', fontSize: 8.5 }}>
           Ready to spray
         </span>

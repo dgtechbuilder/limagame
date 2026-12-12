@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { img } from '../assets';
 import { GoldButton } from '../components/ui';
 import { CloseX } from '../components/Success';
 import { useVoice } from '../art/style';
@@ -12,6 +11,7 @@ import { ksh, say, STORY, STORY_CHORE_S, STORY_STEP_S, type Cheer, type Look, ty
 import { track } from './track';
 import { sfx } from '../sfx';
 import { tf, tr } from '../i18n/lang';
+import { PlankArt } from '../components/Lima';
 
 /* The story so far: three pages between naming the farmer and the first walk, each with something to do.
    1 · the farmer bought this farm: they sign for it, and their name goes on the deed and the signpost; then they give
@@ -157,7 +157,7 @@ export function Story({ name, look, page: at, onPage, onDone }: { name: string; 
       <div className="abs" style={{ inset: 0, background: 'rgba(20,30,12,0.5)' }} />
       <section className="fs-panel story-card" style={{ left: 40, top: 40, width: 794, height: 334 }} aria-label={tr('The story so far')} aria-roledescription="story">
         <div className="abs" style={{ left: 280, top: -22, width: 234, height: 58 }}>
-          <img src={img.plank} alt="" width={234} height={58} />
+          <PlankArt w={234} h={58} />
           <h2 className="label abs story-title">{t(page.title)}</h2>
         </div>
         <button type="button" className="story-skip" onClick={skip}>

@@ -45,3 +45,21 @@ export const termsFor = (shelf: ShelfId, item: string) =>
   Object.entries(ATLAS_FOR_TERM)
     .filter(([, a]) => a.shelf === shelf && a.item === item)
     .map(([t]) => t);
+
+/* Ways into the atlas while playing: what the farmer carries or rides, a crop being checked, a farmer course. */
+
+/** what the farmer carries in the field (world/field.ts Carry) → its subject */
+export const ATLAS_FOR_CARRY: Record<string, { shelf: ShelfId; item?: string }> = {
+  seeds: { shelf: 'seeds' },
+  fertilizer: { shelf: 'tools', item: 'wheelbarrow' },
+  water: { shelf: 'tools', item: 'watering-can' },
+  sprayer: { shelf: 'tools', item: 'knapsack' },
+};
+
+/** the tool behind the tractor (tractor/data.ts ImplId) → its subject; the rest show the tractor */
+export const atlasForImpl = (tool?: string): { shelf: ShelfId; item: string } =>
+  tool === 'plough' ? { shelf: 'machines', item: 'disc-plough' } : tool === 'harrow' ? { shelf: 'machines', item: 'disc-harrow' } : { shelf: 'machines', item: 'tractor' };
+
+/** a crop in the plant check (inspect/subjects.ts PLANTS) → its seed in 3D, or the Seeds shelf */
+export const atlasForCrop = (crop: string): { shelf: ShelfId; item?: string } =>
+  crop === 'plant' || crop === 'maize' ? { shelf: 'seeds', item: 'maize' } : crop === 'beans' ? { shelf: 'seeds', item: 'bean' } : { shelf: 'seeds' };

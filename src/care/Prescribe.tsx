@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Info } from '../learn/Info';
 import { NavBar } from '../components/Nav';
-import { img } from '../assets';
 import { FarmMap } from '../components/FarmMap';
 import { GuideLine } from '../first/Review';
 import { track } from '../first/track';
@@ -12,6 +11,7 @@ import type { FixOption } from './data';
 import type { Treatment } from './treatments';
 import { money } from '../money';
 import { Confetti, iconFor } from '../minigames/fun';
+import { PlankArt } from '../components/Lima';
 
 /* From Wakala Agent: after a right call in the farm world, pick the fix. One of three is right; a wrong one costs
    coins and says why it would not work, then the player picks again. The right one asks how to do it (the ways in
@@ -107,7 +107,7 @@ export function Prescribe({
     <div className="abs fs-screen review care-screen" style={{ inset: 0 }}>
       <FarmMap dim={0.42} />
       <div className="abs" style={{ left: 336, top: -4, width: 203, height: 58 }}>
-        <img src={img.plank} alt="" width={203} height={58} />
+        <PlankArt w={203} h={58} />
         <span className="label abs" style={{ left: 0, right: 0, top: 21, textAlign: 'center', fontSize: 8.5 }}>
           Choose the fix
         </span>

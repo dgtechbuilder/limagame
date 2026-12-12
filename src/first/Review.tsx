@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { img } from '../assets';
 import { CheckBadge } from '../components/Icons';
 import { FarmMap } from '../components/FarmMap';
 import { PhotoPicture } from '../components/PhotoPicture';
@@ -14,6 +13,7 @@ import { CALLS, PART_LABELS, savedLine, say, stakeLine, type Call, type Look, ty
 import { track } from './track';
 import { Confetti } from '../minigames/fun';
 import { tf, tr } from '../i18n/lang';
+import { PlankArt } from '../components/Lima';
 
 /* One review, driven entirely by a ShambaReview record:
    Look (four parts, tap to zoom) → Spot (tap the rows that look wrong) → Judge (pick a call) → Result. */
@@ -322,7 +322,7 @@ export function Review({
     <div className="abs fs-screen review" style={{ inset: 0 }}>
       <FarmMap dim={0.42} world />
       <div className="abs" style={{ left: 336, top: -4, width: 203, height: 58 }}>
-        <img src={img.plank} alt="" width={203} height={58} />
+        <PlankArt w={203} h={58} />
         <span className="label abs" style={{ left: 0, right: 0, top: 21, textAlign: 'center', fontSize: 10 }}>
           {t(shamba.title)}
         </span>

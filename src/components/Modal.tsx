@@ -1,18 +1,13 @@
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
-import { img } from '../assets';
 import { CheckBadge } from './Icons';
+import { FRAME_GEOM, LimaFrame } from './Lima';
 import { Img, shrink } from './ui';
 import { NavBar } from './Nav';
 import { CloseX } from './Success';
 
-const FRAMES = {
-  /** 518 × 346 frame: Shop, Farming Steps, Storage, Value Addition, Select Process, Harvest Info */
-  shop: { src: img.modalShop, w: 518, h: 346, titleTop: 20 },
-  /** 647 × 346 frame: Sale of produce, Outcome comparison */
-  wide: { src: img.modalWide, w: 647, h: 346, titleTop: 16 },
-  /** 616 × 402 frame: Harvest timing, Rewards & Discounts Hub */
-  tall: { src: img.modalTall, w: 616, h: 402, titleTop: 18 },
-} as const;
+/* The frames are the Lima UX modal kit's vector frame (src/components/Lima.tsx), laid out like the raster pictures
+   they replaced so every pop-up's content still fits. */
+const FRAMES = FRAME_GEOM;
 
 export type FrameKind = keyof typeof FRAMES;
 
@@ -51,8 +46,8 @@ export function ModalShell({
     <div className="abs" style={{ inset: 0 }} role="dialog" aria-modal="true" aria-label={label ?? title}>
       <div className="scrim" onClick={onClose} />
       <div className="modal-frame" style={{ left: x, top: y, width: f.w, height: f.h }}>
-        <img className="frame-img" src={f.src} alt="" draggable={false} />
-        <p className="modal-title" style={{ top: f.titleTop, fontSize: shrink(titleSize) }}>{title}</p>
+        <LimaFrame className="frame-img" g={f} />
+        <p className="modal-title" style={{ top: f.plank.y, height: f.plank.h * 0.9, fontSize: shrink(titleSize) }}>{title}</p>
       </div>
       <div className="abs" style={{ inset: 0, pointerEvents: 'none', animation: 'pop 0.2s ease both' }}>
         <div style={{ pointerEvents: 'auto' }}>{children}</div>

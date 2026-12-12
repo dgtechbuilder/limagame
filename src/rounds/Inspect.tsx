@@ -15,6 +15,7 @@ import { PhotoPicture } from '../components/PhotoPicture';
 import { photoInfo } from './photos';
 import { ScenePart } from './scene';
 import { Confetti, FloatUp } from '../minigames/fun';
+import { PlankArt } from '../components/Lima';
 
 /* One farm check: Look at five pictures (crop, pests & disease, soil, water, state of the farm) → Judge → Result.
    A picture is a real photo when one has been added for it (see photos.ts), and drawn art until then. */
@@ -146,7 +147,7 @@ export function Inspect({
     <div className="abs fs-screen review" style={{ inset: 0 }}>
       <FarmMap dim={0.42} />
       <div className="abs" style={{ left: 336, top: -4, width: 203, height: 58 }}>
-        <img src={img.plank} alt="" width={203} height={58} />
+        <PlankArt w={203} h={58} />
         <span className="label abs" style={{ left: 0, right: 0, top: 21, textAlign: 'center', fontSize: 8.5 }}>
           {t(round.title)}
         </span>

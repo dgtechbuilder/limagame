@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { img } from '../assets';
+import { FRAME_GEOM, LimaFrame } from '../components/Lima';
 import { GoldButton } from '../components/ui';
 import { GROWTH } from '../inspect/growth';
 import { artOf } from '../inspect/growthArt';
@@ -27,8 +27,8 @@ export function StarterPicker({ onPick }: { onPick: (crop: StarterCrop) => void 
     <div className="abs starter" style={{ inset: 0 }} role="dialog" aria-modal="true" aria-label="Pick your starter plant">
       <div className="scrim" />
       <div className="modal-frame" style={{ left: 116, top: 32, width: 647, height: 346 }}>
-        <img className="frame-img" src={img.modalWide} alt="" draggable={false} />
-        <p className="modal-title" style={{ top: 16, fontSize: 15 }}>
+        <LimaFrame className="frame-img" g={FRAME_GEOM.wide} />
+        <p className="modal-title" style={{ top: FRAME_GEOM.wide.plank.y, height: FRAME_GEOM.wide.plank.h * 0.9, fontSize: 15 }}>
           Pick your starter plant
         </p>
       </div>
