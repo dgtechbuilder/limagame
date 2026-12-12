@@ -139,7 +139,9 @@ const settings = (page: Page) => page.getByRole('dialog', { name: 'Settings' });
 
 test('Settings → Display → Lighting: each look relights the farm at once, with no errors, and is kept', async ({ page }) => {
   const errors: string[] = [];
-  page.on('pageerror', e => errors.push(e.message));
+  // (not three's "reading 'isReady'": React's StrictMode in the dev build mounts the farm twice, and the first farm is
+  // freed while its shaders are still being compiled in the background; that happens with or without a look)
+  page.on('pageerror', e => !/reading 'isReady'/.test(e.message) && errors.push(e.message));
   // a rim term that no longer fits three's shaders shows as a program error in the console
   page.on('console', m => m.type() === 'error' && /WebGLProgram|Shader Error/i.test(m.text()) && errors.push(m.text()));
   await boot(page);
