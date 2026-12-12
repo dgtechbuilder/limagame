@@ -1,5 +1,5 @@
 import { cleanTag, evidenceExport, evidenceOf, evidenceSummary } from '../evidence/model';
-import { useEffect, useState, type Dispatch, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type Dispatch, type ReactNode } from 'react';
 import { NavBar } from '../components/Nav';
 import { CloseX } from '../components/Success';
 import { GoldButton } from '../components/ui';
@@ -19,13 +19,14 @@ import { FAMILY_NAME, padKey, padLabel, padSettings, type PadAction, type PadFam
 import { tractorSettings, type TractorSettings } from '../business/tune';
 import { linkLabel, lowData, onNetChange, online, slowLink } from '../net/connection';
 import { keptStatus, onWarm, warmGame, type KeptStatus } from '../net/offline';
+import { LIGHTING_LOOKS, getLighting, lookOf, onLighting, setLighting } from '../lighting/looks';
 import { HUD_GROUPS, HUD_KEYS, hudHiddenCount, hudShown } from '../hud/prefs';
 import { clearSave, initialState, replaceSave, type Action, type GameState, type Settings, type SettingsTab } from '../state';
 import { cleanCode, cloudEnabled, cloudPlayerId, cloudRestore, adoptPlayer, type RestoreResult } from '../net/cloud';
 
 /* Settings: a full page with eight sections. Every control changes the game straight away and is kept on this device.
    Farmer: rename and change look. Game: character style, farm view, read aloud. Sound: the overall volume (2% to
-   start), mute, and the music, footsteps, farm animals, farm work, ambience and effects (src/audio). Display: graphics, motion, full
+   start), mute, and the music, footsteps, farm animals, farm work, ambience and effects (src/audio). Display: graphics, lighting (src/lighting), motion, full
    screen. Home screen: which of the farm's buttons show. Tractor: the business drive's speed, steering, touch controls, sounds, dust and smoke. Controller: the controller connected, its button names, Confirm on the bottom or right, dead zone, rumble,
    and setting up the buttons of a controller the browser does not know. Help & data: about the game and its name, the intro, design review, and reset (which keeps these settings). */
 
@@ -461,6 +462,18 @@ function OfflineRow() {
   );
 }
 
+/* ---------------- Display: Lighting (src/lighting) ---------------- */
+
+/** The 3D farm's lighting look: kept on this device (lima-lighting) and applied to the farm at once. */
+function LightingRow() {
+  const look = useSyncExternalStore(onLighting, getLighting, getLighting);
+  return (
+    <Row title="Lighting" body={lookOf(look).body}>
+      <Seg label="Lighting" value={look} onChange={id => setLighting(id)} options={LIGHTING_LOOKS.map(l => ({ id: l.id, label: l.label }))} />
+    </Row>
+  );
+}
+
 /* ---------------- Display ---------------- */
 
 function DisplayTab({ s, dispatch, set }: Props & { set: (p: Partial<Settings>) => void }) {
@@ -490,6 +503,7 @@ function DisplayTab({ s, dispatch, set }: Props & { set: (p: Partial<Settings>) 
           ]}
         />
       </Row>
+      <LightingRow />
       <Row
         title="Data saver"
         body={

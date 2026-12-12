@@ -15,6 +15,8 @@ import { REST } from '../soil/model';
 import { arrived, footstep, type Ground } from '../audio/ambience';
 import { SB } from '../art/storybook';
 import { edgeMeshes } from './edges';
+import { applyLook, fillLight, haloMaterial, haloSprite, placeFill, rimNow, type Rig } from '../lighting/three';
+import { getLighting, lookOf, onLighting, type LightingId } from '../lighting/looks';
 import { SHOWN_ON_FARM } from '../security/model';
 import { place as here } from '../region/model';
 import { Diners, RESTAURANT_AT, RESTAURANT_DOOR, RESTAURANT_DOOR_GAP, RESTAURANT_FRIDGE, RESTAURANT_FURNITURE, restaurantInside, restaurantShell } from './restaurant';
@@ -609,6 +611,14 @@ export class FarmWorld {
     this.sun.shadow.bias = -0.0008;
     this.sun.shadow.normalBias = 0.02;
     this.scene.add(this.sun, this.sun.target);
+    // the lighting look (Settings → Display → Lighting, src/lighting): applied with the day or night (applyLighting),
+    // and again whenever the player picks another
+    this.fill = fillLight(this.sun);
+    this.lightRig = { scene: this.scene, renderer: this.renderer, hemi, sun: this.sun, fill: this.fill };
+    this.offLighting = onLighting(id => {
+      this.lighting = id;
+      this.applyLighting();
+    });
 
     this.buildStatic();
     this.buildField();
@@ -653,6 +663,7 @@ export class FarmWorld {
 
   dispose() {
     this.disposed = true;
+    this.offLighting();
     this.dinerCrowd?.dispose();
     farmSounds(null);
     this.firstFrame?.();
@@ -1355,16 +1366,8 @@ export class FarmWorld {
 
   private applyNight() {
     const n = this.nightOn;
-    const sky = new THREE.Color(n ? '#0f1c33' : C.grass);
-    this.scene.background = sky;
-    (this.scene.fog as THREE.Fog).color = sky;
-    if (this.hemi) {
-      this.hemi.intensity = n ? 0.5 : 1.55;
-      this.hemi.color.set(n ? '#8ea2d8' : '#ffffff');
-      this.hemi.groundColor.set(n ? '#1d2a1c' : '#8fb83a');
-    }
-    this.sun.intensity = n ? 0.45 : 2.2;
-    this.sun.color.set(n ? '#a9bcff' : '#fff6e0');
+    // the sky, the sky light, the sun and the fog, by the day or night and the lighting look
+    this.applyLighting();
     this.lantern.intensity = n ? 2.2 : 0;
     const glow = n && this.lit;
     this.lampLights.forEach(l => (l.intensity = glow ? 9 : 0));
@@ -1380,6 +1383,91 @@ export class FarmWorld {
     });
     this.applySecurityNight();
     this.dirty = true;
+  }
+
+  /* ---------------- the lighting look (src/lighting) ---------------- */
+
+  private lighting: LightingId = getLighting();
+  private fill: THREE.DirectionalLight;
+  private lightRig: Rig;
+  private offLighting: () => void;
+  /** the glow look's halos: over the task arrow, at each lamp's bulb and at the farmhouse windows (made when first shown) */
+  private halos: { arrow: THREE.Sprite; lamps: THREE.Sprite[]; windows: THREE.Sprite[]; mats: THREE.SpriteMaterial[] } | null = null;
+
+  /** Today's light at this hour (Key light draws exactly this), relit by the chosen look. */
+  private applyLighting() {
+    const n = this.nightOn;
+    const look = applyLook(
+      this.lightRig,
+      {
+        sky: n ? '#8ea2d8' : '#ffffff',
+        ground: n ? '#1d2a1c' : '#8fb83a',
+        ambient: n ? 0.5 : 1.55,
+        sun: n ? 0.45 : 2.2,
+        background: n ? '#0f1c33' : C.grass,
+        fog: { near: 30, far: 60 },
+        fogged: true,
+        shadows: QUALITY[this.level].shadow > 0,
+      },
+      this.lighting,
+    );
+    this.sun.color.set(n ? '#a9bcff' : '#fff6e0');
+    // glow: the task arrow lights up and wears a halo; at night the lit lamps and the windows do too (not on Low)
+    const g = look.glow.strength;
+    const arrowMat = (this.arrow.children[0] as THREE.Mesh | undefined)?.material as THREE.MeshLambertMaterial | undefined;
+    arrowMat?.emissive?.set(g > 0 ? '#3fe470' : '#1a7a2f');
+    if (g > 0 && !this.halos) this.buildHalos();
+    if (this.halos) {
+      const h = this.halos;
+      h.mats.forEach(m => (m.opacity = 0.8 * g));
+      h.arrow.visible = g > 0;
+      const rich = g > 0 && n && this.level < 2;
+      h.lamps.forEach(s => (s.visible = rich && this.lit));
+      h.windows.forEach(s => (s.visible = rich));
+    }
+    this.dirty = true;
+  }
+
+  private buildHalos() {
+    const green = haloMaterial('#7dff9a');
+    const warm = haloMaterial('#ffd98a');
+    const arrow = haloSprite(green, 1.7);
+    arrow.position.y = 0.15;
+    this.arrow.add(arrow);
+    // the bulbs are in the lamp group, so their halos hide with the poles
+    const lamps = this.bulbs.map(b => {
+      const s = haloSprite(warm, 1.5);
+      s.position.copy(b.position);
+      this.lampGroup.add(s);
+      return s;
+    });
+    const windows = this.windows.map(w => {
+      const s = haloSprite(warm, 1.9);
+      s.position.copy(w.position);
+      s.position.z += 0.1;
+      this.scene.add(s);
+      return s;
+    });
+    this.halos = { arrow, lamps, windows, mats: [green, warm] };
+  }
+
+  /** For the play-tests: the look and what it set. */
+  lightingState() {
+    const fog = this.scene.fog as THREE.Fog;
+    const h = this.halos;
+    return {
+      look: this.lighting,
+      label: lookOf(this.lighting).label,
+      ambient: this.hemi.intensity,
+      even: this.hemi.color.equals(this.hemi.groundColor),
+      sun: this.sun.intensity,
+      shadows: this.renderer.shadowMap.enabled && this.sun.castShadow,
+      fill: this.fill.parent ? this.fill.intensity : 0,
+      rim: rimNow().strength,
+      fog: { near: fog.near, far: fog.far },
+      halos: h ? [h.arrow, ...h.lamps, ...h.windows].filter(s => s.visible).length : 0,
+      halosMade: h ? 1 + h.lamps.length + h.windows.length : 0,
+    };
   }
 
   /* ---------------- what keeps the farm safe at night (src/security) ---------------- */
@@ -3195,6 +3283,8 @@ export class FarmWorld {
       this.sun.shadow.map = null;
     }
     this.resize(this.stageScale);
+    // the look decides whether the shadows stay (Flat has none); on Low the glow keeps only the task arrow's halo
+    this.applyLighting();
     this.scene.traverse(o => {
       const m = o as THREE.Mesh;
       if (m.isMesh && m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => (x.needsUpdate = true));
@@ -3727,6 +3817,7 @@ export class FarmWorld {
       sc.top = 26;
       sc.bottom = -26;
       sc.updateProjectionMatrix();
+      if (this.fill.parent) placeFill(this.lightRig, lookOf(this.lighting));
       return;
     }
     const a = this.camAt;
@@ -3734,6 +3825,7 @@ export class FarmWorld {
     this.camera.lookAt(a.x, 0.4, a.z + 0.6);
     this.sun.position.set(a.x - 9, 22, a.z + 9);
     this.sun.target.position.set(a.x, 0, a.z);
+    if (this.fill.parent) placeFill(this.lightRig, lookOf(this.lighting));
   }
 }
 

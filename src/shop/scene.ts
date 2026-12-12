@@ -5,6 +5,7 @@
    the scene walks them there. Built from three.js primitives, as the farm is (world/models.ts). */
 
 import * as THREE from 'three';
+import { applyLook, fillLight } from '../lighting/three';
 import type { Look } from '../first/data';
 import type { ProduceId } from '../produce/model';
 import { C, G, at, crate, jar, makeFarmer, merge, place, sack, setCharacterStyle, vcMaterial, type Farmer, type Part } from '../world/models';
@@ -257,6 +258,12 @@ export class ShopScene {
     Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 30 });
     sun.shadow.bias = -0.001;
     this.scene.add(sun, sun.target);
+    // the farm's lighting look (Settings → Display → Lighting, src/lighting), set as the shop opens: Key light is the
+    // light above, unchanged; the shop has no fog of its own, so only Glow + fog adds a haze, measured from the room
+    applyLook(
+      { scene: this.scene, renderer: this.renderer, hemi, sun, fill: fillLight(sun) },
+      { sky: '#ffffff', ground: '#c9a47a', ambient: 1.7, sun: 1.9, background: this.scene.background as THREE.Color, fog: { near: 16, far: 40 }, fogged: false, shadows: !opts.low },
+    );
 
     this.buildRoom();
     if (kind === 'market') this.buildStall();
