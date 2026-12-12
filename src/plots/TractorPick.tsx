@@ -3,7 +3,6 @@ import { Info } from '../learn/Info';
 import { idOpen, isOpen, type UnlockHost } from '../unlock/model';
 import { useState } from 'react';
 import { NavBar } from '../components/Nav';
-import { img } from '../assets';
 import { FarmMap } from '../components/FarmMap';
 import { TractorArt } from '../components/TractorArt';
 import { GuideLine } from '../first/Review';
@@ -12,6 +11,7 @@ import { TRACTORS, IMPL, type ImplId } from '../tractor/data';
 import { careLeft, isDone, routineLeft, setupLeft, type Field } from '../world/field';
 import { JOB_INFO, TOOL_JOB, TOOL_USE, TRACTOR_PLOT, prepNeed, toolJobs, toolName, tractorName, type PlotJob, type TractorId } from './data';
 import { money } from '../money';
+import { PlankArt } from '../components/Lima';
 
 /* At the tractor: before the engine starts, the farmer picks the tractor type and the tool for the job. The tractor
    works every plot it drives over; the first type and tool on a farm are kept with its results, so a cycle's harvest
@@ -76,7 +76,7 @@ export function TractorPick({ tr, field, day, rig, onGo, onLeave, gate = {} }: {
     <div className="abs fs-screen review care-screen" style={{ inset: 0 }}>
       <FarmMap dim={0.42} />
       <div className="abs" style={{ left: 336, top: -4, width: 203, height: 58 }}>
-        <img src={img.plank} alt="" width={203} height={58} />
+        <PlankArt w={203} h={58} />
         <span className="label abs" style={{ left: 0, right: 0, top: 21, textAlign: 'center', fontSize: 8.5 }}>
           The tractor
         </span>

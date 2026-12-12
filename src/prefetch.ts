@@ -121,8 +121,8 @@ const idle = (fn: () => void) => {
 export function prefetchActivities() {
   if (started) return;
   started = true;
-  // the farm picture behind the shed, Mission and the rounds, and their title plank
-  [(window.devicePixelRatio || 1) > 1 && !lowData() ? img.bg2x : img.bg, img.plank].forEach(src => {
+  // the farm picture behind the shed, Mission and the rounds (their title plank is a vector now, src/components/Lima.tsx)
+  [(window.devicePixelRatio || 1) > 1 && !lowData() ? img.bg2x : img.bg].forEach(src => {
     const p = new Image();
     p.decoding = 'async';
     p.src = src;
