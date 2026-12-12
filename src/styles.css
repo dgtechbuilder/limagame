@@ -437,7 +437,7 @@ button.card:active { transform: scale(0.98); }
   position: absolute;
   background: var(--cream);
   border-radius: 16px;
-  box-shadow: 0 0 0 4px #eea660, 0 0 0 7px #a8612f, 0 10px 24px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--frame), 0 10px 24px rgba(0, 0, 0, 0.3);
 }
 .village { position: absolute; inset: 0; touch-action: none; cursor: pointer; display: block; }
 .farmer-chip {
@@ -454,7 +454,7 @@ button.card:active { transform: scale(0.98); }
   display: flex; align-items: center; gap: 10px;
   padding: 5px 10px 5px 5px; border-radius: 16px;
   background: var(--cream);
-  box-shadow: 0 0 0 3px #eea660, 0 6px 16px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--frame-thin), 0 6px 16px rgba(0, 0, 0, 0.3);
 }
 .guide-face { flex-shrink: 0; width: 44px; height: 44px; border-radius: 100px; overflow: hidden; background: #f1dcbd; position: relative; }
 .guide-face img { position: absolute; width: 120px; height: auto; left: -38px; top: -1px; max-width: none; }
@@ -614,7 +614,7 @@ button.card:active { transform: scale(0.98); }
 .story-cheer { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; border-radius: 16px; background: rgba(40, 24, 12, 0.45); animation: fadein 0.2s ease both; }
 .story-cheer-card {
   width: 340px; padding: 6px 24px 20px; border-radius: 18px; background: var(--cream); text-align: center;
-  display: flex; flex-direction: column; align-items: center; box-shadow: 0 0 0 4px #eea660, 0 12px 28px rgba(0, 0, 0, 0.35); animation: pop 0.3s cubic-bezier(.2,1.4,.5,1) both;
+  display: flex; flex-direction: column; align-items: center; box-shadow: var(--frame), 0 12px 28px rgba(0, 0, 0, 0.35); animation: pop 0.3s cubic-bezier(.2,1.4,.5,1) both;
 }
 .story-burst { margin-top: -50px; animation: burst 0.6s ease both; }
 @keyframes burst { from { transform: scale(0.3) rotate(-30deg); opacity: 0; } }
@@ -699,7 +699,7 @@ button.card:active { transform: scale(0.98); }
 .zoom { background: rgba(0, 0, 0, 0.6); z-index: 20; animation: fade 0.2s ease both; }
 .zoom-art {
   position: absolute; left: 208px; top: 12px; width: 457px; height: 320px;
-  border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 4px #eea660, 0 12px 30px rgba(0, 0, 0, 0.5);
+  border-radius: 14px; overflow: hidden; box-shadow: var(--frame), 0 12px 30px rgba(0, 0, 0, 0.5);
   animation: pop 0.2s ease both;
 }
 .zoom-label {
@@ -710,7 +710,7 @@ button.card:active { transform: scale(0.98); }
 .ending-card {
   width: 540px; padding: 22px 28px; border-radius: 18px; text-align: center;
   background: var(--cream); font-size: 13.5px; font-weight: 700; line-height: 1.35;
-  box-shadow: 0 0 0 4px #eea660, 0 0 0 7px #a8612f; animation: pop 0.25s ease both;
+  box-shadow: var(--frame); animation: pop 0.25s ease both;
   display: flex; flex-direction: column; align-items: center;
 }
 
@@ -832,7 +832,7 @@ button.card:active { transform: scale(0.98); }
 /* summary after round 7 */
 .rr-summary {
   width: 620px; padding: 10px 22px 12px; border-radius: 18px; background: var(--cream); color: var(--brown);
-  box-shadow: 0 0 0 4px #eea660, 0 0 0 7px #a8612f; animation: pop 0.25s ease both;
+  box-shadow: var(--frame); animation: pop 0.25s ease both;
 }
 .rr-summary-title { font-size: 12.5px; font-weight: 700; text-align: center; }
 .rr-summary ol { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -952,7 +952,7 @@ button.card:active { transform: scale(0.98); }
 /* cards: start, how the days pass, choosing an option */
 .tr-card, .tr-picker {
   border-radius: 18px; background: var(--cream); color: var(--brown);
-  box-shadow: 0 0 0 4px #eea660, 0 0 0 7px #a8612f; animation: pop 0.25s ease both;
+  box-shadow: var(--frame); animation: pop 0.25s ease both;
 }
 .tr-card { width: 520px; padding: 16px 26px 18px; font-size: 10px; line-height: 1.35; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .tr-card p { margin: 3px 0; }
@@ -988,7 +988,7 @@ button.card:active { transform: scale(0.98); }
 .tr-hint {
   position: absolute; right: 104px; top: 168px; width: 168px; padding: 7px 12px; border-radius: 12px; z-index: 3;
   background: var(--cream); color: var(--brown); font-size: 8.5px; font-weight: 700; line-height: 1.3; text-align: left;
-  box-shadow: 0 0 0 3px #eea660, 0 6px 14px rgba(0, 0, 0, 0.3); animation: pop 0.3s ease both;
+  box-shadow: var(--frame-thin), 0 6px 14px rgba(0, 0, 0, 0.3); animation: pop 0.3s ease both;
 }
 .tr-hint::after { content: ''; position: absolute; right: -9px; top: 18px; border: 6px solid transparent; border-left-color: #eea660; }
 .tr-compare .tr-grid { overflow-y: auto; padding-bottom: 6px; }
@@ -1250,12 +1250,12 @@ button.card:active { transform: scale(0.98); }
 .tc { z-index: 12; color: var(--brown); }
 .tc-canvas {
   position: absolute; left: 12px; top: 16px; width: 580px; height: 370px; border-radius: 10px; touch-action: none; cursor: crosshair;
-  box-shadow: 0 0 0 3px #eea660, 0 8px 18px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--frame-thin), 0 8px 18px rgba(0, 0, 0, 0.35);
 }
 .tc-side {
   position: absolute; left: 604px; top: 10px; width: 258px; height: 382px; padding: 8px 11px 10px; overflow-y: auto;
   display: flex; flex-direction: column; gap: 7px; border-radius: 14px; background: var(--cream);
-  box-shadow: 0 0 0 3px #eea660, 0 0 0 5px #a8612f, 0 8px 18px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--frame-thin), 0 8px 18px rgba(0, 0, 0, 0.3);
 }
 .tc-title { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; }
 .tc-title span { flex: 1; }
@@ -2203,7 +2203,7 @@ button.card:active { transform: scale(0.98); }
   position: relative; max-height: 380px; overflow: visible;
   margin-top: 40px; padding: 44px 20px 12px; border-radius: 18px; background: var(--cream); color: var(--brown); text-align: center;
   display: flex; flex-direction: column; align-items: center; gap: 4px;
-  box-shadow: 0 0 0 4px #eea660, 0 0 0 7px #a8612f, 0 16px 34px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--frame), 0 16px 34px rgba(0, 0, 0, 0.45);
   animation: pop 0.3s cubic-bezier(.2, 1.4, .5, 1) both;
 }
 /* the badge and its rays sit above the kicker, clear of every line of text */
@@ -2503,7 +2503,7 @@ button.card:active { transform: scale(0.98); }
 .pt-sheet {
   position: relative; width: 400px; max-height: calc(100% - 28px); overflow-y: auto; display: flex; flex-direction: column; gap: 9px;
   padding: 16px 20px 16px; border-radius: 14px; background: var(--cream); border-top: 6px solid var(--brand);
-  box-shadow: 0 0 0 3px #eea660, 0 12px 28px rgba(0, 0, 0, 0.35); animation: pop 0.2s ease both;
+  box-shadow: var(--frame-thin), 0 12px 28px rgba(0, 0, 0, 0.35); animation: pop 0.2s ease both;
 }
 .pt-sheet .x-btn.pt-sheet-x { right: 10px; top: 10px; width: 24px; height: 24px; font-size: 9.5px; }
 .pt-sheet header { display: flex; align-items: center; gap: 11px; padding-right: 26px; }
@@ -3246,7 +3246,7 @@ a.ach-claim.pj-mail { display: inline-flex; align-items: center; text-decoration
 .mg { position: absolute; inset: 0; z-index: 90; display: grid; place-items: center; color: var(--ink); }
 .mg-card {
   position: relative; width: 470px; max-height: 372px; padding: 10px 16px 14px; border-radius: 16px;
-  background: var(--cream); box-shadow: 0 0 0 4px #eea660, 0 0 0 7px #a8612f, 0 10px 24px rgba(0, 0, 0, 0.35);
+  background: var(--cream); box-shadow: var(--frame), 0 10px 24px rgba(0, 0, 0, 0.35);
   display: flex; flex-direction: column; animation: pop 0.2s ease both;
 }
 .mg-head { display: flex; align-items: baseline; gap: 8px; padding-right: 30px; }
@@ -5307,3 +5307,169 @@ button.pp-card:active { transform: scale(0.98); }
 .hud-atlas { pointer-events: auto; padding: 3px 10px; border-radius: 100px; background: rgba(40, 30, 20, 0.7); border: 1.5px solid var(--gold); color: #fff; font: 800 8.5px var(--font); white-space: nowrap; }
 .ex-atlas { pointer-events: auto; flex-shrink: 0; padding: 4px 9px; border-radius: 999px; background: var(--gold); color: var(--ink-on-gold); box-shadow: var(--gold-inset); font-size: 8.5px; font-weight: 800; }
 .train-atlas { display: block; width: 100%; margin: 0 0 6px; padding: 5px 10px; border-radius: var(--tile-radius); background: var(--stat); border: 1.5px solid var(--stat-edge); color: var(--ink); font: 500 8.5px var(--font); text-align: left; }
+
+/* ======================================================================================================== */
+/* The Lima UX modal kit (Figma "Lima UX Modal", Dean 2026-12-11; docs/lima-modal.md). One look for every     */
+/* pop-up and page: the orange rail frame on parchment, the wooden title plank with leaf sprigs, the gold /   */
+/* green / wood buttons with a lip that presses down, and the brown slots in a wooden tray. The framed        */
+/* pop-ups draw the frame as one SVG (<LimaFrame>, src/components/Lima.tsx); everything else gets it here.    */
+/* ======================================================================================================== */
+:root {
+  /* the frame's rail, from the Figma layers: inner slope, orange face, light top edge, darker outer line, lip */
+  --frame: 0 0 0 1.5px #d9824a, 0 0 0 7px #fca762, 0 -1.5px 0 7.5px #ffd8a4, 0 0 0 8.5px #bf6434, 0 4px 0 8.5px #b15f33;
+  --frame-thin: 0 0 0 1px #d9824a, 0 0 0 4px #fca762, 0 -1px 0 4.5px #ffd8a4, 0 0 0 5.5px #bf6434, 0 2.5px 0 5.5px #b15f33;
+  /* the parchment, with the Figma's soft inner shadow under the top edge */
+  --sheet: linear-gradient(180deg, #f3d6bb 0, #f6dac0 4%, #f9e5cc 22%, #f9e5cc 90%, #f2dac3 100%);
+  --sheet-inset: inset 0 3px 6.4px rgba(156, 90, 46, 0.35);
+  --sheet-shadow: var(--sheet-inset), var(--frame), 0 12px 24px rgba(0, 0, 0, 0.3);
+  /* buttons: face gradient, lip colour */
+  --btn-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.05));
+  --lima-gold: linear-gradient(180deg, #ffe27a 0%, #f5b82e 42%, #eaa51c 50%, #e29c16 100%);
+  --lima-gold-lip: #6e4503;
+  --lima-green: linear-gradient(180deg, #7ea23a 0%, #5e8e2a 42%, #4f7f25 50%, #4f7f25 100%);
+  --lima-green-lip: #2f4d14;
+  --lima-wood: linear-gradient(180deg, #d9844a 0%, #c06a35 42%, #a85a2a 50%, #a85a2a 100%);
+  --lima-wood-lip: #6b3214;
+  --lima-grain: repeating-linear-gradient(180deg, transparent 0 5px, rgba(122, 58, 26, 0.12) 5px 6.2px, transparent 6.2px 9px);
+  /* slots: the dark recess and its green "selected" ring */
+  --lima-slot: linear-gradient(180deg, #9c4a26, #b0592f);
+  --lima-slot-shadow: inset 0 4px 7px rgba(61, 22, 6, 0.5), inset 0 -1.5px 0 rgba(255, 226, 196, 0.4);
+  --lima-slot-on: inset 0 0 0 2px #4f7f25, inset 0 0 0 3.5px rgba(168, 201, 78, 0.55);
+  --lima-tray: linear-gradient(180deg, #d7956b 0, #dd8f62 2%, #ce7b4d 10%, #ce7b4d 85%, #c0724a 100%);
+}
+
+/* every sheet with the edge gets the parchment and rail (the full-screen pages, the plain pop-ups, the first
+   session's panels) */
+.fs-panel, .ui-sheet { background: var(--sheet); box-shadow: var(--sheet-shadow); }
+
+/* ---- the title plank (any width): wood face, grain, bevel, carved groove, two nails, a sprig on each side ---- */
+.lima-plank, .set-title-bar, .modal-title.is-plank {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 28px; padding: 0 26px; border-radius: 9px;
+  background:
+    radial-gradient(circle at 12px 50%, rgba(255, 215, 181, 0.7) 0 0.9px, #6e2a0e 1.2px 3px, transparent 3.3px),
+    radial-gradient(circle at calc(100% - 12px) 50%, rgba(255, 215, 181, 0.7) 0 0.9px, #6e2a0e 1.2px 3px, transparent 3.3px),
+    var(--lima-grain),
+    linear-gradient(180deg, #c25426 0%, #b94c1e 55%, #9c3e17 100%);
+  box-shadow: inset 0 1.4px 0 rgba(255, 255, 255, 0.4), inset 0 -1.4px 0 rgba(94, 42, 16, 0.5), 0 3px 0 #6e2a0e, 0 5px 8px rgba(0, 0, 0, 0.28);
+  outline: 1px solid rgba(110, 42, 14, 0.45); outline-offset: -4.5px;
+  color: #fff; font-weight: 700; white-space: nowrap; text-shadow: 0 1px 1px rgba(60, 20, 4, 0.45);
+}
+.lima-plank::before, .lima-plank::after, .set-title-bar::before, .set-title-bar::after {
+  content: ''; position: absolute; top: 50%; width: 34px; height: 27px; margin-top: -12px; pointer-events: none;
+  background: url('./art/lima-sprig.svg') center / contain no-repeat;
+}
+.lima-plank::before, .set-title-bar::before { left: -27px; }
+.lima-plank::after, .set-title-bar::after { right: -27px; transform: scaleX(-1); }
+.lima-plank.is-bare::before, .lima-plank.is-bare::after { display: none; }
+
+/* the full-screen pages' title (Climate, Settings, Animals, Partners …): the plank, centred on the sheet's top
+   rail, instead of the small dark pill in the corner */
+.set-title-bar {
+  left: 50%; top: 22px; translate: -50% 0; z-index: 31; margin: 0; pointer-events: none;
+  padding: 0 30px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.01em;
+}
+.set-title-bar b { color: #ffe3a6; }
+.set-title-bar > span[aria-hidden] { font-family: 'TemoLima Icons', var(--font); font-weight: 400; text-shadow: none; }
+
+/* the framed pop-ups' title sits on the plank drawn into the frame */
+.modal-title { display: flex; align-items: center; justify-content: center; margin: 0; letter-spacing: 0.01em; text-shadow: 0 1px 1px rgba(60, 20, 4, 0.45); }
+
+/* ---- buttons: gold for the one main action, green to go ahead, wood for the rest ---- */
+.gold-btn, .green-btn, .wood-btn, .pp-btn {
+  position: relative; border: 0; border-radius: 10px;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+}
+.gold-btn {
+  background: var(--btn-gloss) center 3px / calc(100% - 10px) 36% no-repeat, var(--lima-gold);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.6), 0 3px 0 var(--lima-gold-lip), 0 4px 5px rgba(0, 0, 0, 0.22);
+  color: var(--ink-on-gold);
+}
+.green-btn, .wood-btn, .pp-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
+  color: #fff; font-weight: 700; text-shadow: 0 1px 1px rgba(40, 16, 4, 0.45);
+}
+.green-btn {
+  background: var(--btn-gloss) center 3px / calc(100% - 10px) 36% no-repeat, var(--lima-green);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.45), 0 3px 0 var(--lima-green-lip), 0 4px 5px rgba(0, 0, 0, 0.22);
+}
+.wood-btn, .pp-btn {
+  background: var(--btn-gloss) center 3px / calc(100% - 10px) 36% no-repeat, var(--lima-grain), var(--lima-wood);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.45), 0 3px 0 var(--lima-wood-lip), 0 4px 5px rgba(0, 0, 0, 0.22);
+  border: 0;
+}
+.green-btn { height: 32px; padding: 0 var(--space-3); font-size: var(--text-body-sm); }
+.wood-btn { height: 32px; padding: 0 var(--space-3); font-size: var(--text-body-sm); }
+.gold-btn:hover, .green-btn:hover, .wood-btn:hover, .pp-btn:hover { filter: brightness(1.06); }
+/* pressed: the face drops onto its lip, a shade darker (the Figma's "pressed" frames) */
+.gold-btn:active, .green-btn:active, .wood-btn:active, .pp-btn:active { transform: translateY(2px); filter: brightness(0.94); }
+.gold-btn:active { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.6), 0 1px 0 var(--lima-gold-lip), 0 1px 2px rgba(0, 0, 0, 0.2); }
+.green-btn:active { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.45), 0 1px 0 var(--lima-green-lip), 0 1px 2px rgba(0, 0, 0, 0.2); }
+.wood-btn:active, .pp-btn:active { box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.45), 0 1px 0 var(--lima-wood-lip), 0 1px 2px rgba(0, 0, 0, 0.2); }
+.gold-btn.is-selected, .gold-btn:disabled {
+  background: linear-gradient(180deg, #f8e3a6, #eccb7a); box-shadow: 0 2px 0 rgba(110, 69, 3, 0.4); filter: none; transform: none;
+}
+.pp-btn:hover { background: var(--btn-gloss) center 3px / calc(100% - 10px) 36% no-repeat, var(--lima-grain), var(--lima-wood); }
+.pp-btn.is-on { background: var(--btn-gloss) center 3px / calc(100% - 10px) 36% no-repeat, var(--lima-green); border: 0; box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.45), 0 3px 0 var(--lima-green-lip); }
+.pp-btn:disabled, .pp-btn[aria-disabled='true'], .green-btn:disabled, .wood-btn:disabled { opacity: 0.5; transform: none; filter: none; }
+
+/* ---- slots: the brown recess an item sits in; the chosen one gets the green ring ---- */
+.lima-slot { border-radius: 8px; background: var(--lima-slot); box-shadow: var(--lima-slot-shadow); }
+.lima-slot.is-on, .lima-slot[aria-current='page'], .lima-slot[aria-checked='true'] { box-shadow: var(--lima-slot-shadow), var(--lima-slot-on); }
+.lima-tray { border-radius: 10px; background: var(--lima-tray); box-shadow: inset 0 1.6px 0 #e9a57a, 0 2px 0 #b15f33; }
+
+/* the Shop and Farming Steps tab column: a wooden tray of slots, not the dark slate rail */
+.sidebar { background: var(--lima-tray); border: 0; box-shadow: inset 0 1.6px 0 #e9a57a, 0 3px 0 #b15f33, 0 6px 12px rgba(0, 0, 0, 0.25); }
+.side-sep { background: rgba(110, 42, 14, 0.25); }
+.side-item { text-shadow: 0 1px 1px rgba(60, 20, 4, 0.55); }
+.side-ico { background: var(--lima-slot); box-shadow: var(--lima-slot-shadow); }
+.side-ico.is-on { background: var(--lima-slot); box-shadow: var(--lima-slot-shadow), var(--lima-slot-on); }
+
+/* the full-screen pages' tab column: the chosen tab is a raised wood-edged card, as the kit's selected slot */
+.set-tabs { background: linear-gradient(180deg, #f1d6b8, #ecccaa); border-right: 0; box-shadow: inset -1.6px 0 0 #e9a57a, inset -3px 0 0 rgba(176, 89, 47, 0.35); }
+.set-tab.is-on { background: #fbeedd; border-color: #4f7f25; box-shadow: inset 0 0 0 1px rgba(168, 201, 78, 0.55), 0 2px 0 rgba(79, 127, 37, 0.35); }
+
+/* the other main-action buttons across the game take the kit's gold face and lip */
+.story-do, .tc-btn, .pb-close, .sheet-go, .risk-cheer-go, .lv-btn.is-go, .kk-pop-go, .ex-finish.is-wide, .ex-go,
+.ex-early-do .is-fix, .ex-ctrl button.is-next, .lv-check-go, .bed-check-go, .buy-an-go, .ex-atlas {
+  background: var(--btn-gloss) center 3px / calc(100% - 10px) 36% no-repeat, var(--lima-gold);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.6), 0 3px 0 var(--lima-gold-lip), 0 4px 5px rgba(0, 0, 0, 0.22);
+  border-color: transparent;
+}
+.story-do:active, .tc-btn:active, .pb-close:active, .sheet-go:active, .risk-cheer-go:active, .lv-btn.is-go:active, .kk-pop-go:active,
+.ex-finish.is-wide:active, .ex-go:active, .lv-check-go:active, .bed-check-go:active, .buy-an-go:active, .ex-atlas:active {
+  transform: translateY(2px); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.6), 0 1px 0 var(--lima-gold-lip);
+}
+/* the farm checks' dark buttons become wood, and "ready" is the kit's green */
+.ex-finish, .ex-zoom button, .ex-ctrl button:not(.is-next):not(.is-skip) {
+  background: var(--btn-gloss) center 2px / calc(100% - 8px) 36% no-repeat, var(--lima-grain), var(--lima-wood);
+  box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, 0.45), 0 2.5px 0 var(--lima-wood-lip), 0 3px 4px rgba(0, 0, 0, 0.25);
+  color: #fff; text-shadow: 0 1px 1px rgba(40, 16, 4, 0.45);
+}
+.ex-finish.is-ready {
+  background: var(--btn-gloss) center 2px / calc(100% - 8px) 36% no-repeat, var(--lima-green);
+  box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, 0.45), 0 3px 0 var(--lima-green-lip), 0 3px 4px rgba(0, 0, 0, 0.25);
+}
+.ex-finish.is-wide { color: var(--ink-on-gold); text-shadow: none; }
+
+/* the farm checks: the title is a plank, the check list's sections are small parchment cards in the orange rail */
+.ex-head > p {
+  border-radius: 9px; color: #fff; text-shadow: 0 1px 1px rgba(60, 20, 4, 0.45);
+  background: var(--lima-grain), linear-gradient(180deg, #c25426 0%, #b94c1e 55%, #9c3e17 100%);
+  box-shadow: inset 0 1.4px 0 rgba(255, 255, 255, 0.4), inset 0 -1.4px 0 rgba(94, 42, 16, 0.5), 0 3px 0 #6e2a0e, 0 5px 8px rgba(0, 0, 0, 0.28);
+  outline: 1px solid rgba(110, 42, 14, 0.45); outline-offset: -3.5px;
+}
+.ex-head > p span { opacity: 0.9; }
+.ex-rail { gap: 7px; padding: 3px 4px 6px; }
+.ex-sec {
+  background: var(--sheet);
+  box-shadow: 0 0 0 2px #fca762, 0 -0.5px 0 2.5px #ffd8a4, 0 0 0 3px #bf6434, 0 2px 0 3px #b15f33;
+}
+.ex-sec.has-red { background: linear-gradient(180deg, #fde3dc, #fbd6cc); box-shadow: inset 0 0 0 1.5px rgba(217, 67, 47, 0.55), 0 0 0 2px #fca762, 0 0 0 3px #bf6434, 0 2px 0 3px #b15f33; }
+.ex-sec.is-done { background: linear-gradient(180deg, #eef8e4, #e3f2d3); }
+.ex-part { background: #fffaf1; box-shadow: 0 1px 0 rgba(176, 89, 47, 0.25); }
+/* the chosen option in a segmented row, and the round +/− steppers, take the same gold face */
+.seg button.is-on, .biz-seg button.is-on, .loan-step {
+  background: var(--btn-gloss) center 2px / calc(100% - 8px) 36% no-repeat, var(--lima-gold);
+  box-shadow: inset 0 1.2px 0 rgba(255, 255, 255, 0.6), 0 2px 0 var(--lima-gold-lip);
+}
