@@ -8,6 +8,7 @@ import { Story } from './Story';
 import { FarmUpdate } from './Update';
 import { track } from './track';
 import { Village } from './Village';
+import { tr } from '../i18n/lang';
 
 /* The first session, in order, all on the farmer's own farm:
    create the farmer → the story so far (bought the farm, last harvest failed, learn from the mistakes) → walk to the maize
@@ -58,6 +59,7 @@ export function FirstSession({ s, dispatch }: { s: GameState; dispatch: Dispatch
         <Village look={look} name="" route={null} target={null} open={false} />
         <CreateFarmer
           country={s.settings.country}
+          onLang={l => dispatch({ type: 'settings', patch: { lang: l } })}
           onDone={(n, l, country) => {
             track('farmer_created', { look: l, suggested: ['Wanjiku', 'Otieno', 'Chebet'].includes(n), country: country || 'other' });
             dispatch({ type: 'settings', patch: { country } });
@@ -139,7 +141,7 @@ export function FirstSession({ s, dispatch }: { s: GameState; dispatch: Dispatch
         shamba={sh}
         name={name}
         look={look}
-        ending={{ line: 'You can read your crops now, {name}. Check them often.', button: 'Check the next crop' }}
+        ending={{ line: 'You can read your crops now, {name}. Check them often.', button: tr('Check the next crop') }}
         onPassed={() => track('review_passed', { shamba: sh.id, first: true })}
         onFailed={() => go('walkRetry')}
         onEnd={() => go('walk2', { at: sh.id === 'lower' ? 'lower' : 'first', opened: false })}
@@ -156,8 +158,8 @@ export function FirstSession({ s, dispatch }: { s: GameState; dispatch: Dispatch
         look={look}
         ending={
           s.view === 'world'
-            ? { line: 'Now your farm, {name}: pick a starter plant for Farm 1, beside the {greens} on Farm 2.', button: 'Go to my farm' }
-            : { line: 'Your tomatoes need a check too, {name}.', button: 'Check all my crops' }
+            ? { line: 'Now your farm, {name}: pick a starter plant for Farm 1, beside the {greens} on Farm 2.', button: tr('Go to my farm') }
+            : { line: 'Your tomatoes need a check too, {name}.', button: tr('Check all my crops') }
         }
         onPassed={() => track('review_passed', { shamba: 'sukuma' })}
         onFailed={() => undefined}
