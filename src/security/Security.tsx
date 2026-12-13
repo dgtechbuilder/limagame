@@ -12,7 +12,7 @@ import { isOpen } from '../unlock/model';
 import { ALERT_ABOUT, LOCKUP, MEASURES, TARGETS, type Target } from './config';
 import { measurePhoto } from './photos';
 import { PhotoPicture } from '../components/PhotoPicture';
-import { activeMeasures, alertTonight, bestAgainst, inWatch, exposure, lightCovered, lockCutFor, lockRound, nightlyCost, securityOf, storeTheftShare, theftOpen } from './model';
+import { activeMeasures, alertTonight, bestAgainst, inWatch, exposure, lightCovered, lockCutFor, lockRound, nightlyCost, securityOf, storeTheftShare, theftOpen, upkeepIn, weeklyCost, wornMeasures } from './model';
 
 /* The Security page: keeping the farm safe from thieves (and the hens from predators). Protect (every measure, what
    it cuts and what it costs), Risks (what is out there tonight and its chance, before and after), and Night reports
@@ -59,6 +59,7 @@ export function SecurityPage({ s, dispatch, tab: startTab }: Props) {
             {sec.totals.safe} safe night{sec.totals.safe === 1 ? '' : 's'} in a row{sec.totals.bestSafe > sec.totals.safe ? ` · best ${sec.totals.bestSafe}` : ''}
             <br />
             Watch: {money(nightlyCost(s))} a night
+            {weeklyCost(s) ? ` · upkeep ${money(weeklyCost(s))} a week` : ''}
             {sec.totals.lockedNights ? (
               <>
                 <br />
@@ -97,6 +98,7 @@ const ICON: Record<Target, string> = { crops: '🌽', hens: '🐔', predators: '
 function Protect({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) {
   const sec = securityOf(s.security);
   const lit = lightCovered(s);
+  const worn = wornMeasures(s);
   const shown = MEASURES.filter(m => !m.needs || s.biz);
   return (
     <div className="lv-measures">
@@ -112,12 +114,14 @@ function Protect({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) 
           const at = MEASURES.indexOf(m);
           const gated = !owned && !hired && !isOpen(s, at);
           const photo = measurePhoto(m.id);
+          const runDown = sec.owned.includes(m.id) && worn.includes(m.id);
+          const kind = m.kind === 'nightly' ? '☾ Paid each night' : m.nightly && m.weekly ? 'Buy once + food and upkeep' : m.weekly ? 'Buy once + upkeep each week' : m.nightly ? 'Buy once + food each night' : 'Pay once, keep it';
           return (
             <div key={m.id} className={`sc-card${owned || hired ? ' is-done' : ''}${gated ? ' is-gated' : ''}`} data-option={m.id}>
               <div className={`sc-photo${photo ? '' : ' is-empty'}`}>
                 {photo ? <PhotoPicture photo={photo} alt={`${m.name}: what it looks like on a farm`} credit /> : <span className="sc-icon" aria-hidden="true">🛡</span>}
-                <span className={`sc-kind${m.kind === 'nightly' ? ' is-nightly' : ''}`}>{m.kind === 'nightly' ? '☾ Paid each night' : m.nightly ? 'Buy once + food each night' : 'Pay once, keep it'}</span>
-                {(owned || hired) && <span className="sc-on">✓ {hired ? 'On duty' : 'In place'}</span>}
+                <span className={`sc-kind${m.kind === 'nightly' ? ' is-nightly' : ''}`}>{kind}</span>
+                {(owned || hired) && <span className={`sc-on${runDown ? ' is-worn' : ''}`}>{runDown ? '⚠ Run down' : `✓ ${hired ? 'On duty' : 'In place'}`}</span>}
               </div>
               <div className="sc-body">
                 <p className="sc-name">{m.name}</p>
@@ -130,6 +134,12 @@ function Protect({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) 
                     </li>
                   ))}
                 </ul>
+                {m.weekly && !byLights && (
+                  <p className="sc-finds sc-upkeep">
+                    <i aria-hidden="true">🔧</i> Upkeep {money(m.weekly)} a week: {m.upkeep}
+                    {sec.owned.includes(m.id) && !runDown ? ` · next in ${upkeepIn(s, m.id)} night${upkeepIn(s, m.id) === 1 ? '' : 's'}` : ''}
+                  </p>
+                )}
                 {finds.length > 0 && (
                   <p className="sc-finds">
                     <i aria-hidden="true">🔎</i> Helps find stolen {finds.map(t => SHORT[t]).join(', ')}
@@ -145,6 +155,10 @@ function Protect({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) 
                   </button>
                 ) : byLights ? (
                   <span className="lv-done">✓ Your farm lights do this</span>
+                ) : runDown ? (
+                  <button type="button" className="lv-btn is-go" onClick={() => act(s, dispatch, { type: 'securityUpkeep', id: m.id })} aria-label={`Pay the upkeep of the ${m.name.toLowerCase()}: ${money(m.weekly ?? 0)}`}>
+                    Pay upkeep · {money(m.weekly ?? 0)}
+                  </button>
                 ) : owned ? (
                   <span className="lv-done">✓ In place{m.nightly ? ` · ${money(m.nightly)}/night` : ''}</span>
                 ) : (
