@@ -62,6 +62,11 @@ export interface Measure {
   price: number;
   /** cost each night it is on (a watchman's pay, a dog's food) */
   nightly?: number;
+  /** upkeep every UPKEEP.every nights for a measure kept for good, and what it pays for */
+  weekly?: number;
+  upkeep?: string;
+  /** what a run-down one is like, when its upkeep could not be paid */
+  worn?: string;
   /** the share it cuts off each target's chance */
   cut: Partial<Record<Target, number>>;
   /** the chance it helps get a stolen thing back */
@@ -131,6 +136,9 @@ export const MEASURES: Measure[] = [
     kind: 'once',
     price: 500,
     nightly: 5,
+    weekly: 25,
+    upkeep: 'vet checks, vaccines and deworming',
+    worn: 'she is poorly without her vet checks and barks at little',
     cut: { crops: 0.25, hens: 0.35, predators: 0.5, cows: 0.3, fish: 0.3, tools: 0.25, store: 0.25, water: 0.2, diesel: 0.2 },
   },
   {
@@ -139,6 +147,9 @@ export const MEASURES: Measure[] = [
     does: 'A motion light over the yard, the coop and the pen: thieves keep to the dark.',
     kind: 'once',
     price: 1200,
+    weekly: 15,
+    upkeep: 'a clean panel and a new battery cell now and then',
+    worn: 'its battery is failing and it flickers out before dawn',
     cut: { crops: 0.1, hens: 0.25, predators: 0.2, cows: 0.25, fish: 0.25, tools: 0.25, store: 0.2, water: 0.2, diesel: 0.2, cash: 0.1 },
   },
   {
@@ -147,6 +158,9 @@ export const MEASURES: Measure[] = [
     does: 'Barbed wire with a kei-apple hedge growing along it, and a gate with a padlock.',
     kind: 'once',
     price: 3500,
+    weekly: 40,
+    upkeep: 'mending the wire and trimming the hedge',
+    worn: 'gaps are opening in the wire and the hedge',
     cut: { crops: 0.3, hens: 0.2, predators: 0.25, cows: 0.4, fish: 0.35, tools: 0.2, store: 0.15, water: 0.25, diesel: 0.2 },
   },
   {
@@ -161,6 +175,11 @@ export const MEASURES: Measure[] = [
   },
 ];
 export const measureOf = (id: MeasureId) => MEASURES.find(m => m.id === id)!;
+
+/** Upkeep: the fence, the security light and the dog are bought once but need looking after. Their upkeep falls due
+    every `every` nights and is paid that morning; when there is not the money, the measure runs down and does only
+    `worn` of its usual cut until the upkeep is paid (each night after, or from the Security page). */
+export const UPKEEP = { every: 7, worn: 0.5 };
 
 /** Cuts from several measures multiply; together they never cut more than this. */
 export const MAX_CUT = 0.95;

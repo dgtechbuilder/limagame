@@ -1542,7 +1542,13 @@ not come if he cannot be paid), keep a **guard dog**, put up a **fence and a loc
 store, a **solar security light**, **brand and ear-tag the cows** (a stolen cow is often found again), **join the
 community watch** (Nyumba Kumi: thefts reported together are found more often), take payments on **mobile money**, a
 **lock on the tank's tap**, and a **GPS tracker and locking fuel cap** for the business tractor; and, in the farming
-itself, shut the coop every night, harvest on time, and store maize in the co-op warehouse. *Risks tonight* shows each
+itself, shut the coop every night, harvest on time, and store maize in the co-op warehouse. The fence, the security
+light and the dog are bought once but have a **weekly upkeep** (`weekly` and `UPKEEP` in `src/security/config.ts`):
+mending the wire and the hedge, a clean panel and battery cells, the dog's vet checks. It is paid on the seventh night
+after buying, and every seventh night after; when there is not the money, the measure **runs down** and cuts only half
+its usual share until the upkeep is paid, the next night the money is there or at once with *Pay upkeep* on Protect.
+The morning report says so once, Risks tonight names what is run down, and the tip after a theft points to it first.
+*Risks tonight* shows each
 target's chance before and after the measures, with the best next step; *Night reports* keeps the last 14 nights. A
 night with news opens a **morning dialog**: what was stolen or lost, its value, and what would have stopped it, beside
 a short looping picture of each line (`src/security/NightScene.tsx`): a mongoose running up the ramp into the coop, a

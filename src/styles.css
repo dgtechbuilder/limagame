@@ -3083,6 +3083,7 @@ a.ach-claim.pj-mail { display: inline-flex; align-items: center; text-decoration
 .sc-kind { left: 5px; background: rgba(40, 24, 12, 0.72); color: #fff; }
 .sc-kind.is-nightly { background: rgba(28, 30, 74, 0.82); color: #ffe39a; }
 .sc-on { right: 5px; background: #2f9b14; color: #fff; }
+.sc-on.is-worn { background: #c9771a; }
 .sc-body { flex: 1; display: flex; flex-direction: column; gap: 3px; padding: 6px 8px 4px; }
 .sc-name { margin: 0; font-size: 8.5px; font-weight: 800; line-height: 1.25; color: var(--brown); }
 .sc-does { margin: 0; font-size: 7px; line-height: 1.35; opacity: 0.8; }
