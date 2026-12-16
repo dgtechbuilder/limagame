@@ -543,7 +543,7 @@ function Plate({ learned }: { learned: { id: number; dish: DishId; fit: boolean;
 function Brief({ kind, canSell, onStart, onClose }: { kind: ShopKind; canSell: boolean; onStart: () => void; onClose: () => void }) {
   return (
     <div className="sf-card" role="group" aria-label="How to play">
-      <h2>{kind === 'market' ? 'Open the market stall' : 'Open the restaurant'}</h2>
+      <h2 className="lima-sign">{kind === 'market' ? 'Open the market stall' : 'Open the restaurant'}</h2>
       {kind === 'market' ? (
         <ul>
           <li>Customers walk in and queue at the counter. Each one asks for food from your store.</li>
@@ -579,7 +579,7 @@ function Brief({ kind, canSell, onStart, onClose }: { kind: ShopKind; canSell: b
 function Summary({ kind, sh, onClose, onBook, onAgain, canAgain }: { kind: ShopKind; sh: Shift; onClose: () => void; onBook: () => void; onAgain: () => void; canAgain: boolean }) {
   return (
     <div className="sf-card" role="alertdialog" aria-label="The shop is closed">
-      <h2>{sh.served ? `${sh.served} ${sh.served === 1 ? 'customer' : 'customers'} served` : 'The shop is closed'}</h2>
+      <h2 className="lima-sign">{sh.served ? `${sh.served} ${sh.served === 1 ? 'customer' : 'customers'} served` : 'The shop is closed'}</h2>
       <p className="sf-sum">
         <span>
           <b>{money(sh.earned)}</b>

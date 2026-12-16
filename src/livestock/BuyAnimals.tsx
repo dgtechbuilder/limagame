@@ -52,7 +52,7 @@ export function BuyAnimals({ group, have, coins, onBuy, onClose, onLearn }: { gr
         <span className="buy-an-tag">{have === 0 ? `Empty ${b.where.replace(/^the /, '')}` : `${have} ${name(have)} here`}</span>
       </div>
       <div className="buy-an-body">
-        <h2>
+        <h2 className="lima-sign">
           <span aria-hidden="true">{b.emoji}</span> Buy {b.many}
         </h2>
         <p className="buy-an-line">

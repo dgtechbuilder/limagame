@@ -50,7 +50,7 @@ export function OptionPicker({
       <div className="mg-card" style={{ width: 660 }}>
         <header className="mg-head">
           <small>{kicker}</small>
-          <b>{title}</b>
+          <b className="lima-sign">{title}</b>
           <button type="button" className="mg-x" onClick={onClose} aria-label="Close">
             ×
           </button>

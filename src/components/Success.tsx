@@ -94,7 +94,7 @@ export function SuccessCard({
             )}
           </span>
         </div>
-        <p className="success-kicker">{kicker}</p>
+        <p className="success-kicker lima-sign">{kicker}</p>
         <p className="success-title">{title}</p>
         {lead && <p className="success-lead">{lead}</p>}
         {highlight && (

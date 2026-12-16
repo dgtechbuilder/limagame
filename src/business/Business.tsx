@@ -242,7 +242,7 @@ function Welcome({ name, onGo }: { name: string; onGo: () => void }) {
     <div className="abs ending biz-dialog" style={{ inset: 0 }} role="dialog" aria-label={`Welcome to the ${TERRITORY.hub}`}>
       <div className="fs-panel biz-pop">
         <CloseX onClick={onGo} />
-        <p className="biz-pop-title">Welcome to the {TERRITORY.hub}</p>
+        <p className="biz-pop-title lima-sign">Welcome to the {TERRITORY.hub}</p>
         <Says who="sasha" tone="white">
           Hi {name}! Book tractor work for the farmers around the hub. Do it well and we help you buy your own tractor.
         </Says>
@@ -272,7 +272,7 @@ function Graduation({ b, name, onSign, onLater }: { b: Biz; name: string; onSign
     <div className="abs ending biz-dialog" style={{ inset: 0 }} role="dialog" aria-label="Graduation">
       <div className="fs-panel biz-pop">
         <CloseX onClick={onLater} label="Not now" />
-        <p className="biz-pop-title">{second ? 'Your second tractor' : 'Graduation day'}</p>
+        <p className="biz-pop-title lima-sign">{second ? 'Your second tractor' : 'Graduation day'}</p>
         <Says who="sasha" tone="white">
           Well done, {name}! {Math.floor(b.counted)} acres and {pct(fulfilment(b))} of jobs kept. You can now get a <b>{g.tier.name}</b>.
         </Says>
@@ -960,7 +960,7 @@ function Results({ r, b, onNext }: { r: DayResult; b: Biz; onNext: () => void })
     <div className="abs ending biz-dialog" style={{ inset: 0 }} role="dialog" aria-label={`Day ${r.day} done`}>
       <div className="fs-panel biz-pop biz-result">
         <CloseX onClick={onNext} />
-        <p className="biz-pop-title">
+        <p className="biz-pop-title lima-sign">
           Day {r.day} done
           <span className="biz-stars" aria-label={`${r.stars} of 3 stars`}>
             {[0, 1, 2].map(i => (

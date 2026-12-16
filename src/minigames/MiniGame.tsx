@@ -68,7 +68,7 @@ export function MiniGame({ title, kicker, task, spec, onDone, onClose, doneLabel
       <div className={`mg-card${spec.type === 'order' ? ' is-wide' : spec.type === 'workshop' ? ' is-wide is-workshop' : ''}`}>
         <header className="mg-head">
           {kicker && <small>{kicker}</small>}
-          <b>{title}</b>
+          <b className="lima-sign">{title}</b>
           <button type="button" className="mg-x" onClick={onClose} aria-label="Close the mini-game">
             ×
           </button>

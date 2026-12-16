@@ -201,7 +201,7 @@ function Intro({ s, dispatch, t }: Props & { s: GameState }) {
     <div className="abs ending" style={{ inset: 0, background: 'transparent' }}>
       <div className="tr-card">
         <CloseX onClick={() => dispatch({ type: 'trials', open: false })} />
-        <p className="tr-card-title">{first ? t('Your first planting, {name}') : t('Plan your six farms, {name}')}</p>
+        <p className="tr-card-title lima-sign">{first ? t('Your first planting, {name}') : t('Plan your six farms, {name}')}</p>
         {first ? (
           <>
             <p>Two farms: maize on Farm 1, sukuma wiki on Farm 2.</p>
@@ -424,7 +424,7 @@ function PlanBoard({ s, tr, dispatch, t }: Props & { s: GameState; tr: Trial }) 
         <div className="abs ending" style={{ inset: 0 }} onClick={() => setPlanting(false)}>
           <div className="tr-card" onClick={e => e.stopPropagation()}>
             <CloseX onClick={() => setPlanting(false)} />
-            <p className="tr-card-title">How should the days pass?</p>
+            <p className="tr-card-title lima-sign">How should the days pass?</p>
             <p>Six days of checks, then harvest.</p>
             <div className="tr-choice">
               <button type="button" onClick={() => sow('daily')}>
@@ -459,7 +459,7 @@ function Picker({ s, tr, farm, stepKey, dispatch, onClose }: { s: GameState; tr:
     <div className="abs ending" style={{ inset: 0 }} onClick={onClose} role="dialog" aria-label={`${farmName(farm)}: ${step.label}`}>
       <div className="tr-picker" onClick={e => e.stopPropagation()}>
         <CloseX onClick={onClose} />
-        <p className="tr-card-title">
+        <p className="tr-card-title lima-sign">
           {farmName(farm)} · {step.label}
         </p>
         {stepKey === 'water' && (
@@ -511,7 +511,7 @@ function UsePicker({ s, tr, farm, dispatch, onClose }: { s: GameState; tr: Trial
     <div className="abs ending" style={{ inset: 0 }} onClick={onClose} role="dialog" aria-label={`${farmName(farm)}: plant or rest`}>
       <div className="tr-picker" onClick={e => e.stopPropagation()}>
         <CloseX onClick={onClose} />
-        <p className="tr-card-title">{farmName(farm)} · plant or rest</p>
+        <p className="tr-card-title lima-sign">{farmName(farm)} · plant or rest</p>
         <p className="tr-card-small">
           Soil {h} ({SOIL_WORD[soilTone(h)].toLowerCase()}): harvest {soilEffect(h)}.{soil.streak[farm] ? ` Cropped ${soil.streak[farm]} cycle${soil.streak[farm] === 1 ? '' : 's'} in a row.` : ''} A resting farm grows no harvest this
           cycle and needs no work; its soil comes back, and its plants store carbon every day.
