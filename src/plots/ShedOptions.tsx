@@ -23,7 +23,7 @@ export function ShedOptions({ s, of, dispatch, onClose }: { s: GameState; of: Pl
       <div className="mg-card" style={{ width: 640 }}>
         <header className="mg-head">
           <small>The shed</small>
-          <b>{ITEM[of]}: choose one</b>
+          <b className="lima-sign">{ITEM[of]}: choose one</b>
           <button type="button" className="mg-x" onClick={onClose} aria-label="Close">
             ×
           </button>

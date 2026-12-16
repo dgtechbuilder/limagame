@@ -263,7 +263,7 @@ function RiskSheet({ risk, onClose, onGo }: { risk: RiskSummary; onClose: () => 
       <div className="success-scrim" onClick={onClose} />
       <div className="risk-sheet">
         <CloseX onClick={onClose} />
-        <p className="risk-kicker">Money at risk</p>
+        <p className="risk-kicker lima-sign">Money at risk</p>
         <p className="risk-total">{risk.total > 0 ? `${money(risk.total)} at risk today` : 'All clear'}</p>
         <p className="risk-lead">
           {risk.items.length
@@ -361,7 +361,7 @@ function HarvestSheet({ est, risk, onClose, onRisk }: { est: HarvestEstimate; ri
       <div className="success-scrim" onClick={onClose} />
       <div className="risk-sheet harvest-sheet">
         <CloseX onClick={onClose} />
-        <p className="risk-kicker">{done ? 'Last harvest' : 'Harvest estimate'}</p>
+        <p className="risk-kicker lima-sign">{done ? 'Last harvest' : 'Harvest estimate'}</p>
         <p className="risk-total">{done ? `${money(est.income)} from the harvest` : `${money(est.income)} if it goes well`}</p>
         <p className="risk-lead">
           {done

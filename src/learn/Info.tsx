@@ -127,12 +127,11 @@ export function InfoLayer({ dispatch, read }: { dispatch: Dispatch<Action>; read
         <div className="scrim" onClick={closeInfo} />
         <div className="info-card">
           <header className="info-head">
-            <span className="info-icon" aria-hidden="true">
-              {t.icon}
-            </span>
             <span className="info-title">
+              <b className="lima-sign">
+                <span aria-hidden="true">{t.icon}</span> {t.name}
+              </b>
               <small>{t.type}</small>
-              <b>{t.name}</b>
             </span>
             <button type="button" className="mg-x" onClick={closeInfo} aria-label="Close">
               ×
@@ -210,15 +209,14 @@ export function InfoLayer({ dispatch, read }: { dispatch: Dispatch<Action>; read
       <div className="scrim" onClick={closeInfo} />
       <div className="info-card is-lesson">
         <header className="info-head">
-          <span className="info-icon" aria-hidden="true">
-            {lesson.icon}
-          </span>
           <span className="info-title">
+            <b className="lima-sign">
+              <span aria-hidden="true">{lesson.icon}</span> {lesson.title}
+            </b>
             <small>
               Farm basics · {i + 1} of {BASICS.length}
               {read.includes(i) ? ' · read ✓' : ''}
             </small>
-            <b>{lesson.title}</b>
           </span>
           <button type="button" className="mg-x" onClick={closeInfo} aria-label="Close">
             ×

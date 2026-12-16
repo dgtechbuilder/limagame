@@ -43,6 +43,16 @@ the Figma's dark lower half would be hard to read.
 5. **Painted world** and 6. **3D farm HUD**: HUD cards share `--frame-thin` and `--sheet`, and the boards' title
    planks are the vector plank.
 
+## The signpost on every titled pop-up (16 Dec 2026)
+
+Dean asked that every pop-up with a title carries the Figma's wooden signpost with leaves. The framed pop-ups and
+full-screen pages already had it; the smaller pop-ups now get it by adding `.lima-sign` to their title element
+(`src/styles.css`, end of the Lima block): the plank with a sprig each side, centred at the top of the card. Used on the
+tractor-business pop-ups, Money at risk / Harvest estimate, the story's cheer pop-up, mini-games and pickers, tractor
+school, the mini farm brief and result, the tractor's question cards, the six-farm planting cards, row strategies,
+info cards and Farm basics lessons, partner offer and partner-with-us sheets, Buy animals, Before you sell, and the
+success dialogs. The farm checks' title plank got its sprigs too. New pop-ups: give the title `className="lima-sign"`.
+
 ## Next
 
 - Item tiles that show a picture (shop items, storehouse) could sit in `.lima-slot` wells.
