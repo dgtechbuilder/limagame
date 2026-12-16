@@ -5357,12 +5357,12 @@ button.pp-card:active { transform: scale(0.98); }
   color: #fff; font-weight: 700; white-space: nowrap; text-shadow: 0 1px 1px rgba(60, 20, 4, 0.45);
 }
 .lima-plank::before, .lima-plank::after, .set-title-bar::before, .set-title-bar::after,
-.lima-sign::before, .lima-sign::after, .ex-head > p::before, .ex-head > p::after {
+.lima-sign::before, .lima-sign::after {
   content: ''; position: absolute; top: 50%; width: 34px; height: 27px; margin-top: -12px; pointer-events: none;
   background: url('./art/lima-sprig.svg') center / contain no-repeat;
 }
-.lima-plank::before, .set-title-bar::before, .lima-sign::before, .ex-head > p::before { left: -27px; }
-.lima-plank::after, .set-title-bar::after, .lima-sign::after, .ex-head > p::after { right: -27px; transform: scaleX(-1); }
+.lima-plank::before, .set-title-bar::before, .lima-sign::before { left: -27px; }
+.lima-plank::after, .set-title-bar::after, .lima-sign::after { right: -27px; transform: scaleX(-1); }
 .lima-plank.is-bare::before, .lima-plank.is-bare::after { display: none; }
 
 /* the full-screen pages' title (Climate, Settings, Animals, Partners …): the plank, centred on the sheet's top
@@ -5490,13 +5490,18 @@ body .lima-sign.lima-sign > span[aria-hidden] { font-family: 'TemoLima Icons', v
 .mg-head { align-items: center; justify-content: center; padding: 0 30px 4px; }
 body .mg-head .lima-sign.lima-sign, body .sg-top .lima-sign.lima-sign { margin: 0 28px; }
 .sg-top { padding-left: 4px; }
-/* the info cards and partner sheets: the sign on top, the small kicker under it */
+/* the info cards: the sign on top, the small kicker under it */
 .info-head { justify-content: center; padding: 0 32px; }
 .info-title { flex: 1; align-items: center; gap: 2px; text-align: center; }
-body .pt-sheet header .lima-sign.lima-sign { margin: 2px 0 2px 28px; max-width: calc(100% - 28px); }
 /* the buy-animals card's body is left aligned: the sign leads it, with room for its sprig */
 body .buy-an-body .lima-sign.lima-sign { margin: 0 0 0 26px; font-size: 13px; }
-/* the farm checks' title plank gets its sprigs too */
-.ex-head { left: 84px; }
-.ex-head > p { position: relative; overflow: visible; padding: 4px 22px; }
-.ex.is-film .ex-head > p::before, .ex.is-film .ex-head > p::after { display: none; }
+/* better placement (Dean, 16 Dec): on cards that don't scroll, the sign hangs on the top edge as in the Figma, half
+   above the card, half on it. Scrolling cards (Money at
+   risk, tractor business, info cards, Before you sell) and the mini-game cards (they open over full pages that have
+   their own sign on top) keep it inside the top, with the kicker under it. */
+.mg-card:not(.tf-card) > .mg-head { flex-direction: column; gap: 1px; }
+body .mg-card:not(.tf-card) > .mg-head > .lima-sign.lima-sign { order: -1; margin: 0; }
+.tr-card:not(.ms-sustain), .tr-picker, .mf-card, .sf-card { overflow: visible; padding-top: 24px; }
+body .tr-card:not(.ms-sustain) > .lima-sign.lima-sign, body .tr-picker > .lima-sign.lima-sign, body .mf-card > .lima-sign.lima-sign, body .sf-card > .lima-sign.lima-sign {
+  position: absolute; left: 50%; top: 0; translate: -50% -55%; margin: 0; z-index: 3; white-space: nowrap; max-width: none;
+}

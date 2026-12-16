@@ -168,7 +168,7 @@ function OfferSheet({ b, got, code, canGo, onGet, onUse, onClose }: { b: Brand; 
             <small>
               {b.name} · {b.category}
             </small>
-            <b className="lima-sign">{b.offer.title}</b>
+            <b>{b.offer.title}</b>
           </span>
         </header>
         {!got ? (
@@ -404,7 +404,7 @@ function WaySheet({ w, s, picked, dispatch, onApply, onClose }: { w: WayToPartne
           </span>
           <span>
             <small>{areaOf(w.area).label}</small>
-            <b className="lima-sign">{w.name}</b>
+            <b>{w.name}</b>
           </span>
         </header>
         <p className="pj-sheet-pitch">{w.pitch}</p>
@@ -561,7 +561,7 @@ function ApplyForm({ dispatch, start, onClose }: { dispatch: Dispatch<Action>; s
             </span>
             <span>
               <small>{areaOf(sent.area).label}</small>
-              <b className="lima-sign">Thank you, {sent.org}</b>
+              <b>Thank you, {sent.org}</b>
             </span>
           </header>
           <p className="pj-sheet-pitch" role="status">
@@ -607,7 +607,7 @@ function ApplyForm({ dispatch, start, onClose }: { dispatch: Dispatch<Action>; s
           </span>
           <span>
             <small>Partner with TemoLima</small>
-            <b className="lima-sign">Open to partner</b>
+            <b>Open to partner</b>
           </span>
         </header>
         <form noValidate onSubmit={send}>
