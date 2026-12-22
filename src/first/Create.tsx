@@ -7,6 +7,8 @@ import { FarmerFigure, FarmerPortrait } from './art';
 import { LOOKS, NAME_SUGGESTIONS } from './data';
 import { LANGS, lang, tf, tr, type Lang } from '../i18n/lang';
 import { PlankArt } from '../components/Lima';
+import { codeKind, type CodeKind } from '../build/codes';
+import { track } from './track';
 
 const clean = (raw: string) => {
   const s = raw.replace(/[^\p{L}' -]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, 14);
@@ -14,14 +16,24 @@ const clean = (raw: string) => {
 };
 
 /** The first screen a new player sees: name a farmer and pick a look, then say which country they farm in (it sets
-    the currency money is shown in). */
-export function CreateFarmer({ onDone, country: startCountry, onLang }: { onDone: (name: string, look: number, country: string) => void; country?: string; onLang?: (l: Lang) => void }) {
+    the currency money is shown in). Someone with a code (src/build/codes.ts) can type it here instead: a demo code opens
+    the fully built farm at once. */
+export function CreateFarmer({ onDone, onCode, country: startCountry, onLang }: { onDone: (name: string, look: number, country: string) => void; onCode: (kind: CodeKind, name: string, look: number) => void; country?: string; onLang?: (l: Lang) => void }) {
   const [name, setName] = useState('');
   const [look, setLook] = useState(0);
-  const [step, setStep] = useState<'farmer' | 'country'>('farmer');
+  const [step, setStep] = useState<'farmer' | 'country' | 'code'>('farmer');
+  const [code, setCode] = useState('');
+  const [wrong, setWrong] = useState(false);
   const [country, setCountry] = useState(() => startCountry || guessCountry());
   const ready = name.trim().length >= 2;
   const submit = () => {
+    if (step === 'code') {
+      const kind = codeKind(code);
+      track('code_entered', { right: !!kind });
+      if (kind) onCode(kind, name.trim() || NAME_SUGGESTIONS[0], look);
+      else setWrong(true);
+      return;
+    }
     if (!ready) return;
     if (step === 'farmer') setStep('country');
     else onDone(name.trim(), look, country);
@@ -103,9 +115,49 @@ export function CreateFarmer({ onDone, country: startCountry, onLang }: { onDone
           ))}
         </div>
 
-        <GoldButton font={13} height={40} style={{ position: 'absolute', left: 30, right: 30, bottom: 20, opacity: ready ? 1 : 0.5 }} onClick={submit} ariaLabel={tr('Next')}>
-          {tr('Next')}
-        </GoldButton>
+        <div className="create-actions">
+          <button type="button" className="create-back" onClick={() => setStep('code')}>
+            {tr('Have a code?')}
+          </button>
+          <GoldButton font={13} height={40} style={{ flex: 1, opacity: ready ? 1 : 0.5 }} onClick={submit} ariaLabel={tr('Next')}>
+            {tr('Next')}
+          </GoldButton>
+        </div>
+          </>
+        ) : step === 'code' ? (
+          <>
+            <label className="create-label" htmlFor="game-code">
+              {tr('Enter your code')}
+            </label>
+            <input
+              id="game-code"
+              className="name-input create-code"
+              value={code}
+              onChange={e => {
+                setCode(e.target.value.toUpperCase());
+                setWrong(false);
+              }}
+              placeholder={tr('Type the code')}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              enterKeyHint="go"
+              maxLength={24}
+              aria-invalid={wrong}
+              aria-describedby="code-note"
+              autoFocus
+            />
+            <p id="code-note" className={`code-note${wrong ? ' is-wrong' : ''}`} aria-live="polite">
+              {tr(wrong ? 'That code does not open anything. Check the spelling, or start your own farm without one.' : 'A code from the TemoLima team opens a farm that is already built. No code? Start your own farm and build it up.')}
+            </p>
+            <div className="create-actions">
+              <button type="button" className="create-back" onClick={() => setStep('farmer')}>
+                {tr(wrong ? 'Start without a code' : '‹ Back')}
+              </button>
+              <GoldButton font={13} height={40} style={{ flex: 1, opacity: code.trim() ? 1 : 0.5 }} onClick={() => code.trim() && submit()} ariaLabel={tr('Open the farm')}>
+                {tr('Open the farm')}
+              </GoldButton>
+            </div>
           </>
         ) : (
           <>

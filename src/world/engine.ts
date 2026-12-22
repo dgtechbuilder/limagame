@@ -15,10 +15,12 @@ import { REST } from '../soil/model';
 import { arrived, footstep, type Ground } from '../audio/ambience';
 import { SB } from '../art/storybook';
 import { edgeMeshes } from './edges';
+import { applyLook, fillLight, haloMaterial, haloSprite, placeFill, rimNow, type Rig } from '../lighting/three';
+import { getLighting, lookOf, onLighting, type LightingId } from '../lighting/looks';
 import { SHOWN_ON_FARM } from '../security/model';
 import { place as here } from '../region/model';
 import { Diners, RESTAURANT_AT, RESTAURANT_DOOR, RESTAURANT_DOOR_GAP, RESTAURANT_FRIDGE, RESTAURANT_FURNITURE, restaurantInside, restaurantShell } from './restaurant';
-import { built, farmNight, farmSounds, hearAt, powerOn, workDone, working, type HumSpot } from '../audio/farm';
+import { built, farmNight, farmSounds, fireSound, hearAt, powerOn, swarmSound, workDone, working, type HumSpot } from '../audio/farm';
 import {
   FULL,
   PLOTS,
@@ -177,7 +179,11 @@ import {
   type Part,
 } from './models';
 
+import { AREAS, areaAt, areaOf, type AreaId } from '../build/areas';
+import { RAID, Raid, beatAt, eatenAt, gloomAt, raidClock, standsAt, type RaidBeat } from './raid';
+
 export { WORK_REACH };
+export type { RaidBeat };
 /** On the tractor the swath is TRACTOR_EDGE times as wide, so one pass down a farm works all four columns. */
 export const TRACTOR_REACH = WORK_REACH * TRACTOR_EDGE;
 
@@ -609,6 +615,14 @@ export class FarmWorld {
     this.sun.shadow.bias = -0.0008;
     this.sun.shadow.normalBias = 0.02;
     this.scene.add(this.sun, this.sun.target);
+    // the lighting look (Settings → Display → Lighting, src/lighting): applied with the day or night (applyLighting),
+    // and again whenever the player picks another
+    this.fill = fillLight(this.sun);
+    this.lightRig = { scene: this.scene, renderer: this.renderer, hemi, sun: this.sun, fill: this.fill };
+    this.offLighting = onLighting(id => {
+      this.lighting = id;
+      this.applyLighting();
+    });
 
     this.buildStatic();
     this.buildField();
@@ -653,6 +667,8 @@ export class FarmWorld {
 
   dispose() {
     this.disposed = true;
+    this.raid?.fx.dispose();
+    this.offLighting();
     this.dinerCrowd?.dispose();
     farmSounds(null);
     this.firstFrame?.();
@@ -780,9 +796,10 @@ export class FarmWorld {
     const hit = new THREE.Vector3();
     // the plus over the next planting hole, or a hole itself: the farmer walks to the planting spot and the planting page
     // opens (src/forest)
-    const onBadge = !!this.forestBadge?.visible && ray.intersectObject(this.forestBadge).length > 0;
+    const planting = this.stands('forest');
+    const onBadge = planting && !!this.forestBadge?.visible && ray.intersectObject(this.forestBadge).length > 0;
     if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit)) {
-      if (onBadge || this.forestSpots.some(h => Math.hypot(h.x - hit.x, h.z - hit.z) < 0.7)) {
+      if (onBadge || (planting && this.forestSpots.some(h => Math.hypot(h.x - hit.x, h.z - hit.z) < 0.7))) {
         this.walkTo(PLACES.planting.x, PLACES.planting.z);
         this.ev.place('planting');
         return;
@@ -836,6 +853,8 @@ export class FarmWorld {
   private buildStatic() {
     const smooth: Part[] = [];
     const flat: Part[] = [];
+    // what belongs to an area the player builds (src/build/areas.ts) is drawn on its own, so it can come and go
+    const area = Object.fromEntries(AREAS.map(a => [a.id, { smooth: [], flat: [] }])) as unknown as Record<AreaId, { smooth: Part[]; flat: Part[] }>;
     // ground and paths
     smooth.push({ geo: G.plane, color: C.grass, m: at(0, 0, -2, { sx: 120, sz: 110 }) });
     const pathRects = PATHS;
@@ -846,7 +865,7 @@ export class FarmWorld {
       smooth.push({ geo: roundRect(x0, z0, x1, z1, 1.0), color: C.path, m: at(0, 0.014, 0) });
     }
     // buildings
-    smooth.push(...place(stall(), at(0, 0, 15.6, { ry: Math.PI })));
+    area.market.smooth.push(...place(stall(), at(0, 0, 15.6, { ry: Math.PI })));
     smooth.push(...place(board(), at(MISSION_BOARD.x, 0, MISSION_BOARD.z)));
     // partner billboards (a slot with no partner has no billboard): one pole each, the only thing that blocks
     for (const bb of BILLBOARDS) {
@@ -864,18 +883,20 @@ export class FarmWorld {
     whenBrandFontReady(() => this.billboards.forEach(b => b.tex.redraw()));
     smooth.push(...place(pond(), at(18.4, 0, 0)));
     // the fish pond in the animal section (src/fish), under its bird net on posts, and its name board on the back post
-    smooth.push(...place(fishPond(FISH_POND_AT.w, FISH_POND_AT.d), at(FISH_POND_AT.x, 0, FISH_POND_AT.z)));
-    flat.push(...place(pondNetFrame(FISH_POND_AT.w, FISH_POND_AT.d), at(FISH_POND_AT.x, 0, FISH_POND_AT.z)));
-    this.addBoard(FISH_POND_AT.x + FISH_POND_AT.w / 2 + NET.over, NET.h + 0.32, FISH_POND_AT.z - FISH_POND_AT.d / 2 - NET.over + 0.06, 'FISH POND', 'tilapia · training', '#2f7d6e');
-    this.buildFish();
-    this.buildNet();
+    area.fishpond.smooth.push(...place(fishPond(FISH_POND_AT.w, FISH_POND_AT.d), at(FISH_POND_AT.x, 0, FISH_POND_AT.z)));
+    area.fishpond.flat.push(...place(pondNetFrame(FISH_POND_AT.w, FISH_POND_AT.d), at(FISH_POND_AT.x, 0, FISH_POND_AT.z)));
+    this.inArea('fishpond', () => {
+      this.addBoard(FISH_POND_AT.x + FISH_POND_AT.w / 2 + NET.over, NET.h + 0.32, FISH_POND_AT.z - FISH_POND_AT.d / 2 - NET.over + 0.06, 'FISH POND', 'tilapia · training', '#2f7d6e');
+      this.buildFish();
+      this.buildNet();
+    });
     // the water tank on its stand at the pond's lower-right edge, above the mini forest, its pump pipe running down into the pond
     smooth.push(...place(waterTank(1.6), at(WATER_TANK.x, 0, WATER_TANK.z)));
     // the cow feeder sits on the pen's front fence, in the open bay (fence(..., 3)): poured from outside, eaten from inside
-    smooth.push(...place(trough(), at(FEEDER.x, 0, FEEDER.z)));
+    area.pen.smooth.push(...place(trough(), at(FEEDER.x, 0, FEEDER.z)));
     this.feed.position.set(FEEDER.x, 0.4, FEEDER.z);
     this.feed.castShadow = true;
-    this.scene.add(this.feed);
+    this.group('pen').add(this.feed);
     // the chicken coop is built by the player from day 2 (buildCoops: a pile of timber until then)
     // fences: the yard, and the cow pen
     smooth.push(...fence(-22.4, -21.2, 22.4, -21.2));
@@ -883,12 +904,12 @@ export class FarmWorld {
     smooth.push(...fence(2.4, 17.6, 22.4, 17.6));
     smooth.push(...fence(-22.4, -21.2, -22.4, 17.6));
     smooth.push(...fence(22.4, -21.2, 22.4, 17.6));
-    smooth.push(...fence(-21.4, -11.6, -12.0, -11.6, 3));
-    smooth.push(...fence(-12.0, -11.6, -12.0, -20.4));
-    smooth.push(...fence(-12.0, -20.4, -21.4, -20.4));
-    smooth.push(...fence(-21.4, -20.4, -21.4, -11.6));
+    area.pen.smooth.push(...fence(-21.4, -11.6, -12.0, -11.6, 3));
+    area.pen.smooth.push(...fence(-12.0, -11.6, -12.0, -20.4));
+    area.pen.smooth.push(...fence(-12.0, -20.4, -21.4, -20.4));
+    area.pen.smooth.push(...fence(-21.4, -20.4, -21.4, -11.6));
     // inside the pen: grey cobblestones, piles of manure, and the cows' water trough along the east fence
-    smooth.push(...cobbles(-21.3, -20.3, -12.1, -11.7));
+    area.pen.smooth.push(...cobbles(-21.3, -20.3, -12.1, -11.7));
     for (const [x, z, s, ry] of [
       [-20.2, -12.7, 1.4, 0.3],
       [-17.0, -16.2, 1.7, 1.2],
@@ -897,8 +918,8 @@ export class FarmWorld {
       [-20.4, -16.1, 1.2, 2.6],
       [-14.6, -17.4, 0.9, 1.7],
     ] as const)
-      smooth.push(...place(manurePile(s), at(x, 0.02, z, { ry })));
-    smooth.push(...place(waterTrough(), at(WATER_TROUGH.x, 0, WATER_TROUGH.z, { ry: Math.PI / 2 })));
+      area.pen.smooth.push(...place(manurePile(s), at(x, 0.02, z, { ry })));
+    area.pen.smooth.push(...place(waterTrough(), at(WATER_TROUGH.x, 0, WATER_TROUGH.z, { ry: Math.PI / 2 })));
     // trees, bushes, grass, rocks, flowers on the grass around
     const trees: [number, number, number][] = [
       [-21.4, 9.8, 0.8],
@@ -909,14 +930,15 @@ export class FarmWorld {
       [-21.4, 16.6, 0.7],
     ];
     for (const [x, z, s] of trees) {
-      flat.push(...place(tree(s, (x * 7 + z) % 2 ? 1 : 0), at(x, 0, z)));
-      this.obstacles.push({ x, z, r: 0.7 * s });
+      // the big trees go with the mini forest: burnt with it, planted again with it
+      area.forest.flat.push(...place(tree(s, (x * 7 + z) % 2 ? 1 : 0), at(x, 0, z)));
+      this.obstacles.push(this.ofArea('forest', { x, z, r: 0.7 * s }));
     }
     // the mini forest: 10 acres of idle land left to grow, bottom right of the farm below the pond (climate/land.ts)
     const fo = forest(FOREST.x0, FOREST.z0, FOREST.x1, FOREST.z1);
-    smooth.push(...fo.floor);
-    flat.push(...fo.parts);
-    for (const t of fo.trunks) this.obstacles.push(t);
+    area.forest.smooth.push(...fo.floor);
+    area.forest.flat.push(...fo.parts);
+    for (const t of fo.trunks) this.obstacles.push(this.ofArea('forest', t));
     this.forestSpots = fo.holes;
     this.setForest([]);
     {
@@ -927,8 +949,8 @@ export class FarmWorld {
       face.position.set(FOREST.sign.x, 1.55, FOREST.sign.z + 0.1);
       face.rotation.x = -0.55;
       post.castShadow = true;
-      this.scene.add(post, face);
-      this.obstacles.push({ x: FOREST.sign.x, z: FOREST.sign.z, r: 0.3 });
+      this.group('forest').add(post, face);
+      this.obstacles.push(this.ofArea('forest', { x: FOREST.sign.x, z: FOREST.sign.z, r: 0.3 }));
     }
     const bushes: [number, number, number][] = [
       [-19.4, 9.4, 1],
@@ -972,16 +994,25 @@ export class FarmWorld {
     mf.receiveShadow = true;
     mf.castShadow = true;
     this.scene.add(ms, mf);
+    for (const { id } of AREAS) {
+      for (const [parts, flatShaded] of [[area[id].smooth, false], [area[id].flat, true]] as const) {
+        if (!parts.length) continue;
+        const m = new THREE.Mesh(merge(parts), vcMaterial(flatShaded));
+        m.receiveShadow = true;
+        m.castShadow = true;
+        this.group(id).add(m);
+      }
+    }
     // the wild edge outside the back, left and right fences (edges.ts): no trees behind or in front of a billboard
     this.scene.add(...edgeMeshes(BILLBOARDS.map(b => ({ x: b.x, z: b.z, r: b.z < 0 ? 5 : 7 }))));
 
     // what the farmer can't walk through
     this.rects.push(
-      { x0: -2.3, x1: 2.3, z0: 14.7, z1: 16.6 },
-      { x0: -21.6, x1: -11.7, z0: -20.6, z1: -11.15 },
+      this.ofArea('market', { x0: -2.3, x1: 2.3, z0: 14.7, z1: 16.6 }),
+      this.ofArea('pen', { x0: -21.6, x1: -11.7, z0: -20.6, z1: -11.15 }),
       // the coop, and the fish pond inside its net's posts
-      { x0: COOP_AT.x - COOP_AT.w / 2 - 0.15, x1: COOP_AT.x + COOP_AT.w / 2 + 0.15, z0: COOP_AT.z - COOP_AT.d / 2 - 0.15, z1: COOP_AT.z + COOP_AT.d / 2 + 0.15 },
-      { x0: FISH_POND_AT.x - FISH_POND_AT.w / 2 - NET.over, x1: FISH_POND_AT.x + FISH_POND_AT.w / 2 + NET.over, z0: FISH_POND_AT.z - FISH_POND_AT.d / 2 - NET.over, z1: FISH_POND_AT.z + FISH_POND_AT.d / 2 + NET.over },
+      this.ofArea('coop', { x0: COOP_AT.x - COOP_AT.w / 2 - 0.15, x1: COOP_AT.x + COOP_AT.w / 2 + 0.15, z0: COOP_AT.z - COOP_AT.d / 2 - 0.15, z1: COOP_AT.z + COOP_AT.d / 2 + 0.15 }),
+      this.ofArea('fishpond', { x0: FISH_POND_AT.x - FISH_POND_AT.w / 2 - NET.over, x1: FISH_POND_AT.x + FISH_POND_AT.w / 2 + NET.over, z0: FISH_POND_AT.z - FISH_POND_AT.d / 2 - NET.over, z1: FISH_POND_AT.z + FISH_POND_AT.d / 2 + NET.over }),
     );
     this.obstacles.push({ x: WATER_TANK.x, z: WATER_TANK.z, r: 1.1 });
     this.obstacles.push({ x: 18.4, z: 0, r: 3.2 }, { x: MISSION_BOARD.x, z: MISSION_BOARD.z, r: 0.6 });
@@ -1037,6 +1068,12 @@ export class FarmWorld {
         g.beginPath();
         g.ellipse(0, -6, 18, 40, -0.3, 0, Math.PI * 2);
         g.fill();
+      },
+      hammer: g => {
+        g.rotate(0.7);
+        g.fillStyle = '#fff';
+        g.fillRect(-6, -18, 12, 60);
+        g.fillRect(-28, -42, 56, 26);
       },
       sleep: g => {
         g.fillStyle = '#fff';
@@ -1177,8 +1214,11 @@ export class FarmWorld {
       const zm = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), mat);
       zm.position.set(PLACES[p].x, 0.03, PLACES[p].z);
       zm.renderOrder = 2;
-      this.scene.add(zm);
+      const of = areaAt(p);
+      if (of) this.group(of.id).add(zm);
+      else this.scene.add(zm);
     }
+    this.buildSites(glyphs.hammer);
     // pickups beside their spots
     const pk: [Place, 'seeds' | 'fertilizer' | 'sprayer' | 'water', number, number][] = [
       ['shed-seeds', 'seeds', -15.6, -1.9],
@@ -1194,11 +1234,11 @@ export class FarmWorld {
       this.pickups[p] = g;
     }
     // the feed stores by the cow pen and the coop (src/onsite: the day's feeding starts here)
-    for (const [x, z] of [[-8.4, -12.4], [COOP_BIN.x, COOP_BIN.z]] as const) {
+    for (const [x, z, id] of [[-8.4, -12.4, 'pen'], [COOP_BIN.x, COOP_BIN.z, 'coop']] as const) {
       const g = makePickup('seeds');
       g.position.set(x, 0, z);
       g.rotation.y = -0.3;
-      this.scene.add(g);
+      this.group(id).add(g);
     }
     // the tractor waits beside the hire spot
     this.tractor.position.set(TRACTOR_HOME.x, 0, TRACTOR_HOME.z);
@@ -1219,13 +1259,218 @@ export class FarmWorld {
     this.oxen.add(yoke, plough);
     this.oxen.visible = false;
     this.scene.add(this.oxen);
-    this.buildPower();
+    this.inArea('power', () => this.buildPower());
+    // these shine on the whole yard, or belong to the farmhouse: they stay out of the power yard's group
+    this.scene.add(this.lantern, ...this.lampLights, ...this.windows);
     this.buildSecurity();
     this.buildWalkIns();
-    this.buildGreenhouse();
-    this.buildRestaurant();
-    this.buildStorehouse();
-    this.buildStorage();
+    this.inArea('greenhouse', () => this.buildGreenhouse());
+    this.inArea('restaurant', () => this.buildRestaurant());
+    this.inArea('storehouse', () => {
+      this.buildStorehouse();
+      this.buildStorage();
+    });
+  }
+
+  /* ---------------- the areas the player builds (src/build/areas.ts) ---------------- */
+
+  private areaGroups: Partial<Record<AreaId, THREE.Group>> = {};
+  private siteGroups: Partial<Record<AreaId, { g: THREE.Group; ash: THREE.Object3D; clear: THREE.Object3D }>> = {};
+  /** the area each solid thing belongs to (not here: it always stands) */
+  private solidOf = new Map<object, AreaId>();
+  /** the areas standing now (null: all of them) */
+  private areasNow: AreaId[] | null = null;
+  /** areas going up: seconds since they were built */
+  private rising: { id: AreaId; t: number }[] = [];
+
+  private group(id: AreaId) {
+    let g = this.areaGroups[id];
+    if (!g) {
+      g = new THREE.Group();
+      this.areaGroups[id] = g;
+      this.scene.add(g);
+    }
+    return g;
+  }
+  private ofArea<T extends object>(id: AreaId, solid: T): T {
+    this.solidOf.set(solid, id);
+    return solid;
+  }
+  /** Everything `build` adds to the farm, drawn or solid, belongs to the area. */
+  private inArea(id: AreaId, build: () => void) {
+    const g = this.group(id);
+    const was = new Set(this.scene.children);
+    const solids = [this.rects, this.obstacles, this.rooms] as object[][];
+    const from = solids.map(l => l.length);
+    build();
+    const fresh = this.scene.children.filter(o => !was.has(o));
+    if (fresh.length) g.add(...fresh);
+    solids.forEach((l, i) => l.slice(from[i]).forEach(x => this.ofArea(id, x)));
+  }
+  private stands(id: AreaId | undefined) {
+    return !id || !this.areasNow || this.areasNow.includes(id);
+  }
+  private isUp = (o: object) => this.stands(this.solidOf.get(o));
+
+  /** Where an area is not built: cleared ground staked out with a pile of timber, or ash and burnt posts after the
+      fires, and the square to build it from. */
+  private buildSites(hammer: (g: CanvasRenderingContext2D) => void) {
+    for (const { id, site: r, places } of AREAS) {
+      const g = new THREE.Group();
+      const mesh = (parts: Part[]) => {
+        const m = new THREE.Mesh(merge(parts), vcMaterial(true));
+        m.receiveShadow = true;
+        m.castShadow = true;
+        g.add(m);
+        return m;
+      };
+      const ground = (color: string, inset: number, y: number): Part => ({ geo: roundRect(r.x0 + inset, r.z0 + inset, r.x1 - inset, r.z1 - inset, 0.6), color, m: at(0, y, 0) });
+      const cx = (r.x0 + r.x1) / 2;
+      const cz = (r.z0 + r.z1) / 2;
+      const corners = [[r.x0, r.z0], [r.x1, r.z0], [r.x1, r.z1], [r.x0, r.z1]] as const;
+      const clear = mesh([
+        ground('#c99a5e', 0, 0.018),
+        ...corners.map(([x, z]): Part => ({ geo: G.cyl6, color: C.woodPlank, m: at(x, 0.35, z, { sx: 0.12, sy: 0.7, sz: 0.12 }) })),
+        ...[0, 1, 2].map((i): Part => ({ geo: G.box, color: i % 2 ? C.woodDark : C.woodPlank, m: at(cx, 0.1 + i * 0.15, cz, { sx: 1.8 - i * 0.2, sy: 0.13, sz: 0.5, ry: 0.2 }) })),
+      ]);
+      // charred posts leaning where the building stood, and heaps of ash
+      const n = Math.max(5, Math.min(14, Math.round(((r.x1 - r.x0) * (r.z1 - r.z0)) / 6)));
+      const ashes: Part[] = [ground('#6b5a48', 0, 0.018), ground('#4a4038', 0.35, 0.024)];
+      for (let i = 0; i < n; i++) {
+        const u = Math.abs(Math.sin(i * 12.9898 + r.x0)) * 0.84 + 0.08;
+        const v = Math.abs(Math.sin(i * 78.233 + r.z0)) * 0.84 + 0.08;
+        const x = r.x0 + u * (r.x1 - r.x0);
+        const z = r.z0 + v * (r.z1 - r.z0);
+        if (i % 3 === 2) ashes.push({ geo: G.dodec, color: '#8b8580', m: at(x, 0.05, z, { sx: 0.9, sy: 0.3, sz: 0.7, ry: i }) });
+        else ashes.push({ geo: G.cyl6, color: i % 2 ? '#2b2420' : '#3a302a', m: at(x, 0.35 + v * 0.25, z, { sx: 0.16, sy: 0.8 + v * 0.6, sz: 0.16, rx: Math.sin(i) * 0.3, rz: Math.cos(i * 2) * 0.35 }) });
+      }
+      const ash = mesh(ashes);
+      const p = PLACES[places[0]];
+      const sq = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9).rotateX(-Math.PI / 2), sharpText(new THREE.MeshBasicMaterial({ map: zoneTexture('Build', hammer), transparent: true, depthWrite: false })));
+      sq.position.set(p.x, 0.03, p.z);
+      sq.renderOrder = 2;
+      g.add(sq);
+      g.visible = false;
+      this.scene.add(g);
+      this.siteGroups[id] = { g, ash, clear };
+    }
+  }
+
+  /** The areas standing (null: all). An area just built rises on its site in a cloud of dust; `burnt`: the sites left
+      are ash, not cleared ground. */
+  setAreas(areas: AreaId[] | null, burnt: boolean) {
+    const had = this.areasNow;
+    const fresh = this.settled() && had && areas ? areas.filter(id => !had.includes(id)) : [];
+    this.areasNow = areas;
+    for (const { id } of AREAS) {
+      const up = this.stands(id);
+      const g = this.group(id);
+      g.visible = up;
+      g.scale.y = 1;
+      const st = this.siteGroups[id]!;
+      st.g.visible = !up;
+      st.ash.visible = burnt;
+      st.clear.visible = !burnt;
+    }
+    for (const id of fresh) {
+      this.rising.push({ id, t: 0 });
+      this.group(id).scale.y = 0.01;
+      built(`area:${id}`);
+    }
+    // the hums come from the restaurant's fridge and the storage annex's freezer: only while they stand
+    farmSounds(HUM_SPOTS.filter(h => this.stands(h.kind === 'fridge' ? 'restaurant' : 'storehouse')));
+    this.dirty = true;
+  }
+  /** What stands and what is going up now (the play-tests read it). */
+  areasShown() {
+    return { up: AREAS.filter(a => this.areaGroups[a.id]?.visible).map(a => a.id), rising: this.rising.length };
+  }
+  private raiseAreas(dt: number) {
+    this.rising = this.rising.filter(r => {
+      r.t += dt;
+      const k = Math.min(1, r.t / 0.9);
+      // up past its height and back: it lands with a little spring
+      const y = 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2;
+      this.group(r.id).scale.y = Math.max(0.01, y);
+      const s = areaOf(r.id).site;
+      if (Math.random() < dt * 14) this.burst(Math.random() < 0.5 ? 'hay' : 'spark', s.x0 + Math.random() * (s.x1 - s.x0), s.z0 + Math.random() * (s.z1 - s.z0), 6);
+      return k < 1;
+    });
+  }
+
+  /* ---------------- the locusts and the fires (raid.ts) ---------------- */
+
+  private raid: { fx: Raid; t: number; last: number; order: AreaId[]; beat: RaidBeat | null; onBeat: (b: RaidBeat) => void } | null = null;
+  private eaten = 0;
+
+  /** Play the raid over the farm as it stands; `onBeat` hears each part begin. The camera looks over the whole farm
+      until endRaid. */
+  startRaid(onBeat: (b: RaidBeat) => void) {
+    if (this.raid) return;
+    // the crops' side of the farm burns first, then the yard at the back
+    const order = AREAS.filter(a => this.stands(a.id)).map(a => a.id);
+    this.raid = { fx: new Raid(this.scene, order, this.level === 2), t: 0, last: performance.now(), order, beat: null, onBeat };
+    this.setOverview({ x: 0, z: 0.4, h: 30, back: 23 });
+    this.hideArrow = true;
+  }
+  /** Straight to the end: the bare, burnt farm. */
+  skipRaid() {
+    if (this.raid) this.raid.t = Math.max(this.raid.t, RAID.over);
+  }
+  /** Back to the farmer on the bare farm (setAreas then draws the ash). */
+  endRaid() {
+    if (!this.raid) return;
+    this.raid.fx.dispose();
+    this.raid = null;
+    this.eaten = 0;
+    this.setOverview(null);
+    this.snapCamera();
+    this.applyLighting();
+  }
+  private playRaid() {
+    const r = this.raid;
+    if (!r) return;
+    // the clock, not the frames: a slow phone sees fewer frames of the same twenty seconds
+    const now = performance.now();
+    r.t += Math.min(0.5, (now - r.last) / 1000) * raidClock.scale;
+    r.last = now;
+    r.fx.update(r.t);
+    const eaten = Math.round(eatenAt(r.t) * 40) / 40;
+    if (eaten !== this.eaten) {
+      this.eaten = eaten;
+      this.dirty = true;
+    }
+    r.order.forEach((id, i) => {
+      const k = standsAt(r.t, i);
+      const g = this.group(id);
+      g.visible = k > 0.02;
+      g.scale.y = Math.max(0.02, k);
+      const st = this.siteGroups[id]!;
+      st.g.visible = k < 0.6;
+      st.ash.visible = true;
+      st.clear.visible = false;
+    });
+    // the swarm hides the sun, and the smoke after it
+    const gloom = gloomAt(r.t);
+    // (the lighting alone does not need the field drawn again)
+    const redraw = this.dirty;
+    this.applyLighting();
+    this.dirty = redraw;
+    this.sun.intensity *= 1 - 0.82 * gloom;
+    this.hemi.intensity *= 1 - 0.62 * gloom;
+    const sky = new THREE.Color('#4a3c28');
+    (this.scene.background as THREE.Color).lerp(sky, gloom * 0.7);
+    const fog = this.scene.fog as THREE.Fog;
+    fog.color.lerp(sky, gloom * 0.7);
+    fog.near = 55;
+    fog.far = 120;
+    const beat = beatAt(r.t);
+    if (beat !== r.beat) {
+      r.beat = beat;
+      if (beat === 'swarm') swarmSound((RAID.ash - RAID.swarm) / raidClock.scale);
+      if (beat === 'fire') fireSound((RAID.over - RAID.fire) / raidClock.scale);
+      r.onBeat(beat);
+    }
   }
 
   /* ---------------- the power yard, the lights and the night (src/power) ---------------- */
@@ -1355,16 +1600,8 @@ export class FarmWorld {
 
   private applyNight() {
     const n = this.nightOn;
-    const sky = new THREE.Color(n ? '#0f1c33' : C.grass);
-    this.scene.background = sky;
-    (this.scene.fog as THREE.Fog).color = sky;
-    if (this.hemi) {
-      this.hemi.intensity = n ? 0.5 : 1.55;
-      this.hemi.color.set(n ? '#8ea2d8' : '#ffffff');
-      this.hemi.groundColor.set(n ? '#1d2a1c' : '#8fb83a');
-    }
-    this.sun.intensity = n ? 0.45 : 2.2;
-    this.sun.color.set(n ? '#a9bcff' : '#fff6e0');
+    // the sky, the sky light, the sun and the fog, by the day or night and the lighting look
+    this.applyLighting();
     this.lantern.intensity = n ? 2.2 : 0;
     const glow = n && this.lit;
     this.lampLights.forEach(l => (l.intensity = glow ? 9 : 0));
@@ -1380,6 +1617,91 @@ export class FarmWorld {
     });
     this.applySecurityNight();
     this.dirty = true;
+  }
+
+  /* ---------------- the lighting look (src/lighting) ---------------- */
+
+  private lighting: LightingId = getLighting();
+  private fill: THREE.DirectionalLight;
+  private lightRig: Rig;
+  private offLighting: () => void;
+  /** the glow look's halos: over the task arrow, at each lamp's bulb and at the farmhouse windows (made when first shown) */
+  private halos: { arrow: THREE.Sprite; lamps: THREE.Sprite[]; windows: THREE.Sprite[]; mats: THREE.SpriteMaterial[] } | null = null;
+
+  /** Today's light at this hour (Key light draws exactly this), relit by the chosen look. */
+  private applyLighting() {
+    const n = this.nightOn;
+    const look = applyLook(
+      this.lightRig,
+      {
+        sky: n ? '#8ea2d8' : '#ffffff',
+        ground: n ? '#1d2a1c' : '#8fb83a',
+        ambient: n ? 0.5 : 1.55,
+        sun: n ? 0.45 : 2.2,
+        background: n ? '#0f1c33' : C.grass,
+        fog: { near: 30, far: 60 },
+        fogged: true,
+        shadows: QUALITY[this.level].shadow > 0,
+      },
+      this.lighting,
+    );
+    this.sun.color.set(n ? '#a9bcff' : '#fff6e0');
+    // glow: the task arrow lights up and wears a halo; at night the lit lamps and the windows do too (not on Low)
+    const g = look.glow.strength;
+    const arrowMat = (this.arrow.children[0] as THREE.Mesh | undefined)?.material as THREE.MeshLambertMaterial | undefined;
+    arrowMat?.emissive?.set(g > 0 ? '#3fe470' : '#1a7a2f');
+    if (g > 0 && !this.halos) this.buildHalos();
+    if (this.halos) {
+      const h = this.halos;
+      h.mats.forEach(m => (m.opacity = 0.8 * g));
+      h.arrow.visible = g > 0;
+      const rich = g > 0 && n && this.level < 2;
+      h.lamps.forEach(s => (s.visible = rich && this.lit));
+      h.windows.forEach(s => (s.visible = rich));
+    }
+    this.dirty = true;
+  }
+
+  private buildHalos() {
+    const green = haloMaterial('#7dff9a');
+    const warm = haloMaterial('#ffd98a');
+    const arrow = haloSprite(green, 1.7);
+    arrow.position.y = 0.15;
+    this.arrow.add(arrow);
+    // the bulbs are in the lamp group, so their halos hide with the poles
+    const lamps = this.bulbs.map(b => {
+      const s = haloSprite(warm, 1.5);
+      s.position.copy(b.position);
+      this.lampGroup.add(s);
+      return s;
+    });
+    const windows = this.windows.map(w => {
+      const s = haloSprite(warm, 1.9);
+      s.position.copy(w.position);
+      s.position.z += 0.1;
+      this.scene.add(s);
+      return s;
+    });
+    this.halos = { arrow, lamps, windows, mats: [green, warm] };
+  }
+
+  /** For the play-tests: the look and what it set. */
+  lightingState() {
+    const fog = this.scene.fog as THREE.Fog;
+    const h = this.halos;
+    return {
+      look: this.lighting,
+      label: lookOf(this.lighting).label,
+      ambient: this.hemi.intensity,
+      even: this.hemi.color.equals(this.hemi.groundColor),
+      sun: this.sun.intensity,
+      shadows: this.renderer.shadowMap.enabled && this.sun.castShadow,
+      fill: this.fill.parent ? this.fill.intensity : 0,
+      rim: rimNow().strength,
+      fog: { near: fog.near, far: fog.far },
+      halos: h ? [h.arrow, ...h.lamps, ...h.windows].filter(s => s.visible).length : 0,
+      halosMade: h ? 1 + h.lamps.length + h.windows.length : 0,
+    };
   }
 
   /* ---------------- what keeps the farm safe at night (src/security) ---------------- */
@@ -1512,7 +1834,7 @@ export class FarmWorld {
 
   /** The walk-in building a spot is in, if any. */
   private roomAt(x: number, z: number) {
-    return this.rooms.find(r => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) ?? null;
+    return this.rooms.find(r => this.isUp(r) && x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) ?? null;
   }
 
   /** The farmhouse, the tool shed and the tractor's garage: walk-in, under see-through roofs. */
@@ -1594,7 +1916,7 @@ export class FarmWorld {
     this.addGlassHouse(r.x, r.z, restaurantShell(), 0.12);
     this.addBoard(r.x + 1.6, 2.25, r.z + r.d / 2 + 0.08, 'RESTAURANT', 'good food from the farm', SB.roof);
     this.addWalkIn(r.x, r.z, { w: r.w, d: r.d, door: RESTAURANT_DOOR_GAP }, RESTAURANT_FURNITURE);
-    this.dinerCrowd = new Diners(this.scene);
+    this.dinerCrowd = new Diners(this.group('restaurant'));
   }
 
   private buildStorehouse() {
@@ -1667,7 +1989,7 @@ export class FarmWorld {
       this.bedKeys[i] = key;
       const old = this.bedMeshes[i];
       if (old) {
-        this.scene.remove(old);
+        old.removeFromParent();
         old.geometry.dispose();
       }
       this.bedMeshes[i] = null;
@@ -1687,7 +2009,7 @@ export class FarmWorld {
       const m = new THREE.Mesh(merge(parts), vcMaterial(true));
       m.castShadow = true;
       m.receiveShadow = true;
-      this.scene.add(m);
+      this.group('greenhouse').add(m);
       this.bedMeshes[i] = m;
     });
     this.dirty = true;
@@ -1936,20 +2258,20 @@ export class FarmWorld {
     if (key !== this.forestKey) {
       this.forestKey = key;
       if (this.forestMesh) {
-        this.scene.remove(this.forestMesh);
+        this.forestMesh.removeFromParent();
         this.forestMesh.geometry.dispose();
       }
       const m = new THREE.Mesh(merge(forestHoles(this.forestSpots, this.forestSpots.map((_, i) => (grown[i] === undefined ? -1 : Math.round(grown[i] * 10) / 10)))), vcMaterial(true));
       m.castShadow = true;
       m.receiveShadow = true;
-      this.scene.add(m);
+      this.group('forest').add(m);
       this.forestMesh = m;
     }
     if (!this.forestBadge && this.badgeTex.treat) {
       this.forestBadge = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, map: this.badgeTex.treat }));
       this.forestBadge.scale.set(0.7, 0.7, 1);
       this.forestBadge.renderOrder = 5;
-      this.scene.add(this.forestBadge);
+      this.group('forest').add(this.forestBadge);
     }
     const at = next === null ? null : this.forestSpots[next];
     if (this.forestBadge) {
@@ -1969,7 +2291,7 @@ export class FarmWorld {
     if (key === this.storeKey) return;
     this.storeKey = key;
     if (this.storeMesh) {
-      this.scene.remove(this.storeMesh);
+      this.storeMesh.removeFromParent();
       this.storeMesh.geometry.dispose();
       this.storeMesh = null;
     }
@@ -1995,7 +2317,7 @@ export class FarmWorld {
     }
     const m = new THREE.Mesh(merge(parts), vcMaterial(true));
     m.castShadow = true;
-    this.scene.add(m);
+    this.group('storehouse').add(m);
     this.storeMesh = m;
     this.dirty = true;
   }
@@ -2282,7 +2604,7 @@ export class FarmWorld {
     coop(secure, 'secure', 0.55);
     for (const g of [site, basic, secure]) {
       g.visible = g === site;
-      this.scene.add(g);
+      this.group('coop').add(g);
     }
     // the cow shed, upgraded by the player from day 3 (src/livestock)
     // all three stand small in the pen's top-left corner: the plain shelter until the player builds one of the others
@@ -2297,7 +2619,7 @@ export class FarmWorld {
       roof.renderOrder = 3;
       m.add(roof);
       this.sheds[id] = m;
-      this.scene.add(m);
+      this.group('pen').add(m);
     }
   }
   private sheds: Record<'basic' | 'roofed' | 'zero', THREE.Mesh> = {} as never;
@@ -2540,9 +2862,12 @@ export class FarmWorld {
         // weeds cut and laid as mulch, or bare soil covered
         const mulched = job === 'mulch' && !!(treatBits & spots & bit);
         if (mulched) soil = C.mulch;
+        // the locusts leave bare stalks and stripped ground, a tile at a time
+        const bare = this.eaten > 0 && (Math.abs(Math.sin(farm * 7.3 + i * 12.9898) * 43758.5453) % 1) < this.eaten;
+        if (bare && !isPrep) soil = '#8a6a3e';
         col.set(soil);
         put(this.mound, moundAt, col);
-        if (!isPrep) put(this.wild, at(c.x, 0.12, c.z, { ry: i * 1.3 }));
+        if (!isPrep && !bare) put(this.wild, at(c.x, 0.12, c.z, { ry: i * 1.3 }));
         const spot = !!(spots & bit);
         const open = showProblem && spot && !(treatBits & bit);
         if (mulched) put(this.mulch, at(c.x, 0, c.z, { ry: i }));
@@ -2555,7 +2880,7 @@ export class FarmWorld {
         // the crop
         if (!active || !(sown & bit) || gaps & bit) continue;
         let stage: keyof FarmWorld['plants'] = day <= 2 ? 'sprout' : day <= 4 ? 'young' : day <= CHECK_DAYS ? 'tall' : 'ripe';
-        if (done || cut & bit) stage = 'stubble';
+        if (done || cut & bit || bare) stage = 'stubble';
         if (!growing && !done) continue;
         let tint = '#ffffff';
         let sy = 1;
@@ -2617,7 +2942,7 @@ export class FarmWorld {
         else if (pend) badge = 'treat';
         else if (setupDone) badge = 'done';
       }
-      s.badge.visible = !!badge;
+      s.badge.visible = !!badge && !this.raid;
       if (badge) s.badge.material.map = this.badgeTex[badge];
       s.badge.material.needsUpdate = true;
     }
@@ -3133,6 +3458,8 @@ export class FarmWorld {
     this.animateFish(time);
     // after the fish swim: a new fish's drop into the pond sits over its loop
     this.animatePops(dt);
+    this.raiseAreas(dt);
+    this.playRaid();
     this.animatePondBirds(time);
     this.sweepBillboards(time);
     if (this.dirty) {
@@ -3155,7 +3482,7 @@ export class FarmWorld {
     if (!this.renderer.shadowMap.autoUpdate) this.renderer.shadowMap.needsUpdate = this.shadowTick++ % 2 === 0;
     this.renderer.render(this.scene, this.camera);
     this.cpu.drawn++;
-    this.busy = this.walking > 0.01 || this.work > 0 || this.pouring > 0 || !!this.hire || this.ringLife > 0 || this.pops.length > 0 || this.pData.some(d => d.life > 0);
+    this.busy = !!this.raid || this.rising.length > 0 || this.walking > 0.01 || this.work > 0 || this.pouring > 0 || !!this.hire || this.ringLife > 0 || this.pops.length > 0 || this.pData.some(d => d.life > 0);
   }
 
   /** Auto graphics: while things move, if frames come slowly for a few seconds, draw less: first a computer's
@@ -3195,6 +3522,8 @@ export class FarmWorld {
       this.sun.shadow.map = null;
     }
     this.resize(this.stageScale);
+    // the look decides whether the shadows stay (Flat has none); on Low the glow keeps only the task arrow's halo
+    this.applyLighting();
     this.scene.traverse(o => {
       const m = o as THREE.Mesh;
       if (m.isMesh && m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => (x.needsUpdate = true));
@@ -3266,6 +3595,7 @@ export class FarmWorld {
     p.x = Math.max(BOUNDS.x0, Math.min(BOUNDS.x1, p.x));
     p.y = Math.max(BOUNDS.z0, Math.min(BOUNDS.z1, p.y));
     for (const o of this.solid()) {
+      if (!this.isUp(o)) continue;
       const dx = p.x - o.x;
       const dz = p.y - o.z;
       const d = Math.hypot(dx, dz);
@@ -3276,6 +3606,7 @@ export class FarmWorld {
       }
     }
     for (const r of this.rects) {
+      if (!this.isUp(r)) continue;
       const pad = r.pad ?? 0.3;
       const x0 = r.x0 - pad;
       const x1 = r.x1 + pad;
@@ -3295,6 +3626,9 @@ export class FarmWorld {
   private places() {
     let now: Place | null = null;
     for (const [k, p] of Object.entries(PLACES) as [Place, (typeof PLACES)[Place]][]) {
+      // an area still to build has one square, the one it is built from
+      const of = areaAt(k);
+      if (of && !this.stands(of.id) && of.places[0] !== k) continue;
       if (Math.hypot(this.pos.x - p.x, this.pos.y - p.z) >= p.r) continue;
       // A place answers when the farmer walks to it, or stops in it: not when a walk to somewhere else only passes
       // through. (The sheds stand in a row: the way from the sprayer shed to a farm crosses the fertilizer shed's
@@ -3727,6 +4061,7 @@ export class FarmWorld {
       sc.top = 26;
       sc.bottom = -26;
       sc.updateProjectionMatrix();
+      if (this.fill.parent) placeFill(this.lightRig, lookOf(this.lighting));
       return;
     }
     const a = this.camAt;
@@ -3734,6 +4069,7 @@ export class FarmWorld {
     this.camera.lookAt(a.x, 0.4, a.z + 0.6);
     this.sun.position.set(a.x - 9, 22, a.z + 9);
     this.sun.target.position.set(a.x, 0, a.z);
+    if (this.fill.parent) placeFill(this.lightRig, lookOf(this.lighting));
   }
 }
 

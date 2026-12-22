@@ -1,3 +1,4 @@
+import { AREA_IDS, BEFORE_RAID, BUILD_POINTS, areaBlock, areaOf, builtAreas, isBuilt, type AreaId } from './build/areas';
 import { DEFAULT_PAD, type PadSettings } from './input/pad';
 import { DEFAULT_TRACTOR, type TractorSettings } from './business/tune';
 import type { HudKey } from './hud/prefs';
@@ -38,7 +39,7 @@ import { BED_NAMES, GREENHOUSE, ghCropOf, greenhouseOf, pickBed, plantBed, type 
 import { make as makeProduct, recipeOf, STOREHOUSE, type RecipeId, type StorehouseState } from './storehouse/model';
 import { trackSystems, coldRoom, repairCut, storeCtx } from './systems/track';
 import { trackLife } from './livestock/track';
-import { MEASURES, lockOf, measureOf, type LockStep, type MeasureId } from './security/config';
+import { MEASURES, UPKEEP, lockOf, measureOf, type LockStep, type MeasureId } from './security/config';
 import { cropsTaken, harvestLessTheft, lockRound, lockedTonight, securityOf, storeTheftShare, type SecurityState } from './security/model';
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { FARMS, ROUND_POINTS, dayNumber } from './rounds/farms';
@@ -440,6 +441,12 @@ export interface GameState {
   power?: Partial<PowerState>;
   /** the farm's own tractor: training, condition, diesel (src/tractor/hub.ts) */
   hub?: Partial<HubState>;
+  /** the areas of the farm that stand (src/build/areas.ts). Missing: all of them (older saves, the demo farm) */
+  areas?: AreaId[];
+  /** a new game's locust swarm: still to come as the farmer first walks in, or over (missing: this game has none) */
+  raid?: 'coming' | 'over';
+  /** opened with a demo code: the fully built farm (src/build/demo.ts) */
+  demo?: boolean;
   /** the store of produce and the market stall (src/produce) */
   produce?: Partial<ProduceState>;
   /** the greenhouse, where Farm 7 was (src/greenhouse) */
@@ -517,6 +524,9 @@ export const initialState: GameState = {
   farmer: null,
   fs: { phase: 'create', at: 'first', opened: false },
   starter: null,
+  areas: undefined,
+  raid: undefined,
+  demo: undefined,
   note: null,
   modal: null,
   plotSelected: false,
@@ -678,6 +688,10 @@ export type Action =
   | { type: 'trials'; open: boolean; tab?: TrialsTab }
   | { type: 'trialNew' }
   | { type: 'starter'; crop: StarterCrop }
+  /** the locusts and the fires are over: the farm is bare, to be built again area by area (src/build) */
+  | { type: 'raidOver' }
+  /** an area built on its site on the 3D farm */
+  | { type: 'areaBuild'; id: AreaId }
   | { type: 'trialPlan'; farm: number; key: StepKey; value: string }
   | { type: 'trialSuggest' }
   /** rest a farm this cycle instead of planting it (src/soil), or plant it again: rest null */
@@ -776,6 +790,8 @@ export type Action =
   /** theft (src/security): buy a measure; switch a nightly one (the watchman) on or off */
   | { type: 'securityBuy'; id: MeasureId }
   | { type: 'securityHire'; id: MeasureId; on: boolean }
+  /** pay a run-down measure's upkeep now, before the next night */
+  | { type: 'securityUpkeep'; id: MeasureId }
   /** one job of the evening lock-up (Security › Lock up): it guards tonight */
   | { type: 'securityLock'; id: LockStep }
   /** the cow shed (from day 3) */
@@ -928,7 +944,7 @@ function trackFinance(prev: GameState, next: GameState): GameState {
 /** Flows: finishing one of these ends a whole piece of play. */
 const FLOWS = new Set<Action['type']>(['checkDone', 'achClaimAll', 'completeSale', 'trialHarvest', 'bizRun', 'bizHireOut', 'bizContract', 'bizGraduate', 'tractorDone']);
 /** Actions: finishing one of these is one thing done. Some only count when they earned something (their message). */
-const ACTIONS = new Set<Action['type']>(['achClaim', 'achDaily', 'levelClaim', 'partnerSave', 'buy', 'sell', 'bookTraining', 'task', 'finishStep', 'water', 'harvest', 'redeem', 'collect', 'newSeason', 'trialNew', 'trialPlant', 'trialNextDay', 'trialRecipe', 'plotSet', 'bizPartner', 'bizBuy', 'bizDemo', 'tidyClear', 'csaDone', 'animalCare', 'animalLarder', 'animalPrevent', 'checkFix', 'coopBuild', 'shedBuild', 'herdBuy', 'securityBuy', 'securityLock', 'powerInstall', 'powerFuel', 'tractorHub', 'produceSell', 'produceSellGrades', 'storageSet', 'restaurantCook', 'shopSell', 'shopMeal', 'ghPlant', 'ghWater', 'ghHarvest', 'forestPlant', 'forestSell', 'fishTask', 'fishCare', 'fishStock', 'fishNet', 'storeMake', 'shedChoose', 'kakumaGive', 'kakumaGiveStore', 'give']);
+const ACTIONS = new Set<Action['type']>(['achClaim', 'achDaily', 'levelClaim', 'partnerSave', 'buy', 'sell', 'bookTraining', 'task', 'finishStep', 'water', 'harvest', 'redeem', 'collect', 'newSeason', 'trialNew', 'trialPlant', 'trialNextDay', 'trialRecipe', 'plotSet', 'bizPartner', 'bizBuy', 'bizDemo', 'tidyClear', 'csaDone', 'animalCare', 'animalLarder', 'animalPrevent', 'checkFix', 'coopBuild', 'shedBuild', 'areaBuild', 'herdBuy', 'securityBuy', 'securityUpkeep', 'securityLock', 'powerInstall', 'powerFuel', 'tractorHub', 'produceSell', 'produceSellGrades', 'storageSet', 'restaurantCook', 'shopSell', 'shopMeal', 'ghPlant', 'ghWater', 'ghHarvest', 'forestPlant', 'forestSell', 'fishTask', 'fishCare', 'fishStock', 'fishNet', 'storeMake', 'shedChoose', 'kakumaGive', 'kakumaGiveStore', 'give']);
 const EARNED = new Set<Action['type']>(['roundResult', 'trialCheck', 'fieldMark']);
 const FS_ORDER: FsPhase[] = ['create', 'story', 'walk1', 'update', 'review1', 'walkRetry', 'retry', 'walk2', 'review2', 'done'];
 
@@ -983,6 +999,9 @@ function addJob(s: GameState, spec: JobSpec): GameState {
 }
 
 function play(s: GameState, a: Action): GameState {
+  // a screen or a job of an area that is not built yet (src/build/areas.ts)
+  const unbuilt = areaBlock(s, a);
+  if (unbuilt) return { ...s, toast: toast(unbuilt) };
   switch (a.type) {
     case 'climateTick':
       return settleDays(s, s);
@@ -1320,6 +1339,23 @@ function play(s: GameState, a: Action): GameState {
         toast: toast(fresh ? `Your first planting: ${CROP_WORDS[a.crop].name} on Farm 1, ${greens()} on Farm 2` : `Your starter plant: ${CROP_WORDS[a.crop].name}`),
       };
     }
+    case 'raidOver':
+      return s.raid === 'coming' ? { ...s, raid: 'over', areas: [] } : s;
+    case 'areaBuild': {
+      if (isBuilt(s, a.id)) return s;
+      const area = areaOf(a.id);
+      if (s.coins < area.price) return { ...s, toast: toast(`You need ${money(area.price)} to build the ${area.name.toLowerCase()} and have ${money(s.coins)}`) };
+      const areas = [...builtAreas(s), a.id];
+      const whole = areas.length === AREA_IDS.length;
+      return {
+        ...s,
+        coins: s.coins - area.price,
+        points: s.points + BUILD_POINTS,
+        areas,
+        ...gainXp(s, 0.1),
+        toast: toast(whole ? `${area.name} built. Your whole farm stands again! · +${BUILD_POINTS} points` : `${area.name} built · ${areas.length} of ${AREA_IDS.length} areas · +${BUILD_POINTS} points`),
+      };
+    }
     case 'trialPlan': {
       const t = s.trial;
       if (!t || t.phase !== 'plan' || (t.guided && a.farm === 0)) return s;
@@ -1620,6 +1656,8 @@ function play(s: GameState, a: Action): GameState {
         ...s,
         // walking onto the farm after the harvest review: the pen and the coop stand empty, the animals to buy there
         ...(a.phase === 'done' && s.fs.phase !== 'done' ? { tank: emptyHerd(tankOf(s.tank)) } : {}),
+        // and on the 3D farm it is only partly built, with the locusts on their way (src/world/raid.ts)
+        ...(a.phase === 'done' && s.fs.phase !== 'done' && s.view === 'world' ? { areas: [...BEFORE_RAID], raid: 'coming' as const } : {}),
         fs: { phase: a.phase, at: a.at ?? s.fs.at, opened: a.opened ?? s.fs.opened, page: a.page ?? s.fs.page ?? 0 },
         note: a.note ?? s.note,
         // passing the first review completes onboarding, so it never repeats
@@ -2193,9 +2231,31 @@ function play(s: GameState, a: Action): GameState {
       return {
         ...s,
         coins: s.coins - m.price,
-        security: { ...sec, owned: [...sec.owned, a.id], totals: { ...sec.totals, spent: sec.totals.spent + m.price } },
+        security: {
+          ...sec,
+          owned: [...sec.owned, a.id],
+          upkeep: m.weekly ? { ...sec.upkeep, [a.id]: sec.totals.nights + UPKEEP.every } : sec.upkeep,
+          totals: { ...sec.totals, spent: sec.totals.spent + m.price },
+        },
         ...gainXp(s, 0.04),
-        toast: toast(`${m.name}${m.price ? ` · −${money(m.price)}` : ''}${m.nightly ? ` · ${money(m.nightly)} a night` : ''}`),
+        toast: toast(`${m.name}${m.price ? ` · −${money(m.price)}` : ''}${m.nightly ? ` · ${money(m.nightly)} a night` : ''}${m.weekly ? ` · ${money(m.weekly)} a week upkeep` : ''}`),
+      };
+    }
+    case 'securityUpkeep': {
+      const m = measureOf(a.id);
+      const sec = securityOf(s.security);
+      if (!m.weekly || !sec.owned.includes(a.id) || !sec.worn.includes(a.id)) return s;
+      if (s.coins < m.weekly) return { ...s, toast: toast(`You need ${money(m.weekly)} for the upkeep`) };
+      return {
+        ...s,
+        coins: s.coins - m.weekly,
+        security: {
+          ...sec,
+          worn: sec.worn.filter(x => x !== a.id),
+          upkeep: { ...sec.upkeep, [a.id]: sec.totals.nights + UPKEEP.every },
+          totals: { ...sec.totals, paid: sec.totals.paid + m.weekly },
+        },
+        toast: toast(`${m.name}: upkeep paid · −${money(m.weekly)}`),
       };
     }
     case 'securityHire': {

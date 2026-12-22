@@ -363,4 +363,12 @@ export const SW: Record<string, string> = {
   "Kills insects and crop disease": "Huua wadudu na magonjwa ya mimea",
   "Herbicide": "Dawa ya magugu",
   "Kills weeds": "Huua magugu",
+  "Have a code?": "Una msimbo?",
+  "Enter your code": "Weka msimbo wako",
+  "Type the code": "Andika msimbo",
+  "That code does not open anything. Check the spelling, or start your own farm without one.": "Msimbo huo haufungui chochote. Angalia herufi, au anzisha shamba lako bila msimbo.",
+  "A code from the TemoLima team opens a farm that is already built. No code? Start your own farm and build it up.": "Msimbo kutoka kwa timu ya TemoLima unafungua shamba lililokwisha jengwa. Huna msimbo? Anzisha shamba lako na ulijenge.",
+  "Start without a code": "Anza bila msimbo",
+  "‹ Back": "‹ Rudi",
+  "Open the farm": "Fungua shamba",
 };

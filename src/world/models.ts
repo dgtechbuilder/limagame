@@ -5,6 +5,7 @@ import type { CowCoat, HenColor, Horns } from '../region/model';
 import * as THREE from 'three';
 import type { Look } from '../first/data';
 import { addOutlines, makeFace, toonMat } from './toon';
+import { withRim } from '../lighting/three';
 
 export type Part = { geo: THREE.BufferGeometry; color: THREE.ColorRepresentation; m?: THREE.Matrix4 };
 
@@ -1554,8 +1555,10 @@ export function setCharacterStyle(anime: boolean) {
   ANIME = anime;
 }
 
+/** The characters', animals' and pick-ups' material, with the Fill + rim look's edge light (src/lighting: none in the
+    other looks). */
 const lam = (color: THREE.ColorRepresentation, map?: THREE.Texture) =>
-  ANIME ? toonMat(color, map) : new THREE.MeshLambertMaterial(map ? { color, map } : { color });
+  withRim(ANIME ? toonMat(color, map) : new THREE.MeshLambertMaterial(map ? { color, map } : { color }));
 
 function mesh(geo: THREE.BufferGeometry, mat: THREE.Material, m: THREE.Matrix4, shadow = true) {
   const o = new THREE.Mesh(geo, mat);
@@ -1730,7 +1733,7 @@ function animeHead(body: THREE.Group, look: FarmerLook, skin: THREE.Material) {
 /** A four-legged animal (cow, goat, ox): a body, a head, four legs. */
 export function makeQuadruped(kind: 'cow' | 'goat' | 'ox', breed: { coat: CowCoat; horns: Horns } = { coat: 'friesian', horns: 'short' }) {
   const g = new THREE.Group();
-  const hide = kind === 'cow' ? (ANIME ? toonMat('#ffffff', cowHide(breed.coat)) : new THREE.MeshLambertMaterial({ map: cowHide(breed.coat) })) : lam(kind === 'goat' ? '#eae4da' : '#8a5a34');
+  const hide = kind === 'cow' ? withRim(ANIME ? toonMat('#ffffff', cowHide(breed.coat)) : new THREE.MeshLambertMaterial({ map: cowHide(breed.coat) })) : lam(kind === 'goat' ? '#eae4da' : '#8a5a34');
   const dark = lam(kind === 'cow' ? '#26221f' : kind === 'goat' ? '#5b524a' : '#5c3a20');
   const pink = lam('#f2a7a0');
   const s = kind === 'goat' ? 0.55 : 1;

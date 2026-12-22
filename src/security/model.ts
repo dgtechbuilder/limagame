@@ -14,7 +14,7 @@ import { lifeOf, type LifeEvent, type LifeState, type NightSceneId } from '../li
 import { roll, rollInt } from '../livestock/rand';
 import { isOpen, type UnlockHost } from '../unlock/model';
 import { FISH, fishOf, netDays, netTorn, takeFish, type FishState } from '../fish/model';
-import { ALERT_ABOUT, LATE_HARVEST, LOCKUP, MAX_CUT, MEASURES, SECTION_OPEN, STORE_THEFT, TAKES, TARGETS, WATCH_ALERT, lockOf, measureOf, type LockStep, type MeasureId, type Target } from './config';
+import { ALERT_ABOUT, LATE_HARVEST, LOCKUP, MAX_CUT, MEASURES, SECTION_OPEN, STORE_THEFT, TAKES, TARGETS, UPKEEP, WATCH_ALERT, lockOf, measureOf, type LockStep, type MeasureId, type Target } from './config';
 
 export interface NightReport {
   /** the farm day the night ended */
@@ -30,6 +30,10 @@ export interface SecurityState {
   owned: MeasureId[];
   /** nightly measures switched on (the watchman) */
   hired: MeasureId[];
+  /** the night (totals.nights) each kept measure's next upkeep falls due */
+  upkeep: Partial<Record<MeasureId, number>>;
+  /** kept measures run down because their upkeep could not be paid: they do UPKEEP.worn of their cut */
+  worn: MeasureId[];
   /** the share of each farm's harvest taken this cycle, from the field */
   crops: { cycle: number; share: number[] };
   /** money from a sale kept at home tonight */
@@ -53,10 +57,10 @@ export interface SecurityState {
   lockup: { day: number; done: LockStep[] };
 }
 
-export const newSecurity = (): SecurityState => ({ owned: [], hired: [], crops: { cycle: 0, share: [] }, cash: 0, reports: [], totals: { nights: 0, thefts: 0, lost: 0, recovered: 0, paid: 0, spent: 0, safe: 0, bestSafe: 0, lockedNights: 0 }, lockup: { day: 0, done: [] } });
+export const newSecurity = (): SecurityState => ({ owned: [], hired: [], upkeep: {}, worn: [], crops: { cycle: 0, share: [] }, cash: 0, reports: [], totals: { nights: 0, thefts: 0, lost: 0, recovered: 0, paid: 0, spent: 0, safe: 0, bestSafe: 0, lockedNights: 0 }, lockup: { day: 0, done: [] } });
 export const securityOf = (x: Partial<SecurityState> | undefined): SecurityState => {
   const base = newSecurity();
-  return { ...base, ...(x ?? {}), totals: { ...base.totals, ...(x?.totals ?? {}) }, crops: x?.crops ?? base.crops, lockup: x?.lockup ?? base.lockup };
+  return { ...base, ...(x ?? {}), totals: { ...base.totals, ...(x?.totals ?? {}) }, crops: x?.crops ?? base.crops, lockup: x?.lockup ?? base.lockup, upkeep: x?.upkeep ?? base.upkeep, worn: x?.worn ?? base.worn };
 };
 
 /** What theft needs from the game state. */
@@ -103,9 +107,29 @@ export function shownOnFarm(s: Pick<SecurityHost, 'security'>): (typeof SHOWN_ON
 }
 export const hasMeasure = (s: SecurityHost, id: MeasureId) => activeMeasures(s).includes(id);
 
-/** The share of a target's chance the measures in place cut off (they multiply), capped. */
-export function cutFor(target: Target, ids: MeasureId[]): number {
-  const keep = ids.reduce((k, id) => k * (1 - (measureOf(id).cut[target] ?? 0)), 1);
+/* ---------------- upkeep ---------------- */
+
+/** How the upkeep's news names each measure kept for good. */
+export const UPKEEP_NAME: Partial<Record<MeasureId, string>> = { fence: 'the fence', light: 'the security light', dog: 'the guard dog' };
+/** The measures run down tonight, their upkeep unpaid. The farm's own lights keep the yard lit whatever the security
+    light's battery. */
+export function wornMeasures(s: SecurityHost): MeasureId[] {
+  const sec = securityOf(s.security);
+  return sec.worn.filter(id => sec.owned.includes(id) && !(id === 'light' && lightCovered(s)));
+}
+/** What the upkeep of the measures kept for good comes to each week. */
+export const weeklyCost = (s: Pick<SecurityHost, 'security'>) => securityOf(s.security).owned.reduce((n, id) => n + (measureOf(id).weekly ?? 0), 0);
+/** Nights until a kept measure's next upkeep, tonight counted as 1 (0: overdue). */
+export function upkeepIn(s: Pick<SecurityHost, 'security'>, id: MeasureId): number {
+  const sec = securityOf(s.security);
+  const due = sec.upkeep[id];
+  return due === undefined ? UPKEEP.every : Math.max(0, due - sec.totals.nights);
+}
+
+/** The share of a target's chance the measures in place cut off (they multiply), capped. A run-down one (`worn`) does
+    only part of its share. */
+export function cutFor(target: Target, ids: MeasureId[], worn: MeasureId[] = []): number {
+  const keep = ids.reduce((k, id) => k * (1 - (measureOf(id).cut[target] ?? 0) * (worn.includes(id) ? UPKEEP.worn : 1)), 1);
   return Math.min(MAX_CUT, 1 - keep);
 }
 /** The measure most likely to have found a stolen thing again (for the morning's news). */
@@ -226,13 +250,15 @@ export function exposure(s: SecurityHost, cycleDay: CycleDay, off: MeasureId[] =
   const locked = lockedTonight(s);
   // a gang about in the area tonight: likelier for everyone; the watch's members patrol together against it
   const alert = alertTonight(s);
+  const worn = wornMeasures(s);
   const row = (target: Target, at: string | null, mult: number, why: string[], extraCut = 0) => {
     const warned = alert === target;
     const base = Math.min(0.9, TARGETS[target].base * mult * (warned ? WATCH_ALERT.rise : 1));
     const lock = lockCutFor(target, locked);
     const patrol = warned && ids.includes('watch') ? (measureOf('watch').cut[target] ?? 0) : 0;
-    const cut = 1 - (1 - cutFor(target, ids)) * (1 - extraCut) * (1 - lock) * (1 - patrol);
-    const notes = [...why, ...(warned ? [`${ALERT_ABOUT[target]!.who} about in the area tonight`] : []), ...(patrol > 0 ? ['the community watch is out on patrol'] : []), ...(lock > 0 ? ['locked up for the night'] : [])];
+    const cut = 1 - (1 - cutFor(target, ids, worn)) * (1 - extraCut) * (1 - lock) * (1 - patrol);
+    const runDown = worn.filter(id => ids.includes(id) && (measureOf(id).cut[target] ?? 0) > 0).map(id => `${UPKEEP_NAME[id] ?? measureOf(id).name.toLowerCase()} is run down, its upkeep unpaid`);
+    const notes = [...why, ...runDown, ...(warned ? [`${ALERT_ABOUT[target]!.who} about in the area tonight`] : []), ...(patrol > 0 ? ['the community watch is out on patrol'] : []), ...(lock > 0 ? ['locked up for the night'] : [])];
     rows.push({ target, label: TARGETS[target].label, at, base: at ? base : 0, cut, chance: at ? base * (1 - cut) : 0, why: at ? notes : why });
   };
   const t = s.trial;
@@ -267,6 +293,9 @@ export function bestAgainst(s: SecurityHost, target: Target, off: MeasureId[] = 
     if (!l.coop) return 'Build a coop and shut its door every night (Animals › Coop).';
     if (l.done.closeCoop !== l.day) return 'Shut the coop door every night (Animals › Today).';
   }
+  // a measure in place but run down, its upkeep unpaid: paying it is the quickest fix
+  const worn = wornMeasures(s).filter(id => ids.includes(id) && (measureOf(id).cut[target] ?? 0) > 0)[0];
+  if (worn && target !== 'birds') return `Pay the upkeep of ${UPKEEP_NAME[worn] ?? measureOf(worn).name.toLowerCase()} (Security › Protect): run down, it guards half as well.`;
   // a lock-up job that guards it and was not done tonight: the cheapest fix there is
   const job = LOCKUP.filter(l => (l.cut[target] ?? 0) > 0 && !lockedTonight(s).includes(l.id)).sort((a, b) => (b.cut[target] ?? 0) - (a.cut[target] ?? 0))[0];
   if (job && (target === 'tools' || target === 'water' || target === 'cash' || target === 'cows' || target === 'diesel'))
@@ -280,7 +309,7 @@ export function bestAgainst(s: SecurityHost, target: Target, off: MeasureId[] = 
 }
 
 /** The share of the classic season's stored maize thieves take, where it is kept and with the measures in place. */
-export const storeTheftShare = (s: SecurityHost) => (theftOpen(s) ? (STORE_THEFT[s.storage] ?? STORE_THEFT.home) * (1 - cutFor('store', activeMeasures(s))) : 0);
+export const storeTheftShare = (s: SecurityHost) => (theftOpen(s) ? (STORE_THEFT[s.storage] ?? STORE_THEFT.home) * (1 - cutFor('store', activeMeasures(s), wornMeasures(s))) : 0);
 
 /** The share of each farm's harvest taken from the field this cycle. */
 export const cropsTaken = (s: SecurityHost, cycle: number): number[] => {
@@ -322,6 +351,36 @@ export function theftNight<S extends SecurityHost>(s: S, seed: string, cycleDay:
       events.push({ kind: 'cost', text: `There was no money for the ${m.name.toLowerCase()}’s food: she went off to find her own and did not watch the farm.` });
     }
   }
+  // the upkeep of what is kept for good, each UPKEEP.every nights; one that cannot be paid runs down and is tried
+  // again each night after
+  const night = sec.totals.nights + 1;
+  const upkeep = { ...sec.upkeep };
+  let worn = [...sec.worn];
+  for (const id of sec.owned) {
+    const m = measureOf(id);
+    if (!m.weekly) continue;
+    const due = upkeep[id];
+    // a measure bought before upkeep came in: its first upkeep a week from tonight
+    if (due === undefined) {
+      upkeep[id] = night + UPKEEP.every;
+      continue;
+    }
+    if (night < due) continue;
+    const name = UPKEEP_NAME[id] ?? m.name.toLowerCase();
+    if (coins >= m.weekly) {
+      coins -= m.weekly;
+      paid += m.weekly;
+      upkeep[id] = night + UPKEEP.every;
+      if (worn.includes(id)) {
+        worn = worn.filter(x => x !== id);
+        events.push({ kind: 'fixed', text: `The upkeep of ${name} is paid: it guards the farm fully again.` });
+      }
+    } else if (!worn.includes(id)) {
+      worn.push(id);
+      events.push({ kind: 'cost', text: `There was no money for the upkeep of ${name} (${m.upkeep}): ${m.worn}. It guards half as well until the upkeep is paid.` });
+    }
+  }
+  sec = { ...sec, upkeep, worn };
   let next = { ...s, coins, security: sec } as S;
   const ids = activeMeasures(next, off);
   let tank = tankOf(next.tank);

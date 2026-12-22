@@ -6,6 +6,7 @@ import { LOOKS, SHAMBAS, say } from './data';
 import { GuideLine, Review } from './Review';
 import { Story } from './Story';
 import { FarmUpdate } from './Update';
+import { demoState } from '../build/demo';
 import { track } from './track';
 import { Village } from './Village';
 import { tr } from '../i18n/lang';
@@ -60,6 +61,10 @@ export function FirstSession({ s, dispatch }: { s: GameState; dispatch: Dispatch
         <CreateFarmer
           country={s.settings.country}
           onLang={l => dispatch({ type: 'settings', patch: { lang: l } })}
+          onCode={(kind, n, l) => {
+            track('demo_opened', { kind });
+            dispatch({ type: 'reset', state: demoState({ name: n, look: l }, s.settings) });
+          }}
           onDone={(n, l, country) => {
             track('farmer_created', { look: l, suggested: ['Wanjiku', 'Otieno', 'Chebet'].includes(n), country: country || 'other' });
             dispatch({ type: 'settings', patch: { country } });
