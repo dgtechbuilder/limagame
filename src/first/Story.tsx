@@ -317,7 +317,7 @@ export function Story({ name, look, page: at, onPage, onDone }: { name: string; 
             <div className="story-cheer-card">
               <CloseX onClick={() => (setCheer(null), track('story_cheer', { title: cheer.title }))} />
               <Burst />
-              <p className="story-cheer-title">{t(cheer.title)}</p>
+              <p className="story-cheer-title lima-sign">{t(cheer.title)}</p>
               <p className="story-cheer-line">{t(cheer.line)}</p>
               <GoldButton font={13} height={38} style={{ minWidth: 170, marginTop: 6 }} onClick={() => (setCheer(null), track('story_cheer', { title: cheer.title }))} ariaLabel="Continue">
                 Continue

@@ -30,7 +30,7 @@ export function StrategyBoard({ tr, farm: farm0, locked, dispatch, onClose, gate
       <div className="fs-panel sg-panel">
         <CloseX onClick={onClose} />
         <div className="sg-top">
-          <p className="sg-title">Row strategies</p>
+          <p className="sg-title lima-sign">Row strategies</p>
           <div className="sg-farms" role="tablist" aria-label="Farm">
             {tr.plans.map((_, i) => (
               <button key={i} type="button" role="tab" aria-selected={i === farm} className={i === farm ? 'is-on' : ''} onClick={() => setFarm(i)}>
@@ -130,7 +130,7 @@ export function StrategyBoard({ tr, farm: farm0, locked, dispatch, onClose, gate
         <div className="abs ending sg-pick-layer" style={{ inset: 0 }} onClick={() => setPick(null)} role="dialog" aria-label={`Row ${pick.row + 1}: ${pick.dim.label}`}>
           <div className="sg-picker" onClick={e => e.stopPropagation()}>
             <CloseX onClick={() => setPick(null)} />
-            <p className="sg-picker-title">
+            <p className="sg-picker-title lima-sign">
               Row {pick.row + 1} · {pick.dim.label}
             </p>
             <OpenLine s={gate} total={pick.dim.options.length} />

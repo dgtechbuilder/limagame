@@ -366,7 +366,7 @@ export function Tractor({ farm, cycle, best, name, demo, onFinish, onClose, gate
     over =
       phase === 'tractor' ? (
         <div className="tc-choose">
-          <p className="tc-ask">Which tractor suits a field of {acresText}?</p>
+          <p className="tc-ask lima-sign">Which tractor suits a field of {acresText}?</p>
           <OpenLine s={gate} total={TRACTORS.length} what="tractors" />
           <div className="tc-cards is-five">
             {TRACTORS.map((t, i) => (
@@ -394,7 +394,7 @@ export function Tractor({ farm, cycle, best, name, demo, onFinish, onClose, gate
         </div>
       ) : (
         <div className="tc-choose">
-          <p className="tc-ask">Which implement does this job?</p>
+          <p className="tc-ask lima-sign">Which implement does this job?</p>
           <div className="tc-cards is-four">
             {IMPL_ORDER.map(k => (
               <button type="button" key={k} className={`tc-card is-small${impl === k ? ' is-on' : ''}`} aria-pressed={impl === k} onClick={() => setImpl(k)}>
@@ -627,7 +627,7 @@ function Sources({ figures, onClose }: { figures: MoneyFigure[]; onClose: () => 
   return (
     <div className="tc-choose tc-sources" role="dialog" aria-label="Where the prices come from">
       <CloseX onClick={onClose} />
-      <p className="tc-ask">Where the prices come from</p>
+      <p className="tc-ask lima-sign">Where the prices come from</p>
       <ul>
         {figures
           .filter(f => !seen.has(f) && seen.add(f))

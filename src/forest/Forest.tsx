@@ -229,7 +229,7 @@ function BeforeSale({ s, p, q, onClose, dispatch }: { s: GameState; p: Plant; q:
   return (
     <div className="fo-ask" role="dialog" aria-modal="true" aria-label={`Before you sell: ${p.name}`}>
       <div className="fo-ask-card ui-sheet">
-        <p className="ui-title">Before you sell: {fell ? `${p.fell!.verb.toLowerCase()}` : p.crop.verb.toLowerCase()}</p>
+        <p className="ui-title lima-sign">Before you sell: {fell ? `${p.fell!.verb.toLowerCase()}` : p.crop.verb.toLowerCase()}</p>
         <p className="ui-lead">
           {fell
             ? `The ${p.name.toLowerCase()} stand holds about ${kg(q.held)} of CO₂. Here is what selling it does to your money, the climate and your credits.`

@@ -75,7 +75,7 @@ export function TrainField({ speed = 1, passed, onPass, onClose }: { speed?: num
       <div className="mg-card tf-card">
         <header className="mg-head">
           <small>Tractor</small>
-          <b>Train</b>
+          <b className="lima-sign">Train</b>
           <span className="tf-count">
             {passedN} of {DRILLS.length} jobs passed
           </span>

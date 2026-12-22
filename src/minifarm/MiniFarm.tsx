@@ -62,7 +62,7 @@ export function TractorGamePage({ dispatch }: { dispatch: Dispatch<Action> }) {
       <Board farm={farm} playing={phase === 'play'} onDone={finish} />
       {phase === 'brief' && (
         <div className="mf-card" role="group" aria-label="How to play">
-          <h2>Plough the mini farm in 30 seconds</h2>
+          <h2 className="lima-sign">Plough the mini farm in 30 seconds</h2>
           <p>
             Tap and hold where the tractor should go (or steer with the arrow keys). Plough <b>{Math.round(MINI_FARM.goal * 100)}%</b> of the land before the clock runs out.
           </p>
@@ -100,7 +100,7 @@ function ResultCard({ r, best, onAgain, onClose }: { r: MiniResult; best: number
         : `${pct}% ploughed of the ${Math.round(MINI_FARM.goal * 100)}% needed${r.bumps ? `; ${r.bumps} knock${r.bumps === 1 ? '' : 's'} cost ${r.bumps * MINI_FARM.bumpCost} s` : ''}. Drive in long, straight rows.`;
   return (
     <div className={`mf-card is-${r.outcome}`} role="alertdialog" aria-label={head}>
-      <h2>{head}</h2>
+      <h2 className="lima-sign">{head}</h2>
       <p className="mf-stars" aria-label={`${r.stars} of 3 stars`}>
         {[1, 2, 3].map(i => (
           <span key={i} className={i <= r.stars ? 'is-on' : ''} aria-hidden="true">
