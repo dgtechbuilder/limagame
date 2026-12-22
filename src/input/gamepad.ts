@@ -39,6 +39,8 @@ let lastFamily: PadFamily | null = null;
 const listeners = new Set<() => void>();
 const pressListeners = new Set<(on: Set<PadAction>) => void>();
 let capture: ((b: PadBinding, pad: PadInfo) => void) | null = null;
+/** a press was just captured: until everything is let go, what is still held does nothing else */
+let spent = false;
 
 const REPEAT_DELAY = 380;
 const REPEAT_EVERY = 140;
@@ -163,6 +165,7 @@ function frame() {
       if (got) {
         const f = capture;
         capture = null;
+        spent = true;
         f(got, infoOf(p));
         break;
       }
@@ -184,6 +187,13 @@ function frame() {
     if (Math.hypot(r.look.x, r.look.y) > Math.hypot(look.x, look.y)) look = r.look;
     if (any || r.look.x || r.look.y) who = p;
     lastRaw.set(p.index, p);
+  }
+  if (spent) {
+    if (PAD_ACTIONS.some(a => on[a])) {
+      stick = { x: 0, y: 0 };
+      return;
+    }
+    spent = false;
   }
   if (who) lastFamily = padFamily(who.id);
   stick = move;

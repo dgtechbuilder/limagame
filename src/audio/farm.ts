@@ -548,3 +548,27 @@ export function previewFarm(what: 'grass' | 'weed' | 'hammer' | 'power' | 'fridg
   if (c) go();
   else window.setTimeout(go, 150);
 }
+
+/* ---------------- the locusts and the fires (src/world/raid.ts) ---------------- */
+
+/** The swarm: thousands of dry wings, swelling as it comes over and thinning as it leaves (`secs` in all). */
+export function swarmSound(secs: number) {
+  log('raid:swarm');
+  const c = core();
+  if (!c || gainOf('work') <= 0) return;
+  const t = c.ac.currentTime + 0.01;
+  duck(0.3, secs);
+  hiss(c.bus.work, t, secs, 'bandpass', 2600, 1.1, 0.32, secs * 0.4, 3400);
+  hiss(c.bus.work, t, secs, 'bandpass', 190, 3, 0.45, secs * 0.4, 240);
+}
+
+/** The farm burning: a low roar with sharp crackles over it. */
+export function fireSound(secs: number) {
+  log('raid:fire');
+  const c = core();
+  if (!c || gainOf('work') <= 0) return;
+  const t = c.ac.currentTime + 0.01;
+  duck(0.3, secs);
+  hiss(c.bus.work, t, secs, 'lowpass', 320, 0.7, 0.5, secs * 0.2);
+  for (let i = 0; i < secs * 9; i++) hiss(c.bus.work, t + 0.3 + Math.random() * (secs - 0.6), 0.03, 'bandpass', jit(2400, 0.5), 4, 0.1 + Math.random() * 0.25, 0.001);
+}
