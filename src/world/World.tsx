@@ -16,6 +16,10 @@ import { LOOKS } from '../first/data';
 import { Inspect } from '../rounds/Inspect';
 import { dayNumber, ROUND_POINTS } from '../rounds/farms';
 import { StarterPicker } from './StarterPicker';
+import { AREAS, areaAt, isBuilt, nextArea, type Area } from '../build/areas';
+import { BuildArea } from '../build/BuildArea';
+import { RaidScene } from '../build/RaidScene';
+import { raidFarm } from '../build/raidFarm';
 import { trialRounds } from '../rounds/trial';
 import type { Action, GameState } from '../state';
 import { CHECK_DAYS, CROP_WORDS, DAMAGE, WRONG_FIX_COST, canTreat, causeOf, checkKey, cropOf, farmName, hazardFor, plantedFarms, plotsOf, returnedProblem, type TrialCrop, type TrialHazard } from '../trials/model';
@@ -51,7 +55,7 @@ import {
   type TreatJob,
   type SprayFor,
 } from './field';
-import { BILLBOARDS, FarmWorld, PLACES, STAGE_H, STAGE_W, STOREHOUSE_WALK, TRACTOR_BOARD, type FarmSecurityPart, type Fx } from './engine';
+import { BILLBOARDS, FarmWorld, PLACES, STAGE_H, STAGE_W, STOREHOUSE_WALK, TRACTOR_BOARD, type FarmSecurityPart, type Fx, type RaidBeat } from './engine';
 import { slotBrand, type SlotId } from '../partners/data';
 import { useSlotView } from '../partners/track';
 import { BrandMark, openOffer } from '../partners/ui';
@@ -76,6 +80,7 @@ import { fieldClock } from '../csa/model';
 import { TIDY, TIDY_TOTAL, tidyCount, tidyLeft, tidyStreak, type TidyItem } from '../tidy/model';
 import { FARM_PERIOD_DAYS, careOpen, coopOpen, lifeOf, shedOpen } from '../livestock/model';
 import { tankOf } from '../water/model';
+import { WATER } from '../water/config';
 import { LIFE, coopOption, shedOption } from '../livestock/config';
 import { BUY, toBuyOf, type BuyGroup } from '../livestock/buy';
 import { BuyAnimals } from '../livestock/BuyAnimals';
@@ -177,6 +182,10 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
   const bedOffered = useRef(new Set<string>());
   /** the buy card at an empty enclosure (the cow pen, the coop): its animals come in once paid */
   const [buying, setBuying] = useState<BuyGroup | null>(null);
+  /** the build card at a cleared site (src/build) */
+  const [building, setBuilding] = useState<Area | null>(null);
+  /** a new farmer's locust raid: the part playing now */
+  const [beat, setBeat] = useState<RaidBeat>('calm');
   /** a farm being checked: step 1, one of its plants up close (`plant`), then step 2, the whole farm */
   const [checking, setChecking] = useState<{ farm: number; day: number; second: boolean; plant?: boolean } | null>(null);
   const [checkedAt, setCheckedAt] = useState<Record<string, number>>({});
@@ -328,13 +337,32 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
   jobRef.current = job;
 
   /** a new farmer, on first walking into the farm: the starter plant to pick before anything else */
-  const picking = s.fs.phase === 'done' && s.starter === null;
-  const overlay = paused || picking || !!checking || !!night || !!care || !!hub || !!buying;
+  const raiding = s.fs.phase === 'done' && s.raid === 'coming';
+  const picking = s.fs.phase === 'done' && s.starter === null && !raiding;
+  const overlay = paused || picking || !!checking || !!night || !!care || !!hub || !!buying || !!building || raiding;
+
+  // a new farmer walks in on a partly built farm, and the locusts come (src/world/raid.ts); until it is over the farm
+  // shows a season nearly ripe instead of the player's own trial, which starts on the bare farm
+  const ripe = useMemo(() => (raiding ? raidFarm() : null), [raiding]);
+  useEffect(() => {
+    const w = eng.current;
+    if (!raiding || !loaded || !w) return;
+    track('raid_shown');
+    w.startRaid(setBeat);
+    // no swarm or flames for a player who asked for less motion: the farm as it is left, and what happened
+    if (s.settings.reduceMotion) w.skipRaid();
+    return () => w.endRaid();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [raiding, loaded]);
+  const areasKey = s.areas?.join() ?? null;
+  useEffect(() => {
+    eng.current?.setAreas(sRef.current.areas ?? null, sRef.current.raid === 'over');
+  }, [areasKey, s.raid]);
 
   // the first planting period starts as soon as the farm opens: Farm 1's maize to clear, Farm 2's sukuma wiki to plant
   useEffect(() => {
-    if (!s.trial && s.trialHistory.length === 0) dispatch({ type: 'trialNew' });
-  }, [s.trial, s.trialHistory.length, dispatch]);
+    if (!raiding && !s.trial && s.trialHistory.length === 0) dispatch({ type: 'trialNew' });
+  }, [raiding, s.trial, s.trialHistory.length, dispatch]);
 
   /* ---------------- clearing and planting: a button on each row of plots, then a 3-second timer ---------------- */
 
@@ -542,12 +570,13 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
   useEffect(() => {
     const w = eng.current;
     if (!w) return;
+    if (ripe) return w.setView({ ...ripe, today, look, arrowAt: null, focus: null, paused });
     const target = task.target;
     // the job in hand points the arrow at its spot; otherwise the task card's target
     const jp = jobStop ? stopPoint(jobStop, w) : null;
     const arrowAt = jp ?? ('place' in target ? PLACES[target.place] : target.at === 'sign' ? signOf(target.farm) : w.nextTile(target.farm));
     w.setView({ trial: t, field: s.field, today, look, arrowAt: arrowAt ? { x: arrowAt.x, z: arrowAt.z } : null, focus: 'farm' in target ? target.farm : null, paused: overlay });
-  }, [t, s.field, today, look, task, overlay, jobStop]);
+  }, [t, s.field, today, look, task, overlay, paused, jobStop, ripe]);
 
   // the herd and the coop on the 3D farm follow the game: a stolen hen is gone, a built coop stands
   const herd = tankOf(s.tank).herd;
@@ -558,8 +587,10 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
   const life = lifeOf(s.life);
   const eggs = life.day >= LIFE.startDay && life.done.eggs !== life.day;
   useEffect(() => {
-    eng.current?.setLife({ cows: herd.cows, hens: herd.hens, coop, shed, eggs });
-  }, [herd.cows, herd.hens, coop, shed, eggs]);
+    // the neighbour's borrowed animals (the story) are led away as the fires start
+    const lent = raiding && (beat === 'calm' || beat === 'swarm' || beat === 'eat');
+    eng.current?.setLife({ cows: lent ? WATER.herd.cows : herd.cows, hens: lent ? WATER.herd.hens : herd.hens, coop, shed, eggs });
+  }, [herd.cows, herd.hens, coop, shed, eggs, raiding, beat]);
   // the hens cluck every 20 seconds and a cow moos every minute while the farm is showing (src/audio/ambience.ts)
   useEffect(() => {
     farmAnimals(herd.cows, herd.hens);
@@ -796,6 +827,9 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
     const st = sRef.current;
     const tr = st.trial;
     const d = fieldDay(tr, dayNumber());
+    // an area not built yet: its site opens the build card
+    const area = areaAt(p);
+    if (area && !isBuilt(st, area.id)) return setBuilding(area);
     if (p === 'mission') return dispatch({ type: 'trials', open: true });
     // the cow pen and the chicken coop: the animals' page (a coop still to build opens on it)
     if (p === 'power') return dispatch({ type: 'open', modal: { kind: 'power', tab: powerOn(st) ? 'today' : 'build' } });
@@ -1177,8 +1211,11 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
   const build = useMemo(() => {
     if (s.fs.phase !== 'done') return null;
     // a new game's empty enclosures: walk to each and buy its animals there
-    const buy = toBuyOf(s.tank)[0];
+    const buy = toBuyOf(s.tank).find(g => isBuilt(s, areaAt(BUY[g].place)!.id));
     if (buy) return { icon: BUY[buy].emoji, title: `Buy ${BUY[buy].many} at ${BUY[buy].where}`, walk: BUY[buy].place, sub: 'tap to walk there' };
+    // then the next area of the farm to build (src/build)
+    const area = nextArea(s);
+    if (area) return { icon: area.emoji, title: `Build the ${area.name.toLowerCase()}`, walk: area.places[0], sub: `${area.price ? money(area.price) : 'free'} · ${s.areas?.length ?? 0} of ${AREAS.length} built` };
     const step = nextStep(s);
     if (step && farmDay >= step.day) return { icon: step.icon, title: step.id === 'switchOn' ? 'Switch on the power' : `Put in the ${step.name.toLowerCase()}`, go: { kind: 'power', tab: 'build' } as const, power: true };
     const l = lifeOf(s.life);
@@ -1188,11 +1225,11 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
     if (empty >= 0) return { icon: '🍅', title: `Plant greenhouse ${BED_NAMES[empty].toLowerCase()}`, go: { kind: 'greenhouse', bed: empty } as const };
     return null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s.power, s.life, s.greenhouse, s.fs.phase, farmDay, s.tank]);
+  }, [s.power, s.life, s.greenhouse, s.fs.phase, farmDay, s.tank, s.areas]);
   // a new game walks in to an empty pen and coop: say so once, after the farm has opened
   const greeted = useRef(false);
   useEffect(() => {
-    if (greeted.current || s.fs.phase !== 'done' || !toBuyOf(s.tank).length) return;
+    if (greeted.current || s.fs.phase !== 'done' || s.areas || !toBuyOf(s.tank).length) return;
     greeted.current = true;
     const id = window.setTimeout(() => say('Your cow pen, coop and fish pond stand empty: walk to each one and buy your animals there.'), 3200);
     return () => window.clearTimeout(id);
@@ -1205,10 +1242,15 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [s.climate, s.tank, s.power, s.csa, s.wallet, s.finance, s.life, s.security, s.trialHistory, s.inventory, s.coins, date],
   );
-  const placeBtn = anchors.place ? placeButton(anchors.place, s.field.carry, { ...tankOf(s.tank).herd, fish: haveOf(s, 'fish') }) : null;
+  const site = anchors.place ? areaAt(anchors.place) : null;
+  const toBuild = site && !isBuilt(s, site.id) ? site : null;
+  const placeBtn = toBuild
+    ? { label: `Build the ${toBuild.name.toLowerCase()}`, sub: toBuild.price ? money(toBuild.price) : 'Free: the neighbours help', aria: `Build the ${toBuild.name.toLowerCase()}`, emoji: toBuild.emoji }
+    : anchors.place ? placeButton(anchors.place, s.field.carry, { ...tankOf(s.tank).herd, fish: haveOf(s, 'fish') }) : null;
   // at the greenhouse's door: what its beds need now
-  const placeSub =
-    anchors.place === 'greenhouse'
+  const placeSub = toBuild
+    ? null
+    : anchors.place === 'greenhouse'
       ? !ghOpen
         ? `Opens on day ${GREENHOUSE.openDay}`
         : [needs.ready && `${needs.ready} to pick`, needs.thirsty && `${needs.thirsty} to water`, needs.empty && `${needs.empty} to plant`].filter(Boolean).join(' · ') || 'Every bed growing'
@@ -1236,7 +1278,7 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
 
       {/* the HUD gives way to the full-screen rounds and six-farms screens, which have their own navigation, and to every
           screen on top (a pop-up never shares the stage with HUD buttons: docs/ui-spacing-plan.md) */}
-      {!(s.roundsOpen || s.trialsOpen || s.bizOpen || s.modal) && (
+      {!(raiding || s.roundsOpen || s.trialsOpen || s.bizOpen || s.modal) && (
         <>
       {/* the farmer and their level */}
       <div className="hud-avatar">
@@ -1549,7 +1591,7 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
       {!working && !tidying && !jobWork && !anchors.job && !anchors.plot && !anchors.riding && placeBtn && !overlay && !(s.roundsOpen || s.trialsOpen || s.bizOpen || s.modal) && (
         <div className="hud-place" style={{ left: Math.min(STAGE_W - 150, Math.max(150, anchors.farmer.x)), top: Math.min(STAGE_H - 60, anchors.farmer.y + 70) }}>
           <button type="button" data-pad-primary className={`hud-plot is-enter is-${anchors.place}`} onClick={enterPlace} aria-label={placeBtn.aria}>
-            {placeBtn.forest ? <span className="hud-place-emoji" aria-hidden><ForestIcon size={22} /></span> : placeBtn.icon ? <TaskGlyph icon={placeBtn.icon} /> : <span className="hud-place-emoji" aria-hidden>{placeBtn.emoji}</span>}
+            {'forest' in placeBtn && placeBtn.forest ? <span className="hud-place-emoji" aria-hidden><ForestIcon size={22} /></span> : 'icon' in placeBtn && placeBtn.icon ? <TaskGlyph icon={placeBtn.icon} /> : <span className="hud-place-emoji" aria-hidden>{placeBtn.emoji}</span>}
             <span>
               <b>{placeBtn.label}</b>
               <i>{placeSub ?? placeBtn.sub}</i>
@@ -1643,6 +1685,33 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
             }}
           />
         </div>
+      )}
+
+      {building && (
+        <div className="abs world-check buy-an-shade" style={{ inset: 0 }} onClick={e => e.target === e.currentTarget && setBuilding(null)}>
+          <BuildArea
+            area={building}
+            s={s}
+            onClose={() => setBuilding(null)}
+            onBuild={() => {
+              track('area_built', { area: building.id });
+              dispatch({ type: 'areaBuild', id: building.id });
+              setBuilding(null);
+            }}
+          />
+        </div>
+      )}
+
+      {raiding && loaded && (
+        <RaidScene
+          beat={beat}
+          name={name}
+          onSkip={() => {
+            track('raid_skipped', { beat });
+            eng.current?.skipRaid();
+          }}
+          onRebuild={() => dispatch({ type: 'raidOver' })}
+        />
       )}
 
       {hub && (

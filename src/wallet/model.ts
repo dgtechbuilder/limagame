@@ -4,6 +4,7 @@
 
    No screens here (the page is Wallet.tsx), so the saved game can use it. */
 
+import { areaOf } from '../build/areas';
 import { plantOf } from '../forest/model';
 import type { Action, GameState } from '../state';
 import { achClock } from '../achievements/track';
@@ -149,6 +150,8 @@ function describe(a: Action, prev: GameState, next: GameState): { kind: WalletKi
     case 'herdBuy':
     case 'herdSet':
       return { kind: 'animals', label: a.type === 'coopBuild' ? 'Chicken coop upgrade' : a.type === 'shedBuild' ? 'Cow shed upgrade' : a.type === 'herdBuy' || a.type === 'herdSet' ? 'Herd bought or sold' : up ? 'Milk and eggs sold' : 'Animal care' };
+    case 'areaBuild':
+      return { kind: 'farm', label: `Built the ${areaOf(a.id).name.toLowerCase()}` };
     case 'securityBuy':
     case 'securityHire':
       return { kind: 'security', label: 'Security' };

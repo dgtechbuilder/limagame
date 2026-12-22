@@ -19,6 +19,7 @@ import { humNow } from '../audio/farm';
 import { problemCase, wakalaCase, type WakalaCase } from '../trials/samples';
 import type { TrialHazard } from '../trials/model';
 import { PLACES } from '../world/engine';
+import { raidClock } from '../world/raid';
 import { PLOTS, signOf, tileCenter } from '../world/field';
 import { tidyItems } from '../tidy/model';
 import { achClock } from '../achievements/track';
@@ -95,6 +96,10 @@ export function install(get: () => GameState, dispatch: Dispatch<Action>) {
     /** the shop floor's customers and cooking run this many times faster */
     shopClock(scale: number) {
       shopClock.scale = scale;
+    },
+    /** the locust scene runs this many times faster */
+    raidClock(scale: number) {
+      raidClock.scale = scale;
     },
     /** the field clock's hour (src/csa): a play-test sets the hour work on the farm is done at; null: the phone's own */
     fieldHour(hour: number | null) {

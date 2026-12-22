@@ -196,7 +196,7 @@ export class Diners {
   private list: Diner[] = [];
   private textures: THREE.Texture[] = [];
 
-  constructor(private scene: THREE.Scene, count = 4) {
+  constructor(private scene: THREE.Object3D, count = 4) {
     this.textures = BOWLS.map((_, i) => bubbleTexture(i));
     for (let i = 0; i < count; i++) {
       const f = makeFarmer(LOOKS[i % LOOKS.length]);
