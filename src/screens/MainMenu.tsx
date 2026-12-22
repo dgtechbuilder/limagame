@@ -3,6 +3,7 @@ import { ModalShell } from '../components/Modal';
 import { GoldButton } from '../components/ui';
 import { fmt } from '../components/ui';
 import type { Action, GameState } from '../state';
+import { isBuilt, type AreaId } from '../build/areas';
 import { money } from '../money';
 import { achOfSave, streakNow, unclaimed } from '../achievements/model';
 import { achClock } from '../achievements/track';
@@ -13,6 +14,9 @@ import { liveEvents } from '../events/live';
    is doing, so Back (or the close button) returns to it. */
 
 type Item = { label: string; note: string; run: () => void };
+
+/** The items that need an area of the farm to stand (src/build). */
+const NEEDS: Partial<Record<string, AreaId>> = { Power: 'power', 'Market stall': 'market', Restaurant: 'restaurant', Greenhouse: 'greenhouse', 'Mini forest': 'forest', Storehouse: 'storehouse', 'Fish pond': 'fishpond' };
 
 export function MainMenu({ s, dispatch }: { s: GameState; dispatch: Dispatch<Action> }) {
   const intro = s.fs.phase !== 'done';
@@ -71,6 +75,10 @@ export function MainMenu({ s, dispatch }: { s: GameState; dispatch: Dispatch<Act
         { label: 'Farming steps', note: 'The classic maize season', run: () => open({ kind: 'steps', step: 'landprep' }) },
         { label: 'Settings', note: 'Farm view, full screen', run: () => open({ kind: 'settings' }) },
       ];
+  const note = (it: Item) => {
+    const area = NEEDS[it.label];
+    return area && !isBuilt(s, area) ? 'Not built yet: build it on the farm' : it.note;
+  };
   return (
     <ModalShell frame="shop" x={178} y={28} title="Main menu" onClose={() => dispatch({ type: 'close' })} isMenu>
       <div className="panel" style={{ left: 213, top: 78, width: 446, height: 254, padding: '12px 18px' }}>
@@ -83,7 +91,7 @@ export function MainMenu({ s, dispatch }: { s: GameState; dispatch: Dispatch<Act
               <GoldButton font={11} height={30} style={{ width: '100%' }} onClick={it.run}>
                 {it.label}
               </GoldButton>
-              <small>{it.note}</small>
+              <small>{note(it)}</small>
             </div>
           ))}
         </MenuScroll>

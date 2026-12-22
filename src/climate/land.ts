@@ -26,6 +26,7 @@
    the range of published figures where a source is named. No pictures or screens here, so the saved game can use
    it. */
 
+import { isBuilt } from '../build/areas';
 import { tankOf } from '../water/model';
 import type { GameState } from '../state';
 import type { Plan } from '../trials/model';
@@ -273,7 +274,9 @@ export function areasOf(s: GameState): AreaNow[] {
 
   // the mini forest: each native tree, bush and grass at its own rate (src/forest), less where a stand was felled or cut
   const fDay = lifeOf(s.life).day;
-  const fStored = forestRate(s.forest, fDay);
+  // burnt down by the first season's fires and not planted again yet: nothing stored (src/build)
+  const standing = isBuilt(s, 'forest');
+  const fStored = standing ? forestRate(s.forest, fDay) : 0;
   const fo = forestOf(s.forest);
   const young = PLANTS.filter(p => !isGrown(fo.stands[p.id], fDay)).length;
   const planted = plantedCount(fo);
@@ -282,13 +285,15 @@ export function areasOf(s: GameState): AreaNow[] {
     name: 'Mini forest',
     icon: '🌳',
     size: `${AREA_SIZE.forest} acres`,
-    use: young ? `${young} stand${young === 1 ? '' : 's'} growing back` : planted ? `Native plants, and ${planted} tree${planted === 1 ? '' : 's'} planted` : 'Native trees, bushes and grass',
+    use: !standing ? 'Bare ground, to plant again' : young ? `${young} stand${young === 1 ? '' : 's'} growing back` : planted ? `Native plants, and ${planted} tree${planted === 1 ? '' : 's'} planted` : 'Native trees, bushes and grass',
     stored: fStored,
     emit: {},
     lost: 0,
     water: 0,
     soil: 0,
-    note: young
+    note: !standing
+      ? 'Burnt down: build the mini forest again to store carbon here.'
+      : young
       ? `Storing ${kg1(fStored)} CO₂ a day, less than the ${kg1(FOREST_FULL)} it stores grown: felled stands are growing back.`
       : planted
         ? `Biggest carbon store: ${kg1(fStored)} CO₂ a day, more as the ${planted} tree${planted === 1 ? '' : 's'} planted in its top half grow.`

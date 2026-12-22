@@ -24,6 +24,7 @@ type Win = Window & {
     tractorClock: (scale: number) => void;
     driveClock: (scale: number) => void;
     miniClock: (scale: number) => void;
+    raidClock: (scale: number) => void;
     plots: { x: number; z: number }[];
   };
   __limaWorld?: {
