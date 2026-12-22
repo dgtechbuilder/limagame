@@ -1,5 +1,5 @@
 import { cleanTag, evidenceExport, evidenceOf, evidenceSummary } from '../evidence/model';
-import { useEffect, useState, useSyncExternalStore, type Dispatch, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore, type Dispatch, type ReactNode } from 'react';
 import { NavBar } from '../components/Nav';
 import { CloseX } from '../components/Success';
 import { GoldButton } from '../components/ui';
@@ -736,8 +736,9 @@ function ControllerTab({ s, set }: Props & { set: (p: Partial<Settings>) => void
     setPads(connectedPads());
     return () => (a(), b());
   }, []);
-  // Set up buttons: each press is the next action's button
-  useEffect(() => {
+  // Set up buttons: each press is the next action's button. Listening starts with the words on the screen, not a frame
+  // later, so a quick press is never taken as the button's old job
+  useLayoutEffect(() => {
     if (!setup) return;
     if (setup.step >= SETUP_STEPS.length) {
       setPad({ maps: { ...pad.maps, [padKey(setup.pad.id)]: setup.map } });

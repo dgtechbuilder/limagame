@@ -207,6 +207,25 @@ test('an unbranded controller the browser does not map: its hat D-pad and button
   await expect(settings(page)).toBeHidden();
 });
 
+test('Set up buttons: a button still held when it has been taken does not also do its job', async ({ page }) => {
+  await plugIn(page, [{ id: UNBRANDED, mapping: '', axes: 10, buttons: 12, rest: { 9: 3.2857 } }]);
+  await boot(page);
+  await openController(page);
+  await settings(page).getByRole('button', { name: 'Set up buttons' }).click();
+  await press(page, 6);
+  await press(page, 7); // Back
+  for (let i = 2; i < 13; i++) await settings(page).getByRole('button', { name: 'Skip', exact: true }).click();
+  // the last step, with the same button, held after the setup is saved: Back must not close Settings
+  await hold(page, 7, true);
+  await expect(settings(page)).toContainText('your own buttons');
+  await frames(page, 10);
+  await expect(settings(page)).toBeVisible();
+  await hold(page, 7, false);
+  // let go and pressed again, it is Back
+  await press(page, 7);
+  await expect(settings(page)).toBeHidden();
+});
+
 test('Confirm on the right (Nintendo style), and a controller turned off does nothing', async ({ page }) => {
   await plugIn(page, [{ id: XBOX, mapping: 'standard' }]);
   await boot(page);
