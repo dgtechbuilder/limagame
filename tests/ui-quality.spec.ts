@@ -2,11 +2,11 @@ import { expect, test } from '@playwright/test';
 import { boot, scenario } from './helpers';
 
 /* The spacing and layout plan (docs/ui-spacing-plan.md), Phase 1: a pop-up never shares the stage with the farm's HUD
-   buttons, and the gold buttons are readable (dark text on gold, 8px at least). */
+   buttons, and the gold buttons have the Figma's white label (8px at least). */
 
 const POPUPS = ['/shop/fertilizer', '/shop/equipment', '/rewards', '/sale', '/storage', '/harvest-timing', '/results', '/value-addition', '/farm-info', '/steps/planting', '/menu'];
 
-test('pop-ups over the 3D farm hide its HUD, and every gold button has dark text of 8px or more', async ({ page }) => {
+test('pop-ups over the 3D farm hide its HUD, and every gold button has the Figma white label of 8px or more', async ({ page }) => {
   test.setTimeout(180_000);
   await boot(page);
   await scenario(page, 'tractor');
@@ -27,7 +27,7 @@ test('pop-ups over the 3D farm hide its HUD, and every gold button has dark text
         }),
     );
     for (const g of gold) {
-      expect(g.color, `${path}: "${g.text}"`).toBe('rgb(74, 42, 16)');
+      expect(g.color, `${path}: "${g.text}"`).toBe('rgb(255, 255, 255)');
       expect(g.size, `${path}: "${g.text}"`).toBeGreaterThanOrEqual(8);
     }
   }

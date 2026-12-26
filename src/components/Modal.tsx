@@ -5,7 +5,7 @@ import { Img, shrink } from './ui';
 import { NavBar } from './Nav';
 import { CloseX } from './Success';
 
-/* The frames are the Lima UX modal kit's vector frame (src/components/Lima.tsx), laid out like the raster pictures
+/* The frames are Dean's Figma art (src/components/Lima.tsx), laid out like the raster pictures
    they replaced so every pop-up's content still fits. */
 const FRAMES = FRAME_GEOM;
 
@@ -47,7 +47,7 @@ export function ModalShell({
       <div className="scrim" onClick={onClose} />
       <div className="modal-frame" style={{ left: x, top: y, width: f.w, height: f.h }}>
         <LimaFrame className="frame-img" g={f} />
-        <p className="modal-title" style={{ top: f.plank.y, height: f.plank.h * 0.9, fontSize: shrink(titleSize) }}>{title}</p>
+        <p className="modal-title" style={{ top: f.plank.y, height: f.plank.h * (60 / 66), fontSize: shrink(titleSize) }}>{title}</p>
       </div>
       <div className="abs" style={{ inset: 0, pointerEvents: 'none', animation: 'pop 0.2s ease both' }}>
         <div style={{ pointerEvents: 'auto' }}>{children}</div>
@@ -91,7 +91,7 @@ export function IconSidebar({
 }) {
   return (
     <nav
-      className="sidebar"
+      className={`sidebar${items.length > 4 ? ' is-many' : ''}`}
       aria-label={label}
       style={{ left: centerX, top: centerY, translate: '-50% -50%', gap }}
     >

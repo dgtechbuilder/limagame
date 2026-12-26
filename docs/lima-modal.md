@@ -5,28 +5,30 @@ a set of vectors: the modal frame, the title plank (with and without leaf sprigs
 gold, green and wood buttons with their pressed states. This page is the plan for placing it across the game and a
 record of where each piece lives.
 
-## The pieces and where they are drawn
+## The pieces: Dean's exact art
 
-| Figma piece | In the game | Where |
+Since 26 Dec 2026 nothing in the kit is drawn in code. `scripts/figma-art.py` cuts each piece out of the Figma exports in
+`design-refs/lima-kit` and writes it to `src/art/lima`; `tests/figma-art.spec.ts` compares them, in the game's own CSS,
+with Figma's renders. To take in a changed design: export the section again (SVG and PNG at 1x), run the script and the test.
+
+| Figma piece | File in `src/art/lima` | Used by |
 |---|---|---|
-| Modal frame: orange rail with lip, parchment, wooden slot tray | `<LimaFrame>` (one SVG, any size) | `src/components/Lima.tsx` |
-| Title plank + sprigs (in a frame) | drawn inside `<LimaFrame>` | `src/components/Lima.tsx` |
-| Title plank (any width, CSS) | `.lima-plank`, `.set-title-bar` | `src/styles.css` (Lima block at the end) |
-| Title plank as a fixed picture | `<PlankArt w h>` | replaces `title-plank.png` |
-| Leaf sprig | `src/art/lima-sprig.svg` (the Figma sprig, shadows simplified) | |
-| Gold button (main action) | `.gold-btn` and the other main-action classes | `src/styles.css` |
-| Green button (go ahead / ready) | `.green-btn`, `.ex-finish.is-ready`, a chosen `.pp-btn` | `src/styles.css` |
-| Wood button (secondary) | `.pp-btn`, `.wood-btn`, the farm checks' dark buttons | `src/styles.css` |
-| Pressed state | `:active`: the face drops 2px onto its lip, a shade darker | `src/styles.css` |
-| Slot / selected slot | `.lima-slot` (`.is-on`: green ring), Shop & Steps tab icons | `src/styles.css` |
-| Slot tray | `.lima-tray`, the Shop & Steps tab column | `src/styles.css` |
+| Plain frame, no slots ("Farm Management App", node 19:223) | `frame.svg` | `<LimaFrame>` (`.lima-frame`), `.fs-panel`, `.ui-sheet` and the pop-up cards |
+| Title plank with leaves | `signpost.svg` | `<LimaFrame>`, `<PlankArt>`, `.lima-plank`, `.lima-sign`, `.set-title-bar` |
+| Title plank, bare | `plank.svg` | `.lima-plank.is-bare`, the farm checks' title |
+| Gold button, and pressed | `btn-gold*.svg` | `.gold-btn`, `.pp-price`, the other main-action classes |
+| Green button, and pressed | `btn-green*.svg` | `.green-btn`, `.ex-finish.is-ready`, a chosen `.pp-btn` |
+| Wood button, and pressed | `btn-wood*.svg` | `.pp-btn`, `.wood-btn`, the farm checks' buttons |
+| Slot, selected slot | `slot*.svg` | `.lima-slot`, the Shop and Steps tab icons |
+| Slot tray | `tray.svg`, `tray-column.svg` (stood on end) | `.lima-tray`, the Shop and Steps tab column |
 
-Colours, gradients and shadows are the Figma layers' own values (rail `#feac66 → #f79c5a`, lip `#bc6739`, parchment
-`#eeceb2 → #f9e5cc`, plank `#c25426 → #9c3e17`, slot `#9c4a26 → #b0592f`, selected ring `#4f7f25` / `#a8c94e`).
+**Sizes.** Buttons and planks scale by height and only their middle gets longer. The frame keeps its corners and
+stretches between them. Labels are white, as in the Figma.
 
-**One change from the Figma:** the gold button's lower half is a lighter amber (`#e29c16`, not `#a36a08`), because the
-game keeps dark text on gold (6.9 : 1, docs/ui-spacing-plan.md, checked by tests/ui-quality.spec.ts) and dark text on
-the Figma's dark lower half would be hard to read.
+**Not in the Figma, so still ours:** disabled buttons (the same art, faded), the HUD's thin rail (`--frame-thin`), and the
+form fields, tabs and cards inside pop-ups.
+
+**Not used yet:** the Lima modal with its tray of 8 slots. The pop-ups have no content for the slots, so they use the plain frame.
 
 ## The plan, by the six looks the game had (ui-styles audit, 30 Nov)
 
@@ -64,4 +66,5 @@ corner prompts (Check farm?, Money saved, consent) and the full-screen 3D views 
 ## Next
 
 - Item tiles that show a picture (shop items, storehouse) could sit in `.lima-slot` wells.
+- The Shop and Farming Steps tabs could move into the Lima modal's own slot tray.
 - The old `modal-*.webp` and `title-plank.png` stay in `public/assets` for one release, then can be deleted.
