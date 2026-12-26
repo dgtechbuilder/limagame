@@ -1,5 +1,6 @@
 import { BASICS, TERMS } from './glossary';
 import { Info, openLesson } from './Info';
+import { tr } from '../i18n/lang';
 
 /* Farm basics for a player who has never farmed: the first lesson in a box on the first session's farm update, and
    on the farm a chip each of the first days with that day's lesson (the first one not yet read). */
@@ -8,21 +9,21 @@ import { Info, openLesson } from './Info';
 export function BasicsBox() {
   const l = BASICS[0];
   return (
-    <div className="basics-box" role="note" aria-label={`New to farming? ${l.title}`}>
+    <div className="basics-box" role="note" aria-label={`${tr('New to farming?')} ${tr(l.title)}`}>
       <p>
-        <span aria-hidden="true">{l.icon}</span> New to farming? {l.title}
+        <span aria-hidden="true">{l.icon}</span> {tr('New to farming?')} {tr(l.title)}
         <button type="button" className="basics-more" onClick={() => openLesson(0)}>
-          Learn more
+          {tr('Learn more')}
         </button>
       </p>
       <ul>
         {l.cards.map(c => (
           <li key={c.term}>
             <b>
-              {TERMS[c.term].name}
+              {tr(TERMS[c.term].name)}
               <Info term={c.term} size={14} />
             </b>
-            <span>{c.short ?? c.line}</span>
+            <span>{tr(c.short ?? c.line)}</span>
           </li>
         ))}
       </ul>
