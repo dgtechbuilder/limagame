@@ -80,14 +80,7 @@ import {
   forestSignTexture,
   fence,
   flowers,
-  grassClump,
   hailTile,
-  maizeTile,
-  kaleTile,
-  beansTile,
-  spinachTile,
-  cabbageTile,
-  yamTile,
   makeArrow,
   makeBird,
   makeChicken,
@@ -121,9 +114,7 @@ import {
   tree,
   trough,
   vcMaterial,
-  weedTile,
   wildBush,
-  wildTile,
   zoneTexture,
   solarRack,
   solarPanels,
@@ -164,7 +155,6 @@ import {
   GLASS_ROOF,
   GLASS_ROOF_OPACITY,
   powerHutRoof,
-  greenhousePlant,
   jar,
   nameBoardTexture,
   freezerAnnex,
@@ -178,6 +168,8 @@ import {
   type Farmer,
   type Part,
 } from './models';
+import { bed, cropTile, grassTufts, greenhousePlant, leafFleck, pickedProduce, weedTile, wildTile, type CropStage, type Planted } from './crops';
+import { setWindPower, setWindTime, swayDepth, swayMaterial, windNow } from './sway';
 
 import { AREAS, areaAt, areaOf, type AreaId } from '../build/areas';
 import { RAID, Raid, beatAt, eatenAt, gloomAt, raidClock, standsAt, type RaidBeat } from './raid';
@@ -400,6 +392,16 @@ export interface WorldEvents {
 
 export type Fx = 'dig' | 'clear' | 'mulch' | 'seed' | 'fert' | 'water' | 'spray' | 'weed' | 'drain' | 'harvest' | 'stone' | 'hay' | 'milk' | 'spark' | 'oil';
 
+/** A flying particle's shape, and the work that throws up something other than cubes. */
+type Bit = 'cube' | 'drop' | 'leaf';
+const BIT_OF: Partial<Record<Fx, Bit>> = { water: 'drop', harvest: 'leaf', weed: 'leaf', clear: 'leaf' };
+const GONE = new THREE.Matrix4().makeScale(0, 0, 0);
+/** Picked produce: seconds up out of the ground, then to the farmer. */
+const PICK_UP = 0.38;
+const PICK_IN = 0.42;
+/** Bits of leaf on the wind at once. */
+const MOTES = 12;
+
 interface Rect {
   x0: number;
   x1: number;
@@ -538,9 +540,9 @@ export class FarmWorld {
   private base!: THREE.InstancedMesh;
   private mound!: THREE.InstancedMesh;
   private wild!: THREE.InstancedMesh;
-  private plants: Record<'sprout' | 'young' | 'tall' | 'ripe' | 'stubble', THREE.InstancedMesh> = {} as never;
+  private plants: Record<CropStage, THREE.InstancedMesh> = {} as never;
   /** the other crops, by the same stages: sukuma wiki (the first cycle's Farm 2) and the starter plants (Farm 1) */
-  private others: Record<Exclude<TrialCrop, 'maize'>, Record<'sprout' | 'young' | 'tall' | 'ripe' | 'stubble', THREE.InstancedMesh>> = { kale: {}, beans: {}, spinach: {}, cabbage: {}, yam: {} } as never;
+  private others: Record<Exclude<TrialCrop, 'maize'>, Record<CropStage, THREE.InstancedMesh>> = { kale: {}, beans: {}, spinach: {}, cabbage: {}, yam: {} } as never;
   private weeds!: THREE.InstancedMesh;
   private puddles!: THREE.InstancedMesh;
   // the newer problems on the tiles (trials/model.ts NEW_HAZARDS), and what the work by hand leaves
@@ -571,8 +573,9 @@ export class FarmWorld {
   private ringLife = 0;
 
   // particles
-  private parts!: THREE.InstancedMesh;
-  private pData: { p: THREE.Vector3; v: THREE.Vector3; life: number; s: number }[] = [];
+  /** the bits that fly up from work: cubes (soil, seed), drops of water, flecks of leaf; each particle is in one */
+  private parts!: Record<Bit, THREE.InstancedMesh>;
+  private pData: { p: THREE.Vector3; v: THREE.Vector3; life: number; s: number; bit: Bit; spin: number }[] = [];
   private pNext = 0;
 
   private obstacles: { x: number; z: number; r: number }[] = [];
@@ -973,7 +976,11 @@ export class FarmWorld {
       [19.6, -3.4, 0.9],
       [-20.4, -4.4, 1],
     ];
-    for (const [x, z, s] of clumps) smooth.push(...place(grassClump(s * 1.6), at(x, 0, z)));
+    const tufts = new THREE.Mesh(grassTufts(clumps.map(([x, z, s]) => [x, z, s * 1.3] as const)), swayMaterial());
+    tufts.customDepthMaterial = swayDepth();
+    tufts.castShadow = true;
+    tufts.receiveShadow = true;
+    this.scene.add(tufts);
     for (const [x, z] of [
       [-13.4, -8.4],
       [13.6, 8.4],
@@ -1975,6 +1982,7 @@ export class FarmWorld {
     this.rects.push({ x0: a.x - a.w / 2, x1: a.x + a.w / 2, z0: a.z - a.d / 2, z1: a.z + a.d / 2 });
   }
 
+  private bedMat = swayMaterial();
   /** The greenhouse's beds, as grown (stage 0 just planted … 3 ready), and a badge over a bed that needs the farmer. */
   setGreenhouse(beds: FarmBed[]) {
     beds.forEach((f, i) => {
@@ -1990,25 +1998,32 @@ export class FarmWorld {
       const old = this.bedMeshes[i];
       if (old) {
         old.removeFromParent();
-        old.geometry.dispose();
+        old.traverse(o => (o as THREE.Mesh).geometry?.dispose());
       }
       this.bedMeshes[i] = null;
       if (!f.crop || f.stage < 0) return;
       const c = ghBedCenter(i);
       const parts: Part[] = [];
+      const plants: Planted[] = [];
       const vine = f.crop === 'tomatoes' || f.crop === 'cucumber';
       for (let r = 0; r < 2; r++)
         for (let k = 0; k < 4; k++) {
           const x = c.x + (k - 1.5) * 0.46;
           const z = c.z + (r ? 0.3 : -0.3);
-          parts.push(...place(greenhousePlant(f.crop, f.stage, i * 8 + r * 4 + k), at(x, 0.3, z)));
+          // under glass the air is still: only a little stirring
+          plants.push({ plant: greenhousePlant(f.crop, f.stage, i * 8 + r * 4 + k), m: at(x, 0.3, z), sway: 0.012, phase: r * 4 + k * 1.9 });
           // the vines climb strings from a wire under the roof
           if (vine) parts.push({ geo: G.cyl6, color: '#e8e1c8', m: at(x, 0.95, z, { sx: 0.012, sy: 1.3, sz: 0.012 }) });
         }
       if (vine) for (const z of [-0.3, 0.3]) parts.push({ geo: G.box, color: '#9aa3a8', m: at(c.x, 1.6, c.z + z, { sx: GH_BED.w, sy: 0.02, sz: 0.02 }) });
-      const m = new THREE.Mesh(merge(parts), vcMaterial(true));
+      const m = new THREE.Mesh(bed(plants), this.bedMat);
       m.castShadow = true;
       m.receiveShadow = true;
+      if (parts.length) {
+        const strings = new THREE.Mesh(merge(parts), vcMaterial(true));
+        strings.castShadow = true;
+        m.add(strings);
+      }
       this.group('greenhouse').add(m);
       this.bedMeshes[i] = m;
     });
@@ -2362,12 +2377,20 @@ export class FarmWorld {
       this.base.setMatrixAt(i, at(p.x, 0.02, p.z, { sx: PLOT_W + 0.5, sy: 0.04, sz: PLOT_D + 0.5 }));
     });
     this.mound = inst(G.box, lam('#ffffff'), n, false);
-    this.wild = inst(wildTile(), vcMaterial(), n);
-    for (const st of ['sprout', 'young', 'tall', 'ripe', 'stubble'] as const) this.plants[st] = inst(maizeTile(st), vcMaterial(true), n);
-    const CROP_TILES = { kale: kaleTile, beans: beansTile, spinach: spinachTile, cabbage: cabbageTile, yam: yamTile };
-    for (const crop of Object.keys(CROP_TILES) as (keyof typeof CROP_TILES)[])
-      for (const st of ['sprout', 'young', 'tall', 'ripe', 'stubble'] as const) this.others[crop][st] = inst(CROP_TILES[crop](st), vcMaterial(true), n);
-    this.weeds = inst(weedTile(), vcMaterial(true), n);
+    // the plants bend in the wind, and so do their shadows (sway.ts)
+    const leafy = swayMaterial();
+    const plant = (geo: THREE.BufferGeometry) => {
+      const m = inst(geo, leafy, n);
+      m.customDepthMaterial = swayDepth();
+      // the leaves' own two tones shade them: shadows cast on each other only muddy the colours
+      m.receiveShadow = false;
+      return m;
+    };
+    this.wild = plant(wildTile());
+    const STAGES = ['sprout', 'young', 'tall', 'ripe', 'stubble'] as const;
+    for (const st of STAGES) this.plants[st] = plant(cropTile('maize', st));
+    for (const crop of Object.keys(this.others) as (keyof FarmWorld['others'])[]) for (const st of STAGES) this.others[crop][st] = plant(cropTile(crop, st));
+    this.weeds = plant(weedTile());
     this.puddles = inst(puddleTile(), new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.85 }), n, false);
     this.hail = inst(hailTile(), vcMaterial(), n, false);
     this.pests = inst(pestTile(), vcMaterial(), n, false);
@@ -2722,14 +2745,30 @@ export class FarmWorld {
 
   private buildParticles() {
     const count = 180;
-    this.parts = new THREE.InstancedMesh(G.box, new THREE.MeshLambertMaterial({ color: '#ffffff' }), count);
-    this.parts.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    for (let i = 0; i < count; i++) {
-      this.parts.setMatrixAt(i, at(0, -10, 0, { s: 0 }));
-      this.parts.setColorAt(i, new THREE.Color('#ffffff'));
-      this.pData.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0, s: 0.1 });
-    }
-    this.scene.add(this.parts);
+    const make = (geo: THREE.BufferGeometry, side: THREE.Side = THREE.FrontSide) => {
+      const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true, side }), count);
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      m.frustumCulled = false;
+      m.visible = false;
+      for (let i = 0; i < count; i++) {
+        m.setMatrixAt(i, GONE);
+        m.setColorAt(i, new THREE.Color('#ffffff'));
+      }
+      this.scene.add(m);
+      return m;
+    };
+    this.parts = { cube: make(G.box), drop: make(new THREE.OctahedronGeometry(0.5, 0).scale(1, 1.7, 1)), leaf: make(leafFleck(), THREE.DoubleSide) };
+    for (let i = 0; i < count; i++) this.pData.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0, s: 0.1, bit: 'cube', spin: 0 });
+  }
+
+  /** Gives a particle its shape and colour (and takes it out of the shape it had). */
+  private setBit(i: number, bit: Bit, c: THREE.Color) {
+    const d = this.pData[i];
+    if (d.bit !== bit) this.parts[d.bit].setMatrixAt(i, GONE);
+    d.bit = bit;
+    d.spin = Math.random() * Math.PI * 2;
+    this.parts[bit].setColorAt(i, c);
+    this.parts[bit].instanceColor!.needsUpdate = true;
   }
 
   private burst(fx: Fx, x: number, z: number, n = 5) {
@@ -2739,11 +2778,11 @@ export class FarmWorld {
       mulch: ['#e8c867', '#d4a94a'],
       seed: ['#f2c230', '#f7dd7a'],
       fert: ['#ffffff', '#dfe8f0'],
-      water: ['#56b9f0', '#a8defa'],
+      water: ['#6fb8ee', '#4f94d0', '#a8dcfa'],
       spray: ['#eaffea', '#c8f0d8'],
       weed: ['#3a8a24', '#7cc23a'],
       drain: ['#7e4425', '#56b9e8'],
-      harvest: ['#f2c230', '#e9d27a'],
+      harvest: ['#8fd13f', '#4f9f2c', '#efd079'],
       stone: ['#a7a7a0', '#8d8d86', '#c9b79a'],
       hay: ['#e8c867', '#b8d46a', '#d4a94a'],
       milk: ['#ffffff', '#f4f1e8'],
@@ -2759,11 +2798,16 @@ export class FarmWorld {
       d.p.set(throwFx ? this.pos.x + fwd.x * 0.3 : x, throwFx ? 1.0 : fx === 'water' || fx === 'spray' ? 0.8 : 0.25, throwFx ? this.pos.y + fwd.y * 0.3 : z);
       d.v.set((Math.random() - 0.5) * 1.6 + (throwFx ? fwd.x * 2.2 : 0), throwFx ? 1.6 + Math.random() : fx === 'water' ? -0.5 : 1.8 + Math.random() * 1.5, (Math.random() - 0.5) * 1.6 + (throwFx ? fwd.y * 2.2 : 0));
       d.life = fx === 'spray' ? 0.7 : 0.9;
-      d.s = fx === 'spray' ? 0.16 : fx === 'harvest' ? 0.14 : 0.09;
+      d.s = fx === 'spray' ? 0.16 : fx === 'harvest' || fx === 'weed' || fx === 'clear' ? 0.16 : fx === 'water' ? 0.2 : 0.09;
+      if (fx === 'water') {
+        // a scatter of drops falling all over the plants, not one stream
+        d.p.x += (Math.random() - 0.5) * 0.9;
+        d.p.z += (Math.random() - 0.5) * 0.9;
+        d.p.y = 0.9 + Math.random() * 0.7;
+      }
       c.set(col[fx][k % col[fx].length]);
-      this.parts.setColorAt(i, c);
+      this.setBit(i, BIT_OF[fx] ?? 'cube', c);
     }
-    if (this.parts.instanceColor) this.parts.instanceColor.needsUpdate = true;
   }
 
   /* ---------------- the field, from the game state ---------------- */
@@ -2840,7 +2884,7 @@ export class FarmWorld {
       const growth = active && t ? this.grown(t, farm, day).plots : [1];
 
       this.soilBits[farm] = active ? prep : 0;
-      col.set(active && prep ? '#7a4224' : rest === 'cover' ? '#4f9e2c' : '#93cf33');
+      col.set(active && prep ? '#57301d' : rest === 'cover' ? '#4f9e2c' : '#93cf33');
       this.base.setColorAt(farm, col);
 
       for (let i = 0; i < TILES; i++) {
@@ -2852,7 +2896,7 @@ export class FarmWorld {
         let soil = rest === 'cover' ? '#3f8a26' : C.grassDark;
         if (isPrep) soil = plan?.land === 'mulch' ? C.mulch : plan?.land === 'slash' ? '#8f6a3c' : C.soilTilled;
         if (isPrep && sown & bit) soil = plan?.land === 'mulch' ? C.mulch : C.soil;
-        if (isPrep && fed & bit && day <= 1) soil = '#8a5838';
+        if (isPrep && fed & bit && day <= 1) soil = '#7d4c30';
         if (showProblem && h === 'drought' && !(treatBits & bit)) soil = C.soilDry;
         if (fuDry & bit) soil = C.soilDry;
         if (h === 'drought' && treatBits & bit) soil = C.soilWet;
@@ -3082,7 +3126,8 @@ export class FarmWorld {
       const c = tileCenter(farm, i);
       if (Math.hypot(c.x - x, c.z - z) < reach) {
         bits |= bit;
-        this.burst(j.fx, c.x, c.z, j.fx === 'harvest' ? 3 : 6);
+        this.burst(j.fx, c.x, c.z, 6);
+        if (j.fx === 'harvest') this.pick(farm, i);
       }
     }
     if (!bits) return;
@@ -3148,7 +3193,8 @@ export class FarmWorld {
       const c = tileCenter(farm, i);
       if (Math.abs(c.x - this.pos.x) < TILE * 0.75 && Math.abs(c.z - this.pos.y) < TILE * 1.6) {
         bits |= bit;
-        this.burst(this.fxOf(job), c.x, c.z, job === 'harvest' ? 3 : 6);
+        this.burst(this.fxOf(job), c.x, c.z, 6);
+        if (job === 'harvest') this.pick(farm, i);
       }
     }
     if (!bits) return;
@@ -3331,9 +3377,8 @@ export class FarmWorld {
       d.life = fly + 0.05;
       d.s = fx === 'water' ? 0.1 : 0.14;
       c.set(col[k % col.length]);
-      this.parts.setColorAt(i, c);
+      this.setBit(i, BIT_OF[fx] ?? 'cube', c);
     }
-    if (this.parts.instanceColor) this.parts.instanceColor.needsUpdate = true;
   }
 
   /** A job's spot is done: a little burst of what was worked. */
@@ -3454,7 +3499,10 @@ export class FarmWorld {
     this.animateAnimals(dt, time);
     this.dinerCrowd?.update(dt, time);
     this.animateHire(dt);
+    setWindTime(time);
     this.animateParticles(dt);
+    this.animatePicked(dt);
+    this.animateMotes(time);
     this.animateFish(time);
     // after the fish swim: a new fish's drop into the pond sits over its loop
     this.animatePops(dt);
@@ -3482,7 +3530,7 @@ export class FarmWorld {
     if (!this.renderer.shadowMap.autoUpdate) this.renderer.shadowMap.needsUpdate = this.shadowTick++ % 2 === 0;
     this.renderer.render(this.scene, this.camera);
     this.cpu.drawn++;
-    this.busy = !!this.raid || this.rising.length > 0 || this.walking > 0.01 || this.work > 0 || this.pouring > 0 || !!this.hire || this.ringLife > 0 || this.pops.length > 0 || this.pData.some(d => d.life > 0);
+    this.busy = !!this.raid || this.rising.length > 0 || this.walking > 0.01 || this.work > 0 || this.pouring > 0 || !!this.hire || this.ringLife > 0 || this.pops.length > 0 || this.flights.length > 0 || this.pData.some(d => d.life > 0);
   }
 
   /** Auto graphics: while things move, if frames come slowly for a few seconds, draw less: first a computer's
@@ -4006,21 +4054,125 @@ export class FarmWorld {
 
   private animateParticles(dt: number) {
     const m = new THREE.Matrix4();
+    const turn = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const size = new THREE.Vector3();
+    const live = { cube: false, drop: false, leaf: false };
     for (let i = 0; i < this.pData.length; i++) {
       const d = this.pData[i];
       if (d.life <= 0) continue;
+      live[d.bit] = true;
       d.life -= dt;
-      d.v.y -= 7 * dt;
+      // a leaf floats down; everything else drops
+      d.v.y -= (d.bit === 'leaf' ? 4.5 : 7) * dt;
       d.p.addScaledVector(d.v, dt);
       if (d.p.y < 0.12) {
         d.p.y = 0.12;
         d.v.multiplyScalar(0.3);
       }
       const s = d.life > 0 ? d.s * Math.min(1, d.life * 3) : 0;
-      m.compose(d.p, new THREE.Quaternion(), new THREE.Vector3(s, s, s));
-      this.parts.setMatrixAt(i, m);
+      if (d.bit === 'leaf') e.set(Math.sin(d.spin + d.life * 7) * 0.9, d.spin + d.life * 4, Math.cos(d.spin + d.life * 6) * 0.9);
+      else e.set(0, d.bit === 'drop' ? d.spin : 0, 0);
+      m.compose(d.p, turn.setFromEuler(e), size.setScalar(s));
+      this.parts[d.bit].setMatrixAt(i, m);
     }
-    this.parts.instanceMatrix.needsUpdate = true;
+    for (const bit of ['cube', 'drop', 'leaf'] as const) {
+      this.parts[bit].visible = live[bit];
+      if (live[bit]) this.parts[bit].instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  /* ---------------- the harvest jumps out of the ground ---------------- */
+
+  /** Picked produce on its way to the farmer: up out of its tile in a spray of leaves, a beat in the air, then into
+      the farmer's hands, one after another. */
+  private flights: { crop: TrialCrop; x: number; z: number; t: number; spin: number }[] = [];
+  private flying: Partial<Record<TrialCrop, THREE.InstancedMesh>> = {};
+  private pick(farm: number, tile: number) {
+    const t = this.view?.trial;
+    if (!t || this.still || this.flights.length >= TILES) return;
+    const crop = cropOf(t, farm);
+    if (!this.flying[crop]) {
+      const m = new THREE.InstancedMesh(pickedProduce(crop), swayMaterial(), TILES);
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      m.frustumCulled = false;
+      m.castShadow = true;
+      this.scene.add(m);
+      this.flying[crop] = m;
+    }
+    const c = tileCenter(farm, tile);
+    // tiles picked in the same step leave one after another
+    const last = this.flights.reduce((n, f) => Math.min(n, f.t), 0.08);
+    this.flights.push({ crop, x: c.x, z: c.z, t: Math.min(0, last - 0.08), spin: Math.random() * 0.8 - 0.4 });
+  }
+  private animatePicked(dt: number) {
+    if (!this.flights.length) return;
+    const n: Partial<Record<TrialCrop, number>> = {};
+    this.flights = this.flights.filter(f => {
+      f.t += dt;
+      return f.t < PICK_UP + PICK_IN;
+    });
+    for (const f of this.flights) {
+      if (f.t < 0) continue;
+      const up = Math.min(1, f.t / PICK_UP);
+      const home = Math.max(0, (f.t - PICK_UP) / PICK_IN);
+      // out of the ground with a little overshoot, then faster and faster to the farmer
+      const rise = 1 + 2.2 * Math.pow(up - 1, 3) + 1.2 * Math.pow(up - 1, 2);
+      const k = home * home;
+      const x = f.x + (this.pos.x - f.x) * k;
+      const z = f.z + (this.pos.y - f.z) * k;
+      const y = (0.3 + rise * 1.2) * (1 - k) + 1.0 * k;
+      const i = n[f.crop] ?? 0;
+      n[f.crop] = i + 1;
+      this.flying[f.crop]!.setMatrixAt(i, at(x, y, z, { ry: f.spin + f.t * 2.5, rx: 0.25, s: 1.35 * (0.35 + 0.65 * rise) * (1 - 0.7 * k) }));
+    }
+    for (const [crop, m] of Object.entries(this.flying) as [TrialCrop, THREE.InstancedMesh][]) {
+      m.count = n[crop] ?? 0;
+      m.visible = m.count > 0;
+      m.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  /** Bits of leaf and petal carried over the beds by the wind, a few in view at a time. */
+  private motes: THREE.InstancedMesh | null = null;
+  private animateMotes(time: number) {
+    const show = !this.still && this.level < 2;
+    if (!this.motes) {
+      if (!show) return;
+      this.motes = new THREE.InstancedMesh(leafFleck(), new THREE.MeshLambertMaterial({ color: '#ffffff', side: THREE.DoubleSide }), MOTES);
+      this.motes.frustumCulled = false;
+      this.motes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      for (let i = 0; i < MOTES; i++) this.motes.setColorAt(i, new THREE.Color(['#b9dd6a', '#fff3d6', '#f2d98a'][i % 3]));
+      this.scene.add(this.motes);
+    }
+    this.motes.visible = show;
+    if (!show) return;
+    // each drifts in its own lane, wrapping round a box that follows the camera
+    const wrap = (v: number, span: number) => ((v % span) + span) % span;
+    for (let i = 0; i < MOTES; i++) {
+      const lane = i * 7.31;
+      const x = this.camAt.x - 13 + wrap(lane * 3.7 + time * (0.7 + (i % 4) * 0.16) - this.camAt.x, 26);
+      const z = this.camAt.z - 8 + wrap(lane * 1.9 + time * 0.22 + Math.sin(time * 0.8 + lane) * 0.5 - this.camAt.z, 15);
+      const y = 1.0 + Math.sin(time * 1.1 + lane) * 0.4;
+      this.motes.setMatrixAt(i, at(x, y, z, { rx: time * 1.7 + lane, ry: lane, rz: Math.sin(time * 2 + lane), s: 0.09 }));
+    }
+    this.motes.instanceMatrix.needsUpdate = true;
+  }
+
+  /** The wind, the picked produce in the air and the leaves on the wind, as they stand (for the play-tests). */
+  plantsNow() {
+    return { wind: windNow(), flying: this.flights.length, motes: !!this.motes?.visible };
+  }
+
+  /** Settings → Reduce motion (or the phone's own): the plants stand still and nothing flies. */
+  private still = false;
+  setStill(still: boolean) {
+    this.still = still;
+    setWindPower(still ? 0 : 1);
+    if (still) {
+      this.flights = [];
+      for (const m of Object.values(this.flying)) m.visible = false;
+    }
   }
 
   private camAt = new THREE.Vector3();
