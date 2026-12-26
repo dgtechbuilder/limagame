@@ -604,6 +604,9 @@ export function World({ s, dispatch, paused }: { s: GameState; dispatch: Dispatc
   useEffect(() => {
     eng.current?.setPower({ parts: partsKey ? partsKey.split(',') : [], lit });
   }, [partsKey, lit]);
+  // the plants stand still for a player who asked for less motion, here or on their phone
+  const still = s.settings.reduceMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  useEffect(() => eng.current?.setStill(still), [still]);
   // night mode: the phone's clock (7 pm to 6 am), or always day, or always night (Settings › Display)
   const hour = new Date(now).getHours();
   const nightMode = s.settings.night === 'night' || ((s.settings.night ?? 'auto') === 'auto' && (hour >= 19 || hour < 6));
