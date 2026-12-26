@@ -28,7 +28,7 @@ export function StarterPicker({ onPick }: { onPick: (crop: StarterCrop) => void 
       <div className="scrim" />
       <div className="modal-frame" style={{ left: 116, top: 32, width: 647, height: 346 }}>
         <LimaFrame className="frame-img" g={FRAME_GEOM.wide} />
-        <p className="modal-title" style={{ top: FRAME_GEOM.wide.plank.y, height: FRAME_GEOM.wide.plank.h * 0.9, fontSize: 15 }}>
+        <p className="modal-title" style={{ top: FRAME_GEOM.wide.plank.y, height: FRAME_GEOM.wide.plank.h * (60 / 66), fontSize: 15 }}>
           Pick your starter plant
         </p>
       </div>
