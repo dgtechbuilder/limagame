@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import frameUrl from '../art/lima/frame.svg';
+import frameUrl from '../art/lima/frame.webp';
 import signpostUrl from '../art/lima/signpost.svg';
 
 /* Dean's Figma art, as exported: nothing here is drawn in code. scripts/figma-art.py cuts the pieces in src/art/lima

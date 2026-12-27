@@ -5341,7 +5341,7 @@ button.pp-card:active { transform: scale(0.98); }
 .lima-frame, .fs-panel, .ui-sheet, .story-cheer-card, .ending-card, .rr-summary, .tr-card, .tr-picker, .success-card, .risk-sheet, .sg-picker, .ev-ask, .mg-card {
   --s: 0.42; --out: 46; --out-b: 80;
   border: 0 solid transparent; background: none; box-shadow: none;
-  border-image: url('./art/lima/frame.svg') 80 80 114 80 fill
+  border-image: url('./art/lima/frame.webp') 160 160 228 160 fill
     / calc(80px * var(--s)) calc(80px * var(--s)) calc(114px * var(--s)) calc(80px * var(--s))
     / calc(var(--out) * 1px * var(--s)) calc(var(--out) * 1px * var(--s)) calc(var(--out-b) * 1px * var(--s)) calc(var(--out) * 1px * var(--s));
 }
@@ -5407,8 +5407,8 @@ button.pp-card:active { transform: scale(0.98); }
 .lima-slot { background: var(--art-slot); }
 .lima-slot.is-on, .lima-slot[aria-current='page'], .lima-slot[aria-checked='true'] { background: var(--art-slot-on); }
 .lima-tray, .sidebar { border: 0 solid transparent; background: none; box-shadow: none; }
-.lima-tray { border-image: url('./art/lima/tray.svg') 16 fill / 8px; }
-.sidebar { border-image: url('./art/lima/tray-column.svg') 16 fill / 12px; }
+.lima-tray { border-image: url('./art/lima/tray.webp') 32 fill / 8px; }
+.sidebar { border-image: url('./art/lima/tray-column.webp') 32 fill / 12px; }
 
 /* the Shop and Farming Steps tab column: the wooden tray, its icons in the kit's slots (72 × 92) */
 .sidebar { filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.25)); }

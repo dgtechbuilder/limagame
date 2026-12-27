@@ -13,14 +13,17 @@ with Figma's renders. To take in a changed design: export the section again (SVG
 
 | Figma piece | File in `src/art/lima` | Used by |
 |---|---|---|
-| Plain frame, no slots ("Farm Management App", node 19:223) | `frame.svg` | `<LimaFrame>` (`.lima-frame`), `.fs-panel`, `.ui-sheet` and the pop-up cards |
+| Plain frame, no slots ("Farm Management App", node 19:223) | `frame.webp` | `<LimaFrame>` (`.lima-frame`), `.fs-panel`, `.ui-sheet` and the pop-up cards |
 | Title plank with leaves | `signpost.svg` | `<LimaFrame>`, `<PlankArt>`, `.lima-plank`, `.lima-sign`, `.set-title-bar` |
 | Title plank, bare | `plank.svg` | `.lima-plank.is-bare`, the farm checks' title |
 | Gold button, and pressed | `btn-gold*.svg` | `.gold-btn`, `.pp-price`, the other main-action classes |
 | Green button, and pressed | `btn-green*.svg` | `.green-btn`, `.ex-finish.is-ready`, a chosen `.pp-btn` |
 | Wood button, and pressed | `btn-wood*.svg` | `.pp-btn`, `.wood-btn`, the farm checks' buttons |
 | Slot, selected slot | `slot*.svg` | `.lima-slot`, the Shop and Steps tab icons |
-| Slot tray | `tray.svg`, `tray-column.svg` (stood on end) | `.lima-tray`, the Shop and Steps tab column |
+| Slot tray | `tray.webp`, `tray-column.webp` (stood on end) | `.lima-tray`, the Shop and Steps tab column |
+
+**Weight.** The pieces with wood grain and soft shadows are saved as WebP pictures at 2x (`HEAVY` in the script). As vectors,
+the frame took 27 ms to draw each time, and a slow phone stuttered; as a picture it takes under 1 ms.
 
 **Sizes.** Buttons and planks scale by height and only their middle gets longer. The frame keeps its corners and
 stretches between them. Labels are white, as in the Figma.

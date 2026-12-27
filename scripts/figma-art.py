@@ -7,11 +7,16 @@ The exports are whole Figma sections saved as SVG (Figma's own export, text outl
   farm-app-modals.svg   "29 Oct Farm Management App" (dvRxEJtTy8rGBPIVmCLb4E, node 19:223): the plain frame with no slots
 
 To take in a changed design, export the section again over the file here and run this. Never edit src/art/lima by hand.
+The pieces with wood grain and soft shadows are saved as pictures (HEAVY): as vectors a phone took 27 ms to draw the
+frame once, and it is redrawn whenever something on it changes. That step needs node and Playwright's Chromium.
 Only the sample words ("CLAIM", "INVENTORY") are left out, because the game writes its own on top.
 Checked against Figma by tests/figma-art.spec.ts.
 """
+import base64
 import copy
 import re
+import subprocess
+import tempfile
 from pathlib import Path
 
 from lxml import etree
@@ -43,8 +48,22 @@ PIECES = {
 # gap filled by the column of pixels at the cut, so corners, leaves, nails and lip never squash.
 ANY_WIDTH = [n for n in PIECES if n.startswith('btn-') or n in ('signpost', 'plank')]
 
+# drawn once into a WebP, at this many times the Figma's size (the game shows them at 0.4 to 0.7, on screens up to 3x)
+HEAVY = {'frame': 2, 'tray': 2, 'signpost': 2, 'plank': 2, 'btn-wood': 2, 'btn-wood-pressed': 2}
 
-def any_width(svg, box):
+
+def pictures(svgs, scale):
+    """SVG texts to WebP bytes, by scripts/render-svg.mjs."""
+    with tempfile.TemporaryDirectory() as tmp:
+        args = []
+        for i, svg in enumerate(svgs):
+            (Path(tmp) / f'{i}.svg').write_text(svg)
+            args += [f'{tmp}/{i}.svg', f'{tmp}/{i}.webp']
+        subprocess.run(['node', 'scripts/render-svg.mjs', str(scale), *args], cwd=ROOT, check=True)
+        return [(Path(tmp) / f'{i}.webp').read_bytes() for i in range(len(svgs))]
+
+
+def any_width(svg, box, heavy=0):
     x, y, w, h = box
     cx, far = x + w / 2, 2000
     defs = svg.find(f'{{{NS}}}defs')
@@ -56,6 +75,16 @@ def any_width(svg, box):
         del lip.attrib['filter']
     solid = ''.join(etree.tostring(e, encoding='unicode') for e in svg if e is not defs)
     inner = ''.join(etree.tostring(e, encoding='unicode') for e in defs)
+
+    if heavy:
+        head = f'<svg xmlns="{NS}" width="{w}" height="{h}" viewBox="{x} {y} {w} {h}" fill="none"><defs>{inner}</defs>'
+        layers = [solid, soft] if soft else [solid]
+        shots = pictures([head + layer + '</svg>' for layer in layers], heavy)
+        solid, soft = ([
+            f'<image x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="none" href="data:image/webp;base64,{base64.b64encode(shot).decode()}"/>'
+            for shot in shots
+        ] + [''])[:2]
+        inner = ''
 
     def mask(name, mx, mw):
         # masks, not clips: a clip would let the lip under the face bleed through at the cut
@@ -86,7 +115,7 @@ def refs(node):
     return set(re.findall(r'url\(#([^)]+)\)', text)) | set(re.findall(r'href="#([^"]+)"', text))
 
 
-def cut(export, layers, box, drop, stretch=False):
+def cut(export, layers, box, drop, stretch=False, heavy=0):
     root = etree.parse(str(SRC / f'{export}.svg')).getroot()
     by_id = {e.get('id'): e for e in root.iter() if isinstance(e.tag, str) and e.get('id')}
     x, y, w, h = box
@@ -114,19 +143,26 @@ def cut(export, layers, box, drop, stretch=False):
     for e in svg.iter():
         if isinstance(e.tag, str) and e.get('id') and e.get('id') not in todo:
             del e.attrib['id']
-    return any_width(svg, box) if stretch else etree.tostring(svg, encoding='unicode')
+    return any_width(svg, box, heavy) if stretch else etree.tostring(svg, encoding='unicode')
 
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
+    for old in OUT.iterdir():
+        old.unlink()
     for name, (export, layers, box, drop) in PIECES.items():
-        out = cut(export, layers, box, drop, name in ANY_WIDTH)
-        (OUT / f'{name}.svg').write_text(out)
-        print(f'{name}.svg  {len(out) // 1024 + 1} KB')
-    # the Shop's tab column: the same tray stood on end, so its grain runs along it
-    x, y, w, h = PIECES['tray'][2]
-    tray = (OUT / 'tray.svg').read_text()
-    turned = tray.replace(f'width="{w}" height="{h}" viewBox="{x} {y} {w} {h}"', f'width="{h}" height="{w}" viewBox="0 0 {h} {w}"', 1)
-    start, end = turned.index('<g'), turned.index('<defs>')
-    turned = f'{turned[:start]}<g transform="matrix(0 1 1 0 {-y} {-x})">{turned[start:end]}</g>{turned[end:]}'
-    (OUT / 'tray-column.svg').write_text(turned)
+        heavy = HEAVY.get(name, 0)
+        out = cut(export, layers, box, drop, name in ANY_WIDTH, heavy)
+        if name in ANY_WIDTH or not heavy:
+            (OUT / f'{name}.svg').write_text(out)
+            continue
+        (OUT / f'{name}.webp').write_bytes(pictures([out], heavy)[0])
+        if name == 'tray':
+            # the Shop's tab column: the same tray stood on end, so its grain runs along it
+            x, y, w, h = box
+            turned = out.replace(f'width="{w}" height="{h}" viewBox="{x} {y} {w} {h}"', f'width="{h}" height="{w}" viewBox="0 0 {h} {w}"', 1)
+            start, end = turned.index('<g'), turned.index('<defs>')
+            turned = f'{turned[:start]}<g transform="matrix(0 1 1 0 {-y} {-x})">{turned[start:end]}</g>{turned[end:]}'
+            (OUT / 'tray-column.webp').write_bytes(pictures([turned], heavy)[0])
+    for f in sorted(OUT.iterdir()):
+        print(f'{f.name}  {f.stat().st_size // 1024 + 1} KB')
