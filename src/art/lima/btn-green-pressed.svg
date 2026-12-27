@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" fill="none"><defs><linearGradient id="paint4_linear_0_1" x1="150" y1="282" x2="150" y2="346" gradientUnits="userSpaceOnUse">
+<stop stop-color="#7EA23A"/>
+<stop offset="0.42" stop-color="#5E8E2A"/>
+<stop offset="0.5" stop-color="#4F7F25"/>
+<stop offset="1" stop-color="#4F7F25"/>
+</linearGradient>
+<linearGradient id="paint5_linear_0_1" x1="158" y1="287" x2="158" y2="310" gradientUnits="userSpaceOnUse">
+<stop stop-color="white" stop-opacity="0.55"/>
+<stop offset="1" stop-color="white" stop-opacity="0.05"/>
+</linearGradient>
+<g id="solid"><g>
+<path d="M332 284H168C158.059 284 150 292.059 150 302V330C150 339.941 158.059 348 168 348H332C341.941 348 350 339.941 350 330V302C350 292.059 341.941 284 332 284Z" fill="#2F4D14"/>
+<path d="M332 282H168C158.059 282 150 290.059 150 300V328C150 337.941 158.059 346 168 346H332C341.941 346 350 337.941 350 328V300C350 290.059 341.941 282 332 282Z" fill="url(#paint4_linear_0_1)"/>
+<path d="M331 287H169C162.925 287 158 291.925 158 298V299C158 305.075 162.925 310 169 310H331C337.075 310 342 305.075 342 299V298C342 291.925 337.075 287 331 287Z" fill="url(#paint5_linear_0_1)"/>
+<path d="M332 282H168C158.059 282 150 290.059 150 300V328C150 337.941 158.059 346 168 346H332C341.941 346 350 337.941 350 328V300C350 290.059 341.941 282 332 282Z" fill="#2B1204" fill-opacity="0.12"/>
+<path d="M168 283.5H332" stroke-width="2" stroke-linecap="round" stroke="white" stroke-opacity="0.6"/>
+</g>
+</g></defs><mask id="solid0a" maskUnits="userSpaceOnUse" x="150" y="277" width="101.5" height="71"><rect x="150" y="277" width="101.5" height="71" fill="#fff"/></mask><mask id="solid0g" maskUnits="userSpaceOnUse" x="250.0" y="277" width="2000" height="71"><rect x="250.0" y="277" width="2000" height="71" fill="#fff"/></mask><svg x="0" width="50.5%" height="100%" viewBox="150 277 1 71" preserveAspectRatio="xMinYMin meet"><g mask="url(#solid0a)"><use href="#solid"/></g><g mask="url(#solid0g)"><svg x="246.0" y="277" width="2008" height="71" viewBox="250.0 277 1 71" preserveAspectRatio="none"><use href="#solid"/></svg></g></svg><mask id="solid5a" maskUnits="userSpaceOnUse" x="248.5" y="277" width="101.5" height="71"><rect x="248.5" y="277" width="101.5" height="71" fill="#fff"/></mask><mask id="solid5g" maskUnits="userSpaceOnUse" x="-1750.0" y="277" width="2000" height="71"><rect x="-1750.0" y="277" width="2000" height="71" fill="#fff"/></mask><svg x="50%" width="50%" height="100%" viewBox="349 277 1 71" preserveAspectRatio="xMaxYMin meet"><g mask="url(#solid5a)"><use href="#solid"/></g><g mask="url(#solid5g)"><svg x="-1754.0" y="277" width="2008" height="71" viewBox="250.0 277 1 71" preserveAspectRatio="none"><use href="#solid"/></svg></g></svg></svg>

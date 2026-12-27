@@ -289,6 +289,7 @@ public/
   manifest.webmanifest     installable web app (landscape, full screen) + icon-192.png, icon-512.png
   sw.js                    service worker (published game only): a second visit opens without downloading again
 design-refs/               PNG renders of the 22 Figma frames, for side-by-side checks
+design-refs/lima-kit/      Figma exports of the UI kit (scripts/figma-art.py cuts src/art/lima out of them)
 docs/                      screenshots used in this README (docs/wakala/ for the Wakala moments) and
                            plot-trials-plan.md (the November plan for plots A to D, kept for its reasoning)
 .github/workflows/         deploy.yml (GitHub Pages, on main) and tests.yml (pull requests)

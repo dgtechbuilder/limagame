@@ -71,7 +71,22 @@ test('Train: the wrong implement fails the row, Try again resets it, the right o
   await school.getByRole('radio', { name: 'Disc plough' }).click();
   await drive.click();
   await page.keyboard.down('ArrowRight');
-  await page.waitForTimeout(1000);
+  // one second of the game's own time: a frame moves the tractor 0.05 s at most (TrainField), so on a slow machine a
+  // second on the clock steers less, and the tractor clips the rocks
+  await page.evaluate(
+    () =>
+      new Promise<void>(done => {
+        let last = performance.now();
+        let sum = 0;
+        const tick = (now: number) => {
+          sum += Math.min(0.05, Math.max(0, now - last) / 1000);
+          last = now;
+          if (sum >= 1) done();
+          else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
   await page.keyboard.up('ArrowRight');
   await expect(result).toContainText('Passed', { timeout: 40_000 });
   await expect.poll(async () => hubOf((await state(page)).hub).drills.plough ?? 0).toBeGreaterThan(0);
