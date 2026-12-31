@@ -1364,6 +1364,16 @@ the problem shows on (`problemTiles` in `src/world/field.ts`): weeds *by hand* a
 then mulch* cuts them and lays them over the soil, and the mulched tiles stay covered. Bare soil after erosion can be
 mulched the same way, and the virus's carriers sprayed.
 
+## What leads to what
+
+From the second cycle, *What leads to what* (under the plans, and while the farms grow) shows every farm's **water**, **soil
+cover** and **pest control** beside the problems each makes likely: drought and waterlogging, weeds and erosion, armyworm
+(aphids on the other crops) and maize lethal necrosis. While planning, a box opens that choice, so a change shows at
+once. The bar is the farm's own chance; the word rates the choice, so it reads the same on every farm. The chances are worked out from the odds the farms draw with (`src/trials/chains.ts` reads `weightsFor` and
+`extraWeightsFor`), so the view adds no farming facts of its own; `tests/causes.spec.ts` checks it against thousands of
+drawn cycles. The guided first planting doesn't show it. The end of a round of checks names the **nearest badge** with its
+real count (`src/achievements/Nearest.tsx`); daily and streak badges are left out.
+
 ## More problems that can hit a farm
 
 From the second cycle, five more problems can show on the six farms, each read on the farm like the others, with its

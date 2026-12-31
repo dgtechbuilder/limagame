@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch } from 'react';
 import { NavBar } from '../components/Nav';
 import { CloseX } from '../components/Success';
+import { NearestBadge } from '../achievements/Nearest';
 import { FarmMap } from '../components/FarmMap';
 import { GoldButton } from '../components/ui';
 import type { Action, GameState, RoundsView } from '../state';
@@ -408,6 +409,7 @@ export function Rounds({ s, dispatch }: { s: GameState; dispatch: Dispatch<Actio
               })}
             </ol>
             <p className="rr-summary-points">{earned > 0 ? `+${earned} points this run` : 'No new points this run'}</p>
+            <NearestBadge s={s} />
             <div className="rr-summary-buttons">
               <GoldButton font={11} height={34} style={{ width: 150 }} onClick={() => dispatch({ type: 'rounds', open: false })}>
                 {trial ? 'Back to six farms' : 'Back to my farm'}

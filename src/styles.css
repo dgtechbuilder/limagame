@@ -5509,3 +5509,22 @@ body .tr-card:not(.ms-sustain) > .lima-sign.lima-sign, body .tr-picker > .lima-s
 .build-area-pic { position: absolute; inset: 0 0 24px; display: grid; place-items: center; font-size: 76px; line-height: 1; }
 @keyframes raid-in { from { opacity: 0; translate: 0 8px; } }
 .reduce-motion .raid-line, .reduce-motion .raid-card { animation: none; }
+
+/* ---------------- what leads to what (src/trials/Causes.tsx) and the nearest badge (src/achievements/Nearest.tsx) ---------------- */
+.tr-card.tr-causes { width: 760px; padding: 24px 22px 14px; align-items: stretch; }
+.trc-grid { display: grid; grid-template-columns: 56px repeat(3, minmax(0, 1fr)); gap: 4px 8px; align-items: stretch; text-align: left; }
+.trc-head { font-size: 10px; text-align: center; }
+.trc-farm { align-self: center; font-size: 10px; }
+.trc-rest { grid-column: 2 / -1; align-self: center; padding: 8px 10px; font-size: 9.5px; font-weight: 600; color: var(--brown-70); }
+.trc-cell { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-height: 40px; padding: 3px 9px; border-radius: 9px; background: var(--tile); box-shadow: inset 0 0 0 1.5px var(--tile-edge); color: var(--brown); text-align: left; font-size: 8.5px; line-height: 1.2; }
+button.trc-cell:hover { box-shadow: inset 0 0 0 1.5px var(--gold); }
+.trc-choice { display: flex; justify-content: space-between; font-size: 9.5px; }
+.trc-choice small { font-size: 8.5px; font-weight: 600; }
+.trc-lead { display: grid; grid-template-columns: 74px 1fr 26px; align-items: center; gap: 5px; font-weight: 600; white-space: nowrap; }
+.trc-lead small { font-size: 8.5px; font-weight: 700; }
+.trc-lead i { display: block; height: 5px; border-radius: 99px; background: var(--brown-10); overflow: hidden; }
+.trc-lead u { display: block; height: 100%; border-radius: 99px; background: #4f9d2f; }
+.trc-lead.is-some u { background: #c9922f; }
+.trc-lead.is-high u { background: #c0392b; }
+.ach-nearest { display: flex; align-items: center; justify-content: center; gap: 7px; margin: 5px auto 0; font-size: 9.5px; font-weight: 600; color: var(--brown); }
+.ach-nearest .ach-meter { width: 90px; margin: 0; }

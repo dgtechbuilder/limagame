@@ -58,6 +58,7 @@ import { achClock } from '../achievements/track';
 import { bandOf, sustainability, weakest } from '../tracking/model';
 import { PartBars, ScoreRing } from '../tracking/Score';
 import { PlankArt } from '../components/Lima';
+import { Causes } from './Causes';
 
 /* The six farms: plan → grow (a check of every farm each day) → harvest and compare.
    The first cycle is guided: two farms, Farm 1 grown a common way, Farm 2 with one change.
@@ -231,6 +232,7 @@ function PlanBoard({ s, tr, dispatch, t }: Props & { s: GameState; tr: Trial }) 
   const [board, setBoard] = useState<number | null>(null);
   const [rowsFor, setRowsFor] = useState<number | null>(null);
   const [useFor, setUseFor] = useState<number | null>(null);
+  const [causes, setCauses] = useState(false);
   const k = tr.plans.length;
   const total = trialCost(tr);
   const problem = planProblem(tr, s.coins);
@@ -394,9 +396,14 @@ function PlanBoard({ s, tr, dispatch, t }: Props & { s: GameState; tr: Trial }) 
             Total <b>{money(total)}</b> · you have {money(s.coins)}
           </span>
           {!tr.guided && (
-            <button type="button" className="tr-link" onClick={() => dispatch({ type: 'trialSuggest' })}>
-              Suggest one change per farm
-            </button>
+            <span>
+              <button type="button" className="tr-link" onClick={() => setCauses(true)}>
+                What leads to what
+              </button>
+              <button type="button" className="tr-link" onClick={() => dispatch({ type: 'trialSuggest' })}>
+                Suggest one change per farm
+              </button>
+            </span>
           )}
         </div>
       </div>
@@ -417,6 +424,7 @@ function PlanBoard({ s, tr, dispatch, t }: Props & { s: GameState; tr: Trial }) 
         </div>
       )}
 
+      {causes && <Causes tr={tr} short={SHORT} onClose={() => setCauses(false)} onPick={(farm, key) => setPick({ farm, key })} />}
       {pick && <Picker s={s} tr={tr} farm={pick.farm} stepKey={pick.key} dispatch={dispatch} onClose={() => setPick(null)} />}
       {rowsFor !== null && <StrategyBoard gate={s} tr={tr} farm={rowsFor} locked={() => false} dispatch={dispatch} onClose={() => setRowsFor(null)} />}
 
@@ -547,6 +555,7 @@ function UsePicker({ s, tr, farm, dispatch, onClose }: { s: GameState; tr: Trial
 /* ---------------- growing ---------------- */
 
 function Growing({ s, tr, dispatch, t, inWorld }: Props & { s: GameState; tr: Trial; inWorld: boolean }) {
+  const [causes, setCauses] = useState(false);
   const [rowsFor, setRowsFor] = useState<number | null>(null);
   const sown = (farm: number) => s.field.cycle === tr.cycle && doneMask(s.field, tr.cycle, farm, 'sow') > 0;
   const day = currentDay(tr, dayNumber());
@@ -670,12 +679,18 @@ function Growing({ s, tr, dispatch, t, inWorld }: Props & { s: GameState; tr: Tr
               One day each real day instead
             </button>
           )}
+          {!tr.guided && (
+            <button type="button" className="tr-link" onClick={() => setCauses(true)}>
+              What leads to what
+            </button>
+          )}
           <button type="button" className="tr-link" onClick={() => setRowsFor(0)}>
             Row strategies
           </button>
         </div>
       </div>
       <GuideLine text={line} action={action} />
+      {causes && <Causes tr={tr} short={SHORT} onClose={() => setCauses(false)} />}
       {rowsFor !== null && <StrategyBoard gate={s} tr={tr} farm={rowsFor} locked={sown} dispatch={dispatch} onClose={() => setRowsFor(null)} />}
     </>
   );
