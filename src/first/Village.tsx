@@ -3,6 +3,7 @@ import { FarmMap } from '../components/FarmMap';
 import { FarmerFigure } from './art';
 import type { Look } from './data';
 import { greens } from '../region/model';
+import { tf, tr } from '../i18n/lang';
 
 /* The first session is played on the farmer's own farm: a picture of the 3D farm itself, taken from above
    (public/assets/bg-world.webp: FarmWorld.setOverview, the farm as it stands on the first day). This layer only adds
@@ -246,7 +247,7 @@ export function Village({
 
   return (
     <div className="abs" style={{ inset: 0 }}>
-      <FarmMap world alt="Your farm, from above: the farmhouse, the six farms, the pond, the mini forest, the greenhouse and the storehouse" />
+      <FarmMap world alt={tr("Your farm, from above: the farmhouse, the six farms, the pond, the mini forest, the greenhouse and the storehouse")} />
       <svg
         ref={svgRef}
         className="village"
@@ -261,7 +262,7 @@ export function Village({
         onPointerUp={() => (dragging.current = false)}
         onPointerLeave={() => (dragging.current = false)}
         role="application"
-        aria-label={route ? `Farm map. Tap the path to walk ${name} to the shamba.` : 'Farm map'}
+        aria-label={route ? tf('Farm map. Tap the path to walk {name} to the shamba.', { name }) : tr('Farm map')}
       >
         <defs>
           <radialGradient id="hole">
@@ -303,12 +304,12 @@ export function Village({
         {route && <path d={pathD(pts)} fill="none" stroke="#fff6cf" strokeWidth={4} strokeDasharray="2 10" strokeLinecap="round" opacity={0.95} />}
 
         {/* labels */}
-        <MapLabel x={SPOTS.first.label[0]} y={SPOTS.first.label[1]} text={name ? `${name}'s maize` : 'Your maize'} strong={target === 'first'} />
-        {(target === 'lower' || route === 'toLower') && <MapLabel x={SPOTS.lower.label[0]} y={SPOTS.lower.label[1]} text="Back maize" strong />}
+        <MapLabel x={SPOTS.first.label[0]} y={SPOTS.first.label[1]} text={name ? tf("{name}'s maize", { name }) : tr('Your maize')} strong={target === 'first'} />
+        {(target === 'lower' || route === 'toLower') && <MapLabel x={SPOTS.lower.label[0]} y={SPOTS.lower.label[1]} text={tr('Back maize')} strong />}
         {lifted && (
           <g className="label-pop">
-            <MapLabel x={SPOTS.sukuma.label[0]} y={SPOTS.sukuma.label[1]} text={`Your ${greens()}`} strong={target === 'sukuma'} />
-            <MapLabel x={SPOTS.tomato.label[0]} y={SPOTS.tomato.label[1]} text="Your tomatoes" />
+            <MapLabel x={SPOTS.sukuma.label[0]} y={SPOTS.sukuma.label[1]} text={tf('Your {greens}', { greens: greens() })} strong={target === 'sukuma'} />
+            <MapLabel x={SPOTS.tomato.label[0]} y={SPOTS.tomato.label[1]} text={tr('Your tomatoes')} />
           </g>
         )}
 

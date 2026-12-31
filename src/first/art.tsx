@@ -8,6 +8,7 @@ import { Bush, Scribble } from '../art/storybook';
 import type { Condition, Crop, Look, PartId } from './data';
 import { AnimeBust, AnimeFigure, lookToon } from '../art/anime';
 import { useAnime } from '../art/style';
+import { tr } from '../i18n/lang';
 
 /* ------------------------------------------------------------------ */
 /* helpers                                                              */
@@ -315,7 +316,7 @@ const label = (x: number, y: number, text: string) => (
 
 function rowName(rows: number, problemRows: number[]) {
   const mid = problemRows.reduce((a, b) => a + b, 0) / problemRows.length;
-  return mid >= rows - 1.6 ? 'Back row' : mid <= 0.6 ? 'Front row' : 'Middle row';
+  return tr(mid >= rows - 1.6 ? 'Back row' : mid <= 0.6 ? 'Front row' : 'Middle row');
 }
 
 /** Where the clue sits in each part, for the ring shown after a wrong call. */
@@ -342,7 +343,7 @@ export function PartArt({
   ring?: boolean;
 }) {
   const sky = '#f2e9d6';
-  const healthyName = problemRows.includes(0) ? 'Back row' : 'Front row';
+  const healthyName = tr(problemRows.includes(0) ? 'Back row' : 'Front row');
   const sickName = rowName(rows, problemRows);
   let body: ReactNode;
 
