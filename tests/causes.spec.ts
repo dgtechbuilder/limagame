@@ -28,6 +28,24 @@ test('the chances shown match what the farms draw over thousands of cycles', () 
   }
 });
 
+test('the same choice in the same season reads the same word on every farm', () => {
+  for (const forecast of ['dry', 'normal', 'wet'] as Forecast[]) {
+    const t: Trial = { ...newTrial(2, false, COMMON_PLAN), forecast, plans: PLANS.concat({ ...COMMON_PLAN, land: 'slash' }, { ...COMMON_PLAN, pest: 'spray' }), crops: undefined };
+    const words = new Map<string, string>();
+    t.plans.forEach((_, farm) => {
+      for (const c of chainsOf(t, farm))
+        for (const l of c.leads) {
+          const key = `${c.cause} ${c.choice} ${l.hazard}`;
+          expect(l.risk, `${forecast}, ${key}`).toBe(words.get(key) ?? l.risk);
+          words.set(key, l.risk);
+        }
+    });
+    if (forecast === 'dry') expect(words.get('water Rain only drought')).toBe('high');
+    expect(words.get('cover Slash and clear weeds')).toBe('high');
+    expect(words.get('cover Mulch, no dig weeds')).toBe('some');
+  }
+});
+
 test('mulch, watering and spraying each lower their own problems', () => {
   const at = (p: Plan, f: Forecast = 'normal') => seasonChances({ ...newTrial(2, false, COMMON_PLAN), forecast: f, plans: [p], crops: ['maize'] }, 0);
   const plain = at(COMMON_PLAN, 'wet');

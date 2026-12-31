@@ -3,7 +3,7 @@
    with (weightsFor and extraWeightsFor in model.ts), so the view can't say one thing and the farm do another. It adds
    no farming facts and changes no odds. */
 
-import { CHECK_DAYS, WATER_NEED, cropHazard, cropOf, extraWeightsFor, optionOf, waterTotal, weightsFor, type StepKey, type Trial, type TrialHazard } from './model';
+import { CHECK_DAYS, COMMON_PLAN, WATER_NEED, cropHazard, cropOf, extraWeightsFor, optionOf, waterTotal, weightsFor, type StepKey, type Trial, type TrialHazard } from './model';
 
 export type Cause = 'water' | 'cover' | 'pests';
 
@@ -41,7 +41,7 @@ export function seasonChances(t: Farm, farm: number): Partial<Record<TrialHazard
 }
 
 export type Risk = 'low' | 'some' | 'high';
-export const riskOf = (x: number): Risk => (x < 0.2 ? 'low' : x < 0.5 ? 'some' : 'high');
+const riskOf = (x: number): Risk => (x < 0.2 ? 'low' : x < 0.45 ? 'some' : 'high');
 
 export interface Chain {
   cause: Cause;
@@ -59,14 +59,21 @@ export function chainsOf(t: Farm, farm: number): Chain[] {
   const p = t.plans[farm];
   const c = seasonChances(t, farm);
   const crop = cropOf(t, farm);
-  const leads = (cause: Cause) =>
+  // The bar is this farm's own chance. Only one problem shows a day, so a farm with many weeds has a little less of
+  // everything else. The word rates the choice itself, with the rest of the plan held at the common way: the same
+  // choice in the same season reads the same on every farm.
+  const rated = (step: StepKey) => seasonChances({ ...t, plans: t.plans.map(() => ({ ...COMMON_PLAN, [step]: p[step] })) }, farm);
+  const leads = (cause: Cause, step: StepKey) => {
+    const r = rated(step);
+    return (
     LEADS[cause]
       .map(h => cropHazard(h, crop))
       .filter(h => h !== 'healthy')
-      .map(hazard => ({ hazard, chance: c[hazard] ?? 0, risk: riskOf(c[hazard] ?? 0) }));
+      .map(hazard => ({ hazard, chance: c[hazard] ?? 0, risk: riskOf(r[hazard] ?? 0) })));
+  };
   return [
-    { cause: 'water', step: 'water', choice: optionOf('water', p).label, litres: { have: waterTotal(p, t.forecast), need: WATER_NEED }, leads: leads('water') },
-    { cause: 'cover', step: 'land', choice: optionOf('land', p).label, leads: leads('cover') },
-    { cause: 'pests', step: 'pest', choice: optionOf('pest', p).label, leads: leads('pests') },
+    { cause: 'water', step: 'water', choice: optionOf('water', p).label, litres: { have: waterTotal(p, t.forecast), need: WATER_NEED }, leads: leads('water', 'water') },
+    { cause: 'cover', step: 'land', choice: optionOf('land', p).label, leads: leads('cover', 'land') },
+    { cause: 'pests', step: 'pest', choice: optionOf('pest', p).label, leads: leads('pests', 'pest') },
   ];
 }

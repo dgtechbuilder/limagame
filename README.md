@@ -1369,7 +1369,7 @@ mulched the same way, and the virus's carriers sprayed.
 From the second cycle, *What leads to what* (under the plans, and while the farms grow) shows every farm's **water**, **soil
 cover** and **pest control** beside the problems each makes likely: drought and waterlogging, weeds and erosion, armyworm
 (aphids on the other crops) and maize lethal necrosis. While planning, a box opens that choice, so a change shows at
-once. The chances are worked out from the odds the farms draw with (`src/trials/chains.ts` reads `weightsFor` and
+once. The bar is the farm's own chance; the word rates the choice, so it reads the same on every farm. The chances are worked out from the odds the farms draw with (`src/trials/chains.ts` reads `weightsFor` and
 `extraWeightsFor`), so the view adds no farming facts of its own; `tests/causes.spec.ts` checks it against thousands of
 drawn cycles. The guided first planting doesn't show it. The end of a round of checks names the **nearest badge** with its
 real count (`src/achievements/Nearest.tsx`); daily and streak badges are left out.
